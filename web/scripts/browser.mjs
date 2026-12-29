@@ -1,9 +1,10 @@
 // A headless Chromium and the built page, over the DevTools protocol. Nothing to install.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { preview } from "vite";
+import { ended, removed } from "./cleanup.mjs";
 
 export const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -67,10 +68,9 @@ export async function open({ lang = "es-CL", at, blocked = false } = {}) {
   };
   const close = async () => {
     ws.close();
-    chrome.kill();
+    await ended(chrome);
     await offline();
-    await sleep(500);
-    rmSync(profile, { recursive: true, force: true });
+    removed(profile);
   };
   return { url: at ?? server.resolvedUrls.local[0], send, value, until, events, offline, close };
 }

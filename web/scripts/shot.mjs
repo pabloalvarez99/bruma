@@ -1,8 +1,9 @@
 // Screenshots through the DevTools protocol: node scripts/shot.mjs URL OUT_DIR
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ended, removed } from "./cleanup.mjs";
 
 const [url, out] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
@@ -35,6 +36,5 @@ for (const [name, width, height, mobile, scheme] of [["phone", 360, 780, true, "
   writeFileSync(join(out, `${name}.png`), Buffer.from(shot.data, "base64"));
 }
 ws.close();
-chrome.kill();
-await sleep(500);
-rmSync(profile, { recursive: true, force: true });
+await ended(chrome);
+removed(profile);

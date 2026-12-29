@@ -3,6 +3,7 @@
     "web/scripts/browser.mjs": "The browser client the checks share; not a check.",
     "web/scripts/build_example.mjs": "Writes the example night by hand; not a check.",
     "web/scripts/drag.mjs": "Times a drag and takes pictures by hand; checks nothing.",
+    "web/scripts/cleanup.mjs": "Closes what the checks open; web/test/cleanup.test.ts holds it.",
     "web/scripts/gate.mjs": "Writes the counts for the gate; not a check.",
     "web/scripts/import_episode.mjs": "Writes the page's copy of an episode by hand; not a check.",
     "web/scripts/places.mjs": "Neighbourhood names, imported by the scripts that write data.",

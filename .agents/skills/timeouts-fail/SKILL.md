@@ -9,11 +9,14 @@ description: Write waits that fail instead of passing or hanging. Use when a che
 
 ## Watch for, in this repository
 
-- `value` in `web/scripts/browser.mjs` does **not** throw when the script in the
-  page throws: it returns `undefined`. A check for `""` or `false` must treat
-  `undefined` as "could not be checked", as `web/scripts/safety.mjs` does.
+- `value` in `web/scripts/browser.mjs` throws when the script in the page
+  throws. Do not catch that to carry on: a check for something wrong would then
+  find nothing. `web/scripts/safety.mjs` breaks a script on purpose first.
 - `until` in `web/scripts/browser.mjs` throws after 30 s and names the
-  expression. Keep that.
+  expression and the last error. A script that fails while the page loads is
+  "not yet". Keep that.
+- Close with `ended` and `removed` (`web/scripts/cleanup.mjs`): they wait for
+  the browser to die and never turn a cleanup into a result.
 - `send` has no time limit of its own: a browser that stops answering hangs
   until the job limit.
 
