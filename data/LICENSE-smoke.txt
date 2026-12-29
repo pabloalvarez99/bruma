@@ -1,0 +1,8 @@
+smoke.gz and whatif.json: Creative Commons Attribution-ShareAlike 4.0
+International, https://creativecommons.org/licenses/by-sa/4.0/
+
+Both are adapted from the 2024 census (households burning wood).
+Fuente: INE, Censo de Población y Vivienda 2024. Modified by bruma, not by INE.
+
+This covers these two files only. The code of bruma is MIT. The other files next
+to them keep the terms of their own sources, listed in manifest.json.
