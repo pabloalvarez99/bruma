@@ -8,7 +8,7 @@ import { TEXT } from "../src/i18n.ts";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 test("the steps and the answer for tonight are readable before the script arrives", () => {
-  const { officialTitle, official, quote, ill, answer, today, fire, guide, lead } = TEXT.es;
-  for (const words of [officialTitle, official, quote, ill, answer, today, fire, guide, lead])
+  const { officialTitle, official, quote, ill, answer, season, today, fire, guide, lead } = TEXT.es;
+  for (const words of [officialTitle, official, quote, ill, answer, season, today, fire, guide, lead])
     assert.ok(html.includes(`>${words}</`), words);
 });
