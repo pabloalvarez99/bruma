@@ -205,7 +205,7 @@ def texts():
             yield f"tag {ref}", ref + "\n" + body, None
     names = git("log", "--all", "-m", "--name-only", "--format=").decode(errors="replace").split("\n")
     for name in dict.fromkeys(filter(None, names)):
-        yield f"file name {name[:60]}", name, None
+        yield f"file name (sha256 {hashlib.sha256(name.encode()).hexdigest()[:12]})", name, None
 
 
 def history():
