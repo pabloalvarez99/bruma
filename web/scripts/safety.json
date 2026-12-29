@@ -4,6 +4,8 @@
     { "kind": "example", "page": "", "over": "#map canvas", "es": "Noche de ejemplo, inventada: no es un día real ni un pronóstico.", "en": "A made-up example night: not a real day and not a forecast." },
     { "kind": "example", "page": "", "over": "#advice .open", "es": "En esta noche inventada convendría:", "en": "On this made-up night it would be best to:" },
     { "kind": "example", "page": "", "over": "#list table", "state": "list", "es": "Noche de ejemplo: estufas y clima inventados.", "en": "Example night: made-up stoves and weather." },
+    { "kind": "example", "page": "", "over": "#advice .close", "es": "ejemplo inventado", "en": "made-up example" },
+    { "kind": "example", "page": "", "over": "#why", "es": "ejemplo inventado", "en": "made-up example" },
     { "kind": "unvalidated", "page": "", "over": "#map canvas", "es": "Humo calculado por el modelo, sin validar, con estufas y clima inventados.", "en": "Smoke computed by the model, not validated, with made-up stoves and weather." },
     { "kind": "unvalidated", "page": "", "over": "#map canvas", "state": "swap", "es": "Ejercicio con modelo sin validar", "en": "An exercise with an unvalidated model" },
     { "kind": "limit", "page": "", "over": "#place p:nth-of-type(2)", "state": "place", "es": "Todavía no damos consejos por barrio: el modelo no está validado.", "en": "No neighbourhood advice yet: the model is not validated." },

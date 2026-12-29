@@ -44,6 +44,8 @@ button {
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-top: .5rem; padding-bottom: 2rem; }
 #advice p, #why p, #official p { margin: 0; }
 #official { font-size: .9rem; }
+#advice em { font-style: normal; font-size: .8rem; font-weight: 700; text-transform: uppercase; border: 1px solid; border-radius: 2px; padding: 0 .3rem; }
+#advice em:empty { display: none; }
 #official h2 { font-size: .9rem; margin: 0; }
 #advice h2 { font-weight: 400; margin: 0; font-size: .9rem; }
 .open, .close { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .6rem; }

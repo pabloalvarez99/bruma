@@ -447,6 +447,8 @@ function render() {
   $("#hindsight").textContent = tx.hindsight;
   $(".open b").textContent = tx.open;
   $(".close b").textContent = tx.close;
+  // Said beside the big words themselves: a ten-second look reads nothing else.
+  for (const mark of document.querySelectorAll("#advice em")) mark.textContent = manifest.kind === "example" ? tx.invented : "";
   $(".open span").textContent = a ? `${hhmm(a.open)}–${hhmm(a.open + 2)}` : "–";
   $(".close span").textContent = a?.close != null ? tx.from(hhmm(a.close)) : tx.noClose;
   $("#dirty").textContent = a && !a.everClean ? tx.dirty(NORM_UGM3) : "";
