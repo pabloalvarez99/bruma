@@ -202,3 +202,45 @@ So winter 2023 changes cycle part way through, and 2025, where the factors and t
 floor are fitted, ran on a cycle (49r1, which changed surface PM2.5) that none of
 2021 to 2024 had. A difference between winters may come from this. The weather
 service's own model changes are not recorded here.
+
+### Count with ERA5 mixing height, 2021 to 2024
+
+`bruma-eval CACHE --coverage YEAR`: presence of values only, no error computed.
+All four winters use the same weather: the historical forecast service with the
+ERA5 mixing height. Each has 181 nights of 17 hours; no hour lacks weather.
+
+| Winter | Night hours missing, 901 / 902 / 905 | Nights with 13+ hours at all three | Of those, with the CAMS floor | Meets the minimum |
+|---|---|---|---|---|
+| 2021 | 0.8 % / 0.2 % / 0.1 % | 180 | 0 | yes |
+| 2022 | 0.1 % / 0.8 % / 0.4 % | 178 | 55 | yes |
+| 2023 | 0.9 % / 0.8 % / 0.1 % | 177 | 177 | yes |
+| 2024 | 0.1 % / 2.8 % / 0.2 % | 176 | 176 | yes |
+
+All four are used: 711 nights, 408 of them with CAMS. 2025, counted the same
+way for the like-for-like rerun (not a test): 2.4 % / 1.0 % / 0.7 % of hours
+missing, 175 nights, all with the CAMS floor.
+
+### Nights needed for the main measure (point 7)
+
+From the 89 report nights of 2025 that all methods have (254 station-nights,
+19 nights bad at 80 µg/m³), model setting F with the weather service's mixing
+height (the ERA5 rerun of 2025 is not done yet). Ours is model plus floor. The
+figure is the nights of winter, bad or not, needed to tell a difference in the
+share of bad station-nights missed from zero (95 %, 80 % power), assuming bad
+nights come as often as in 2025. Each cell is "resampling nights / weeks".
+
+| Ours against | Difference of 10 points | Difference of 20 points |
+|---|---|---|
+| Yesterday | 835 / 1011 | 209 / 253 |
+| Hourly mean | 356 / 306 | 89 / 76 |
+| CAMS x hour factor | 457 / 214 | 114 / 53 |
+| CAMS x factor | 457 / 214 | 114 / 53 |
+| Last hour | 1290 / 608 | 322 / 152 |
+| Model alone | 110 / 107 | 27 / 27 |
+
+Ours needs CAMS, so 2021 to 2024 give 408 nights. That is enough to see a
+difference of 20 points against every rival, and not one of 10 points against
+yesterday or the last hour. A tie there does not show that the two warn equally
+well. With 13 report weeks and 19 bad nights these figures are orders of
+magnitude. Script: `scripts/power/warnings-power.patch` (`git apply` on this
+commit's tree, then `bruma-eval CACHE --model 2025-F`).

@@ -146,6 +146,8 @@ fn levels(title: &str, each: &[&WinterRows]) {
             };
             let note = if outcome != v.outcome {
                 " (the winters do not agree)"
+            } else if outcome == Outcome::Wins && !v.missed.lower() {
+                " (a win only in false alarms: advice is not allowed)"
             } else if v.depends_on_how_often {
                 " (depends on how often it warns)"
             } else {
