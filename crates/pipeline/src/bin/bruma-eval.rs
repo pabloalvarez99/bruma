@@ -13,10 +13,8 @@ use bruma_pipeline::bench::{
     BAD_UGM3, CANDIDATES, NIGHT, Sample, Series, Winter, chooses, emission_factor, names, samples,
     score,
 };
-use bruma_pipeline::episode::{
-    date, era5_series, meteorology, replace_mixing_height, series, unix,
-};
-use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, measurements, read_json};
+use bruma_pipeline::episode::{date, series, unix};
+use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, era5_meteorology, measurements, read_json};
 use bruma_pipeline::scores::scores;
 use bruma_pipeline::seal::{Key, unseal};
 use bruma_pipeline::{background, helps, mixed};
@@ -156,14 +154,7 @@ fn model_series(csv: &str) -> Result<Series, Box<dyn Error>> {
 /// error (`docs/more-winters-protocol.md`, rule 2). Never the sealed winter.
 fn coverage(cache: &Path, year: i64) -> Result<(), Box<dyn Error>> {
     let w = winter(cache, year, None)?;
-    let mut json = read_json(&cache.join(format!("openmeteo/winter_{year}.json")), None)?;
-    let mut blh = std::collections::BTreeMap::new();
-    for month in 4..=9 {
-        let path = cache.join(format!("era5/blh_{year}{month:02}.csv"));
-        blh.extend(era5_series(&fs::read_to_string(&path)?));
-    }
-    replace_mixing_height(&mut json, &blh);
-    let weather = meteorology(&json);
+    let weather = era5_meteorology(cache, year, None)?;
     let nights = w.nights;
     let time = |night: i64, h: i64| w.first + night * 86_400 + h * 3600;
     let hours = (nights * NIGHT.count() as i64) as f64;

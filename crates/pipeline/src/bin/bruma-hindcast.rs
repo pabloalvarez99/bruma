@@ -2,14 +2,17 @@
 //! winter, once per calm-air candidate (`bench::CANDIDATES`, for example
 //! `ABCDE`), and writes what each says at the stations to
 //! `CACHE_DIR/model/YEAR-X.csv`. One thread per candidate. The test winter also
-//! needs `--unseal-2026 "reason"` (`docs/test-winter.md`).
+//! needs `--unseal-2026 "reason"` (`docs/test-winter.md`). With `--era5` the
+//! mixing height is ERA5's and the files are `YEAR-X-era5.csv`
+//! (`docs/more-winters-protocol.md`).
 
 use bruma_dispersion::Config;
 use bruma_pipeline::bench::{CANDIDATES, Candidate};
 use bruma_pipeline::episode::unix;
 use bruma_pipeline::grid::Local;
 use bruma_pipeline::scene::{
-    AS_DECLARED, CELL_M, Meteorology, STATIONS, Scene, UTC_OFFSET_S, day_mean_c, load_meteorology,
+    AS_DECLARED, CELL_M, Meteorology, STATIONS, Scene, UTC_OFFSET_S, day_mean_c, era5_meteorology,
+    load_meteorology,
 };
 use bruma_pipeline::seal::unseal;
 use std::error::Error;
@@ -24,7 +27,9 @@ const PARTICLES: usize = 5_000;
 type Failure = Box<dyn Error + Send + Sync>;
 
 fn main() -> Result<(), Failure> {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let era5 = args.iter().any(|a| a == "--era5");
+    args.retain(|a| a != "--era5");
     let (cache, year, names, reason) = match args.as_slice() {
         [cache, year, names] => (cache, year, names, None),
         [cache, year, names, flag, reason] if flag == "--unseal-2026" => {
@@ -37,10 +42,14 @@ fn main() -> Result<(), Failure> {
         .transpose()?;
     let (cache, year) = (Path::new(cache), year.parse::<i64>()?);
     let scene = Scene::load(cache).map_err(|e| e.to_string())?;
-    let met = load_meteorology(
-        &cache.join(format!("openmeteo/winter_{year}.json")),
-        key.as_ref(),
-    )
+    let met = if era5 {
+        era5_meteorology(cache, year, key.as_ref())
+    } else {
+        load_meteorology(
+            &cache.join(format!("openmeteo/winter_{year}.json")),
+            key.as_ref(),
+        )
+    }
     .map_err(|e| e.to_string())?;
     fs::create_dir_all(cache.join("model"))?;
     let chosen = names
@@ -56,7 +65,7 @@ fn main() -> Result<(), Failure> {
     std::thread::scope(|scope| {
         let runs: Vec<_> = chosen
             .into_iter()
-            .map(|c| scope.spawn(|| run(&scene, &met, cache, year, *c)))
+            .map(|c| scope.spawn(|| run(&scene, &met, cache, year, *c, era5)))
             .collect();
         runs.into_iter()
             .try_for_each(|r| r.join().map_err(|_| "a run panicked")?)
@@ -69,6 +78,7 @@ fn run(
     cache: &Path,
     year: i64,
     candidate: Candidate,
+    era5: bool,
 ) -> Result<(), Failure> {
     let mut model = scene.model_with(Config {
         threads: 1,
@@ -80,7 +90,7 @@ fn run(
         stable_tw_factor: candidate.stable_tw_factor,
         ..Config::default()
     });
-    let name = candidate.name;
+    let name = format!("{}{}", candidate.name, if era5 { "-era5" } else { "" });
     let part = cache.join(format!("model/{year}-{name}.csv.part"));
     let mut out = fs::File::create(&part)?;
     writeln!(out, "time,{}", STATIONS.map(|s| s.0).join(","))?;
