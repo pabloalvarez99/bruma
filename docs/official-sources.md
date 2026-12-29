@@ -29,3 +29,18 @@ is no daily declaration, which does not mean the air is clean.
 
 Not useful: https://airechile.mma.gob.cl/comunas/temuco returned an empty
 template (no condition, no measures).
+
+## Whom to call when breathing is hard (opened 2026-12-29)
+
+| Source | What it says, in its words | Link |
+|---|---|---|
+| Salud Responde (Ministry of Health), service FAQ | «Teléfono 600 360 7777: disponible las 24 horas del día, de lunes a domingo, incluidos los festivos.» Social networks answer on working days only. | https://saludresponde.minsal.cl/preguntas-frecuentes-de-nuestro-servicio/ |
+| The same page | «Ante una emergencia vital, llama directamente al 131 (SAMU).» Its staff can coordinate with SAMU; SAMU decides whether an ambulance goes. | same |
+| Ministry of Health, signs of respiratory illness | «Sensación de ahogo» and «Dificultad para respirar» are among the signs for which it says «acude a un servicio de urgencia». The lists are by group of people (the second sign is not in every list). | https://www.minsal.cl/signos-y-sintomas-de-enfermedades-respiratorias/ |
+
+No official page was found that names an asthma attack and gives a number. A line
+that follows from the two sources, for the page to use if it wants one: «Si hay
+ahogo o cuesta respirar, ve a un servicio de urgencia; ante una emergencia vital
+llama al 131 (SAMU).» Calling breathlessness a life emergency by itself would be
+our reading, not theirs, so the line does not say it. Salud Responde gives
+guidance and is not the emergency number.
