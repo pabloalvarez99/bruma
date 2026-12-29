@@ -78,6 +78,7 @@ Build and test tools, not shipped (platform binaries of the same release are fol
 | `web/public/data/temuco/example/whatif.json` | Made-up stoves and weather; stove positions are the OpenStreetMap places | made 2026-12-28 | ODbL 1.0 (positions); the rest MIT | Yes | © OpenStreetMap contributors |
 | `web/public/data/temuco/example/smoke.gz` | Computed by the model from `whatif.json` and the terrain | made 2026-12-28 | MIT | Yes | Made with OpenStreetMap (ODbL) and Copernicus DEM data |
 | `web/public/data/temuco/example/manifest.json` | Metadata; station series read from `smoke.gz`, not measured | made 2026-12-28 | MIT | Yes, keep its `sources` list | The `sources` it lists |
+| `web/public/data/temuco/scores.json` | This project: aggregate scores of the model and its rivals against SINCA readings, never the readings. None yet | 2026-12-29 | MIT | Yes | Measurements: SINCA, Ministerio del Medio Ambiente |
 | `web/public/data/temuco/example/LICENSE.txt` | This project | 2026-12-28 | MIT | Yes | None |
 | `crates/terreno/crates/cog/tests/data/*.tif` | Synthetic, written by `crates/terreno/scripts/make_fixtures.py` with GDAL | made 2026-12-28 | MIT | Yes | None |
 | `data/sealed-2026.sha256` | SHA-256 of the sealed test files (no values) | 2026-12-28 | MIT | Yes | None |
