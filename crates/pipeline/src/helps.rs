@@ -32,6 +32,7 @@ fn cams(w: &Winter, t: i64) -> Option<f64> {
 
 fn sample(night: i64, hour_of_night: i64, observed: f64, forecasts: Vec<f64>) -> Sample {
     Sample {
+        station: 0,
         night,
         hour_of_night,
         observed,

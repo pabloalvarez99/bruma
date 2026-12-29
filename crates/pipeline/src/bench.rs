@@ -81,10 +81,13 @@ pub struct Winter {
 }
 
 /// One station and hour with the measurement and what each forecast said.
+#[derive(Clone)]
 pub struct Sample {
     /// Nights since the first one of the winter.
     pub night: i64,
     pub hour_of_night: i64,
+    /// Index into [`Winter::observed`].
+    pub station: usize,
     pub observed: f64,
     pub forecasts: Vec<f64>,
 }
@@ -233,6 +236,7 @@ pub fn samples(calibration: &Winter, scored: &Winter) -> Vec<Sample> {
                     out.push(Sample {
                         night,
                         hour_of_night: h,
+                        station: s,
                         observed,
                         forecasts,
                     });
@@ -363,6 +367,7 @@ mod tests {
     #[test]
     fn the_emission_factor_uses_only_the_nights_given() {
         let sample = |night, observed, forecast| Sample {
+            station: 0,
             night,
             hour_of_night: 20,
             observed,
@@ -376,6 +381,7 @@ mod tests {
     #[test]
     fn scores_match_a_hand_count() {
         let sample = |observed, forecast| Sample {
+            station: 0,
             night: 0,
             hour_of_night: 20,
             observed,

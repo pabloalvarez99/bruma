@@ -20,7 +20,7 @@ get "https://archive-api.open-meteo.com/v1/archive?latitude=-38.74&longitude=-72
   "$cache/openmeteo/daily_2020.json"
 
 # Whole winters for the evaluation bench. CAMS global, as served by Open-Meteo.
-for year in 2025 2026; do
+for year in 2023 2024 2025 2026; do
   span="start_date=$year-04-01&end_date=$year-09-30&timezone=GMT"
   get "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=-38.74&longitude=-72.60&$span&hourly=$hourly&wind_speed_unit=ms" \
     "$cache/openmeteo/winter_$year.json"

@@ -46,3 +46,20 @@ narrower); a win is declared only if **both** exclude zero.
 **What does not change.** The model's settings are the ones the A to G runs
 leave. Nothing is tuned on the scored weeks. The page shows verdicts only, never
 SINCA values or rivals made from them.
+
+## Fixed by `datos` before scoring
+
+Added on 2026-12-29, before the bench code for this rule existed or ran. `datos`
+had seen the two figures quoted above from `sol`'s audit and not its
+coefficients.
+
+- "`b` well below 1" means `b` under 0.5.
+- The mean of check (ii) is over the night hours (18:00 to 05:59) of the
+  choosing weeks, all stations together.
+- Every rival has its own single factor fitted on the choosing weeks, as in
+  `scores.json`. "Last hour" is what the station measured at 11:00, the last
+  hour before the noon the forecast is issued.
+- The floor needs all 24 CAMS hours before that noon; a night without them is
+  left out for every method, and the count is printed.
+- A tie or a loss is judged on the night interval; a win needs the night and
+  the week interval.

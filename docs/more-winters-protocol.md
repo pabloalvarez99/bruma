@@ -119,6 +119,24 @@ reports or news. `motor` has read nothing of those winters. Cost given by
 `datos`: one winter with one setting is one thread, about 94 minutes on a loaded
 machine; two winters in parallel, two threads, 1.5 to 2 hours.
 
+## The count (rule 2), 2026-12-29, before any error
+
+`bruma-eval CACHE_DIR --coverage YEAR` counts presence only. Night hours are 18:00
+to 10:59, 181 nights a winter.
+
+| Winter | Night hours missing, stations 901 / 902 / 905 | Nights with CAMS floor and enough hours, all three stations | Night hours without the weather the model needs |
+|---|---|---|---|
+| 2023 | 0.9 / 0.8 / 0.1 % | 177 | 100 % |
+| 2024 | 0.1 / 2.8 / 0.2 % | 176 | 83.5 % |
+| 2025 | 2.4 / 1.0 / 0.7 % | 175 | 0 % |
+
+The stations are complete enough. The weather is not: the historical forecast
+service has no `boundary_layer_height` for 2023, and for 2024 only from
+1 September. The model cannot be run on those nights as it was run on 2025. The
+ERA5 archive of the same provider has it for all of 2023 and, in 2024, only for
+July to September. Using it would change an input of the model; that is not
+decided here. Nothing has been computed on 2023 or 2024.
+
 ## Amendment: the mixing height is not in the 2023 and 2024 forecasts
 
 `datos`, 2026-12-29, counting before any error: the stations are fine (at most
