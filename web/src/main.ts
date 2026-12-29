@@ -178,7 +178,7 @@ function render() {
   $(".close span").textContent = a?.close != null ? tx.from(hhmm(a.close)) : tx.noClose;
   $("#dirty").textContent = a && !a.everClean ? tx.dirty(NORM_UGM3) : "";
   $("#basis").textContent = a ? tx.basis(...a.openRange) : "";
-  $("#flag").textContent = manifest.kind === "illustration" ? tx.illustration : manifest.smoke ? "" : tx.noSmoke;
+  $("#flag").textContent = smokeFlag(tx);
   canvas.setAttribute("aria-label", tx.mapLabel);
   slider.setAttribute("aria-label", tx.hour);
   $("#barrio label").textContent = tx.find;
@@ -259,6 +259,13 @@ async function start() {
     else if (!still.matches) askSmoke();
   }, 100);
   setPlaying(!still.matches);
+}
+
+function smokeFlag(tx: (typeof TEXT)[keyof typeof TEXT]): string {
+  if (manifest.kind === "illustration") return tx.illustration;
+  if (!manifest.smoke) return tx.noSmoke;
+  // A validated model with a stated range needs no warning.
+  return [manifest.advice_allowed ? "" : tx.modelled, manifest.uncertainty ? "" : tx.noMargin].filter(Boolean).join(" ");
 }
 
 function fail(error: unknown) {
