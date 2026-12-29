@@ -7,6 +7,10 @@ on:
     branches: ['cola/portable']
 permissions:
   contents: read
+# A newer push of this branch replaces the run in progress.
+concurrency:
+  group: portable-${{ github.ref }}
+  cancel-in-progress: true
 env:
   CARGO_INCREMENTAL: 0
 defaults:
