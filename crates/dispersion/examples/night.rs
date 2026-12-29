@@ -86,6 +86,7 @@ fn main() {
             "wind" => wind_factor = value,
             "rate" => rate_factor = value,
             "sigma_h" => config.min_sigma_h = value,
+            "tl_h" => config.min_tl_h = value,
             "deposition" => config.particles.deposition_m_s = value,
             "drain" => config.drainage.cooling_k = value,
             "z0" => config.z0 = value,

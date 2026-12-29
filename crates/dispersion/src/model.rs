@@ -22,6 +22,10 @@ pub struct Config {
     pub max_inv_l: f32,
     pub drainage: Drainage,
     pub min_sigma_h: f32,
+    /// See [`ValleyFlow::min_tl_h`]. 30 s: the value that fixed the lateral
+    /// spread of stable plumes on the odd Prairie Grass runs (see
+    /// `docs/validation/stable-nights.md`). Zero leaves Hanna's scales alone.
+    pub min_tl_h: f32,
     pub canopy_m: f32,
     pub particles_per_hour: usize,
     /// Depth of the layer whose mean concentration is reported, m.
@@ -40,6 +44,7 @@ impl Default for Config {
             max_inv_l: f32::INFINITY,
             drainage: Drainage::default(),
             min_sigma_h: 0.3,
+            min_tl_h: 30.0,
             canopy_m: 5.0,
             particles_per_hour: 20_000,
             sample_depth_m: 20.0,
@@ -127,6 +132,7 @@ impl Model {
             field: &wind,
             stability,
             min_sigma_h: c.min_sigma_h,
+            min_tl_h: c.min_tl_h,
             canopy_m: c.canopy_m,
         };
         let t = &self.terrain;

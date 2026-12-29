@@ -195,6 +195,14 @@ const AS_IS: Variant = Variant {
     deposition_m_s: 0.0,
 };
 
+/// Chosen on the odd runs alone: of the lateral meanders tried, the one with the
+/// smallest mean squared log ratio of sigma_y (see `docs/validation/stable-nights.md`).
+const CALIBRATED: Variant = Variant {
+    sigma_m: 0.2,
+    t_m: 30.0,
+    ..AS_IS
+};
+
 /// Horizontally uniform surface layer, wind along x.
 struct SurfaceLayer(Stability, Variant);
 
@@ -504,6 +512,54 @@ fn diagnose(cases: &[&Case]) {
     }
 }
 
+/// Calibration runs (odd) and test runs (even), stable air, three models.
+fn split(cases: &[Case]) {
+    println!("# Stable nights: calibration and test on Prairie Grass\n");
+    println!("Written by `prairie_grass <data> split`; do not edit by hand.\n");
+    println!(
+        "The lateral meander of `CALIBRATED` was chosen on the odd runs only. Even runs were \
+         scored afterwards, once. Not blind: the all-run scores of the unchanged model had \
+         been seen, and the Briggs curves of the Gaussian rival descend in part from this \
+         experiment, which favours the rival.\n"
+    );
+    type Pick = fn(&(f64, f64)) -> f64;
+    let quantities: [(&str, Pick); 3] = [
+        ("Crosswind-integrated concentration", |v| v.0),
+        ("Lateral spread sigma_y", |v| v.1),
+        ("Arc maximum", |v| v.0 / (v.1.max(1e-9) * 2.5066)),
+    ];
+    for (title, pick) in quantities {
+        println!("## {title}\n");
+        println!("| set | model | n | FAC2 | FB | NMSE |\n|---|---|---|---|---|---|");
+        for (set, parity) in [("odd (calibration)", 1), ("even (test)", 0)] {
+            let stable: Vec<&Case> = cases
+                .iter()
+                .filter(|c| c.run % 2 == parity && c.stability.inv_l > 0.0)
+                .collect();
+            let before = evaluate(&stable, AS_IS);
+            let after = evaluate(&stable, CALIBRATED);
+            let pairs = |rows: &[Row], model: usize| -> Vec<(f64, f64)> {
+                rows.iter()
+                    .map(|r| (pick(&r.2), pick(if model == 0 { &r.3 } else { &r.4 })))
+                    .collect()
+            };
+            println!(
+                "| {set} | particles, before | {} |",
+                scores(&pairs(&before, 0))
+            );
+            println!(
+                "| {set} | particles, meander | {} |",
+                scores(&pairs(&after, 0))
+            );
+            println!(
+                "| {set} | Gaussian (Briggs) | {} |",
+                scores(&pairs(&before, 1))
+            );
+        }
+        println!();
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let dir = Path::new(
@@ -514,6 +570,10 @@ fn main() {
     if args.get(2).is_some_and(|a| a == "diagnose") {
         let odd: Vec<&Case> = cases.iter().filter(|c| c.run % 2 == 1).collect();
         diagnose(&odd);
+        return;
+    }
+    if args.get(2).is_some_and(|a| a == "split") {
+        split(&cases);
         return;
     }
     let all: Vec<&Case> = cases.iter().collect();
