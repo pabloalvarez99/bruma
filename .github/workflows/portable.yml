@@ -1,0 +1,70 @@
+# Once a day on main, and by hand: macOS, Windows and the same digest as Linux. It informs; nothing
+# waits for it. Ubuntu's full run is gate.yml's.
+name: portable
+on:
+  schedule:
+    - cron: '10 8 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portable-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 0
+defaults:
+  run:
+    shell: bash
+jobs:
+  portable:
+    name: portable-${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: rustup toolchain install
+      # Everything that needs no browser; the digest comes out of the rust part.
+      - run: ./ci.sh "rust + web" 2>&1 | tee ci.log
+      - run: grep -E '^native=[0-9]+ wasm=[0-9]+' ci.log > digest-${{ matrix.os }}.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: digest-${{ matrix.os }}
+          path: digest-${{ matrix.os }}.txt
+          if-no-files-found: error
+  digest-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: rustup toolchain install
+      - run: scripts/check-wasm-determinism.sh | grep -E '^native=[0-9]+ wasm=[0-9]+' > digest-ubuntu-latest.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: digest-ubuntu-latest
+          path: digest-ubuntu-latest.txt
+          if-no-files-found: error
+  same-digest:
+    if: ${{ always() }}
+    needs: [portable, digest-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: digest-*
+          merge-multiple: true
+      # One line per system, native and wasm: a single number among all.
+      - run: |
+          grep . digest-*.txt
+          test "$(cat digest-*.txt | wc -l)" -eq 3
+          test "$(cat digest-*.txt | tr ' ' '\n' | cut -d= -f2 | sort -u | wc -l)" -eq 1
