@@ -23,8 +23,7 @@ People living with wood smoke in Temuco and Padre Las Casas who want to know **w
 - **Winter 2025 is a tie** ([results](docs/bench-results-2025.md)): typical error 56.7 µg/m³, against 56.8 to 59.2 for the simple methods.
 - **Without a correction fitted afterwards, it loses:** 66.0 against 57.4 to 62.7 ([results](docs/bench-results-2025.md)).
 - **By neighbourhood it loses:** using the nearest station is better than our model.
-  <!-- PENDIENTE: figures and link once they are in docs/ on main -->
-  *(The figures for this comparison are not published here yet.)*
+  For a neighbourhood with no station (winter 2025, tested on only three places), the model's typical error is 57.0 µg/m³, against 41.4 for using the nearest station; correcting that station with the model does not help either: 58.7 ([results](docs/where-it-helps-results-2025.md)).
 - **Adding background air was not enough either:** a tie over the whole night, and in the morning it loses to repeating yesterday and to the hourly average ([results](docs/background-results-2025.md)).
 - No method tested is good at announcing bad hours ([results](docs/bench-results-2025.md)).
 
