@@ -44,3 +44,27 @@ ahogo o cuesta respirar, ve a un servicio de urgencia; ante una emergencia vital
 llama al 131 (SAMU).» Calling breathlessness a life emergency by itself would be
 our reading, not theirs, so the line does not say it. Salud Responde gives
 guidance and is not the emergency number.
+
+## Wildfire smoke outside (opened 2026-12-29)
+
+Quotes are verbatim. "Page" means web/humo.html on main 7fa998f.
+
+SENAPRED, https://senapred.cl/humo-de-incendio-forestal/ (published 2026-01-28, modified 2026-12-23). Nothing from it is on the page.
+
+- «Protege tus vías respiratorias (boca y nariz), usa mascarillas N95 o KN95. Si no tienes, opta por mascarillas quirúrgicas desechables o, en última instancia, usa un paño húmedo.»
+- «En caso de que no haya un riesgo de incendio forestal inmediato o una indicación de evacuación, cierra puertas y ventanas y permanece al interior del inmueble en el que estés.»
+- «En lo posible, intenta trasladarse a otras zonas sin la presencia de humo.»
+- «Si presentas una enfermedad respiratoria crónica, sigue las recomendaciones de tu médico o consulta a un médico.»
+- «Si presentas dificultad para respirar tras haberte expuesto al humo del incendio, concurre a un servicio de urgencias.»
+- «Actúa con calma y mantente atento a las indicaciones de las autoridades.»
+
+MINSAL, https://degreyd.minsal.cl/que-hacer-ante-presencia-de-humo-de-un-incendio/
+
+- On the page: risk groups stay home; close doors and windows; no combustion indoors; no exercise outdoors; symptoms and nearest health centre.
+- Not on the page: «Si hay presencia de humo, procure cubrir boca y nariz con un paño húmedo para no inhalarlo.» «A continuación selle los espacios entre el suelo y las puertas, con paños húmedos.» «Si no se puede estar al interior del inmueble por altas temperaturas de la temporada estival/final de primavera, en lo posible, intente trasladarse a otras zonas sin la presencia de humo» «Actúe con calma y acate las indicaciones de la autoridad y de los equipos de respuesta.»
+
+MINSAL, https://www.minsal.cl/recomendaciones-ante-presencia-humo/ (2017)
+
+- «Prefiera el uso de paños húmedos sobre su nariz y boca. Esta simple medida ofrece protección frente a la inhalación de humo. También puede utilizar mascarilla.»
+
+The two sources order cloth and mask differently. SENAPRED's page is the newer one and names the mask types.
