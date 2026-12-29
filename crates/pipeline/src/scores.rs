@@ -8,7 +8,7 @@
 //! wins or loses only if the 95 % interval of the difference in RMSE, drawing
 //! whole nights, stays on one side of zero. Anything else is a tie.
 
-use crate::bench::{BAD_UGM3, Sample, names, score};
+use crate::bench::{BAD_UGM3, Sample, chooses, names, score};
 use crate::helps::resampled;
 use serde_json::{Map, Value, json};
 
@@ -75,6 +75,14 @@ pub fn scores(
     winter: i64,
     generated_at: &str,
 ) -> Result<Value, String> {
+    // Of a winter that was used to choose, only the weeks that chose nothing
+    // are published.
+    let samples: Vec<Sample> = samples
+        .iter()
+        .filter(|s| test || !chooses(s.night))
+        .cloned()
+        .collect();
+    let samples = &samples[..];
     let mut nights: Vec<i64> = samples.iter().map(|s| s.night).collect();
     nights.sort_unstable();
     nights.dedup();
@@ -228,13 +236,18 @@ fn is_date(s: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// The `i`-th night of the weeks that chose nothing.
+    fn report_night(i: i64) -> i64 {
+        i / 7 * 14 + 7 + i % 7
+    }
+
     /// One hour a night and one in the morning; the model is twice the reading
     /// at night and half of it in the morning.
     fn winter(nights: i64) -> Vec<Sample> {
         (0..nights)
             .flat_map(|night| {
                 [(20, 200.0), (32, 50.0)].map(|(hour_of_night, model)| Sample {
-                    night,
+                    night: report_night(night),
                     hour_of_night,
                     observed: 100.0,
                     forecasts: vec![100.0, 90.0, 40.0, 110.0, model, model],
@@ -261,7 +274,7 @@ mod tests {
                 let swing = if night % 2 == 0 { 10.0 } else { -10.0 };
                 let (ours, theirs) = (156.7 + swing, 156.7 + gap - swing);
                 Sample {
-                    night,
+                    night: report_night(night),
                     hour_of_night: 20,
                     observed: 100.0,
                     forecasts: vec![theirs, theirs, theirs, theirs, ours, ours],
@@ -279,6 +292,33 @@ mod tests {
         assert_eq!(said(0.1), "tie");
         assert_eq!(said(30.0), "win");
         assert_eq!(said(-30.0), "lose");
+    }
+
+    #[test]
+    fn each_rival_is_judged_with_its_own_factor() {
+        let mut samples = close_call(0.1);
+        for s in &mut samples {
+            s.forecasts[..4].iter_mut().for_each(|f| *f /= 2.0);
+        }
+        let factors = [2.0, 2.0, 2.0, 2.0, 1.0, 1.0];
+        let x = scores(&samples, &factors, false, 2025, "2026-12-29").unwrap();
+        assert_eq!(x["rows"][3]["verdict"], "tie");
+    }
+
+    #[test]
+    fn the_weeks_that_chose_are_left_out_until_the_test_winter() {
+        let both: Vec<Sample> = (0..182)
+            .map(|night| Sample {
+                night,
+                hour_of_night: 20,
+                observed: 100.0,
+                forecasts: vec![100.0; 6],
+            })
+            .collect();
+        let nights =
+            |test| scores(&both, &[1.0; 6], test, 2025, "2026-12-29").unwrap()["nights"].clone();
+        assert_eq!(nights(false), 91);
+        assert_eq!(nights(true), 182);
     }
 
     #[test]

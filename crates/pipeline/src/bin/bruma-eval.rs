@@ -195,12 +195,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?;
         let today = date(i64::try_from(now.as_secs())?);
         let winter = if test { 2026 } else { 2025 };
-        // Of 2025 only the weeks that chose nothing are published.
-        let published: Vec<Sample> = s
-            .into_iter()
-            .filter(|s| test || !chooses(s.night))
-            .collect();
-        let file = scores(&published, &factors, test, winter, &today)?;
+        let file = scores(&s, &factors, test, winter, &today)?;
         fs::write(path, format!("{file}\n"))?;
         println!(
             "Scores written. Model emission factor {:.2}.\n{file}",

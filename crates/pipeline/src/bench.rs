@@ -81,6 +81,7 @@ pub struct Winter {
 }
 
 /// One station and hour with the measurement and what each forecast said.
+#[derive(Clone)]
 pub struct Sample {
     /// Nights since the first one of the winter.
     pub night: i64,
