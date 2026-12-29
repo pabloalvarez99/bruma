@@ -16,5 +16,7 @@ The measured night of 3 July 2025 is not published, because SINCA publishes no o
 
 `npm run dev` shows it when it is there. `npm run build` leaves it out unless `BRUMA_MEASURED=1`.
 
-Checks against a served build: `scripts/shot.mjs` (screenshots), `scripts/offline.mjs`,
-`scripts/drag.mjs` (wind exercise timing with a slowed CPU).
+`npm run check` (after a build, needs Chromium; `ci.sh` runs it) fails if a 320 px phone with
+text at 200 % scrolls sideways, or if the page does not reload offline. By hand, against a
+served build: `scripts/shot.mjs` (screenshots), `scripts/drag.mjs` (wind exercise timing with a
+slowed CPU).
