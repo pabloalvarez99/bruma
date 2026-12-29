@@ -16,7 +16,7 @@ for (const lang of ["es-CL", "en-US"]) {
   await page.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
   await page.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 800, deviceScaleFactor: 1, mobile: false });
   await page.send("Page.navigate", { url: page.url });
-  await page.until(`!!document.querySelector(".open span")`);
+  await page.until(`!!document.querySelector(".open span")?.textContent`);
   for (const [state, act] of STATES) {
     if (act) await page.value(act);
     await sleep(700);

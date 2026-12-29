@@ -5,7 +5,7 @@ import { open, sleep } from "./browser.mjs";
 const page = await open();
 await page.send("Page.enable");
 await page.send("Page.navigate", { url: page.url });
-await page.until(`!!document.querySelector(".open span")`);
+await page.until(`!!document.querySelector(".open span")?.textContent`);
 await page.value("navigator.serviceWorker.ready.then(() => 1)");
 await sleep(1500);
 await page.offline();
