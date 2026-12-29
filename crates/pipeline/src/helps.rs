@@ -11,8 +11,8 @@ pub const LEVELS: [f64; 4] = [50.0, 80.0, 110.0, 170.0];
 const NIGHT_HOURS: usize = 13;
 /// With fewer report nights than this above a level there is no verdict.
 pub const FEWEST_NIGHTS: usize = 10;
-const DRAWS: usize = 10_000;
-const SEED: u64 = 2025;
+pub(crate) const DRAWS: usize = 10_000;
+pub(crate) const SEED: u64 = 2025;
 
 fn time_of(w: &Winter, night: i64, hour: i64) -> i64 {
     w.first + night * 86_400 + hour * 3600
@@ -264,7 +264,7 @@ pub fn warnings(
     out
 }
 
-fn split_mix(state: &mut u64) -> u64 {
+pub(crate) fn split_mix(state: &mut u64) -> u64 {
     *state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
     let mut z = *state;
     z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -305,7 +305,7 @@ pub(crate) fn resampled(
 }
 
 /// The values that leave 2.5 % of the draws below and 2.5 % above.
-fn middle_95(mut draws: Vec<f64>) -> (f64, f64) {
+pub(crate) fn middle_95(mut draws: Vec<f64>) -> (f64, f64) {
     draws.sort_by(f64::total_cmp);
     let tail = draws.len() / 40;
     (draws[tail], draws[draws.len() - 1 - tail])

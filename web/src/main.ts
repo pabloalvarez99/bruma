@@ -1,10 +1,13 @@
 import { mayAlarm, sendAlarm, thisPhone } from "./alarm.ts";
 import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
+import { hasStation, UNKNOWN } from "./barrios.ts";
 import { card } from "./card.ts";
 import { DAY, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, unusable, type Manifest, type Place } from "./data.ts";
-import { EXAMPLE, startLang, TEXT, type Lang } from "./i18n.ts";
+import { checkScores, provenBetter } from "./scores.ts";
+import { keep, stored } from "./store.ts";
+import { EXAMPLE, NOT_BETTER, startLang, TEXT, type Lang } from "./i18n.ts";
 import { amount, byName } from "./places-list.ts";
 import { chooseStoves, comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
 import type { Answer, Job } from "./model.worker.ts";
@@ -28,8 +31,18 @@ const slider = $<HTMLInputElement>("#time");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
 declare const __MEASURED__: boolean;
+declare const __BARRIOS__: boolean;
 
 let lang: Lang = startLang();
+// Said unless a readable result shows a clear win: silence would read as trust.
+let proven = false;
+const sayNotBetter = () => {
+  const line = document.querySelector<HTMLElement>("#lost")!;
+  line.querySelector("a")!.textContent = NOT_BETTER[lang];
+  line.hidden = proven;
+};
+fetch("data/temuco/scores.json").then((r) => r.json()).then(checkScores)
+  .then((s) => { proven = provenBetter(s); sayNotBetter(); }).catch(() => {});
 let manifest: Manifest;
 let places: Place[] = [];
 let picked: { lon: number; lat: number } | null = null;
@@ -329,10 +342,11 @@ function drawPlace() {
   const h2 = document.createElement("h2");
   h2.textContent = barrio && barrio.km < 0.6 ? `${tx.barrio} ${barrio.item.name}` : tx.here;
   const lines = [
+    __BARRIOS__ && !hasStation(station.km) ? UNKNOWN[lang].here : "",
     manifest.advice_allowed ? "" : tx.noAdvice,
     tx.near(tx.stationName(station.item.name), station.km.toLocaleString(lang, { maximumFractionDigits: 1 })),
     v == null ? tx.missing(hhmm(t)) : tx.measured(Math.round(v), hhmm(t)),
-    showModel() ? tx.atStation(Math.round(modelled![manifest.stations.indexOf(station.item)]![t]!)) : "",
+    showModel() && !__BARRIOS__ ? tx.atStation(Math.round(modelled![manifest.stations.indexOf(station.item)]![t]!)) : "",
   ];
   el.replaceChildren(h2, ...lines.filter(Boolean).map((text) => Object.assign(document.createElement("p"), { textContent: text })));
 }
@@ -400,7 +414,9 @@ function drawList() {
     const row = document.createElement("tr");
     const th = Object.assign(document.createElement("th"), { scope: "row", textContent: name });
     let text = tx.noData;
-    if (v != null) {
+    const at = places.find((p) => p.name === name)!;
+    if (__BARRIOS__ && !hasStation(nearest(manifest.stations, at.lon, at.lat)!.km)) text = UNKNOWN[lang].short;
+    else if (v != null) {
       const a = amount(v, manifest.smoke!.max_ugm3);
       text = "below" in a ? tx.below(a.below) : "atLeast" in a ? tx.atLeast(a.atLeast) : tx.about(a.about);
     }
@@ -431,6 +447,18 @@ function setPlaying(on: boolean) {
   $("#play").textContent = on ? TEXT[lang].pause : TEXT[lang].play;
 }
 
+/** The official steps. They stay on screen when everything else has failed. */
+function tonight() {
+  const tx = TEXT[lang];
+  $("#tonight").textContent = tx.officialTitle;
+  $("#official li:first-child span").textContent = tx.look;
+  $("#look").textContent = tx.official;
+  $("#today").textContent = tx.today;
+  $("#official li:last-child span").textContent = tx.ill;
+  $("#official .more").textContent = tx.guide;
+  sayNotBetter();
+}
+
 function render() {
   const tx = words();
   document.documentElement.lang = lang === "es" ? "es-CL" : "en";
@@ -439,11 +467,12 @@ function render() {
   const first = new Date(Date.parse(manifest.times[0]!));
   const day = new Intl.DateTimeFormat(lang === "es" ? "es-CL" : "en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   $("#past span").textContent = tx.past(day.formatRange(first, new Date(Date.parse(manifest.times.at(-1)!))));
-  $("#past a").textContent = tx.official;
-  $("#official h2").textContent = tx.officialTitle;
-  $("#official .more").textContent = tx.guide;
   $("#trustlink").textContent = tx.trust;
-  const a = advise(manifest.stations, manifest.times, manifest.utc_offset_minutes);
+  tonight();
+  // No advice and no warning about a day that has not happened: no model has earned it.
+  const ahead = manifest.kind === "forecast";
+  $("#advice").hidden = ahead;
+  const a = ahead ? null : advise(manifest.stations, manifest.times, manifest.utc_offset_minutes);
   $("#hindsight").textContent = tx.hindsight;
   $(".open b").textContent = tx.open;
   $(".close b").textContent = tx.close;
@@ -556,7 +585,7 @@ async function start() {
     if (!place) return;
     picked = { lon: place.lon, lat: place.lat };
     find.value = place.name;
-    localStorage.setItem("barrio", place.name);
+    keep("barrio", place.name);
     drawPlace();
     drawMap();
   };
@@ -564,14 +593,14 @@ async function start() {
     .map((value) => Object.assign(document.createElement("option"), { value })));
   find.onchange = () => choose(find.value);
   render();
-  choose(localStorage.getItem("barrio") ?? "");
+  choose(stored("barrio") ?? "");
 
   slider.oninput = () => { setPlaying(false); setTime(Number(slider.value)); };
   $("#list").ontoggle = drawList;
   $("#play").onclick = () => setPlaying(!playing);
   $("#lang").onclick = () => {
     lang = lang === "es" ? "en" : "es";
-    localStorage.setItem("idioma", lang);
+    keep("idioma", lang);
     render();
   };
   $("#mode").onclick = () => setMode(!aim);
@@ -593,6 +622,9 @@ async function start() {
   // Ten steps a second is enough for slow smoke and easy on a cheap phone.
   ticking = window.setInterval(() => {
     if (broken || document.hidden) return;
+    // A tab left open grows old too.
+    const why = unusable(manifest, CITY, Date.now());
+    if (why) { fail(new Refused(why)); return; }
     if (!still.matches) drift += 0.02;
     if (playing) setTime((time + 0.125) % (manifest.times.length - 1));
     else if (!still.matches) askSmoke();
@@ -615,15 +647,12 @@ function fail(error: unknown) {
   const tx = TEXT[lang];
   const why = error instanceof Missing ? tx.absent : !(error instanceof Refused) ? tx.failed : error.why === "city" ? tx.wrongCity : tx.stale;
   $("#lead").textContent = tx.lead;
+  tonight();
   $("main").replaceChildren(
     Object.assign(document.createElement("p"), { id: "broken", role: "alert", textContent: `${why} ${tx.notClean}` }),
-    ...([["https://airechile.mma.gob.cl/", "Aire Chile (MMA)"], ["humo.html", tx.guide]] as const).map(([href, textContent]) => {
-      const p = document.createElement("p");
-      p.append(Object.assign(document.createElement("a"), { href, textContent }));
-      return p;
-    }));
+    $("#official"));
   $("#lang").hidden = true;
 }
 
 start().catch(fail);
-if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});

@@ -7,12 +7,18 @@ export const RIVALS = ["persistence", "hourly mean", "CAMS"] as const;
 export const LEANS = ["over", "under", "mixed"] as const;
 export type Lean = (typeof LEANS)[number];
 
+export const VERDICTS = ["win", "tie", "lose"] as const;
+export type Verdict = (typeof VERDICTS)[number];
+const rival = (name: string) => !name.startsWith("bruma");
+
 export interface Row {
   name: string;
   rmse: number;
   /** Shares from 0 to 1; null when there was nothing to count. */
   hit_rate: number | null;
   false_alarms: number | null;
+  /** On rivals only, seen from our side. The pipeline decides it by resampling whole nights. */
+  verdict?: Verdict;
 }
 
 export type Scores = { version: 1; status: "pending" } | {
@@ -52,7 +58,8 @@ export function checkScores(x: unknown): Scores {
     throw new Error("scores without the tendency");
   const share = (v: number | null) => v === null || (typeof v === "number" && v >= 0 && v <= 1);
   for (const r of s.rows) {
-    only(r, ["name", "rmse", "hit_rate", "false_alarms"]);
+    only(r, ["name", "rmse", "hit_rate", "false_alarms", "verdict"]);
+    if (rival(r.name) ? !VERDICTS.includes(r.verdict!) : "verdict" in r) throw new Error(`bad verdict: ${r.name}`);
     if (!(NAMES.includes(r.name) && Number.isFinite(r.rmse) && share(r.hit_rate) && share(r.false_alarms)))
       throw new Error(`bad score row: ${r.name}`);
   }
@@ -66,8 +73,13 @@ export function checkScores(x: unknown): Scores {
   return s;
 }
 
-/** The rows that did at least as well as ours, by typical error. A tie is not a win. */
-export function beatenBy(s: Extract<Scores, { rows: Row[] }>): string[] {
-  const ours = s.rows.find((r) => r.name === s.ours)!;
-  return s.rows.filter((r) => !r.name.startsWith("bruma") && r.rmse <= ours.rmse).map((r) => r.name);
+/** Never judged from the errors printed here: 56.7 against 56.8 is not a win. */
+export function outcome(s: Extract<Scores, { rows: Row[] }>): Verdict {
+  const said = s.rows.filter((r) => rival(r.name)).map((r) => r.verdict);
+  return said.includes("lose") ? "lose" : said.every((v) => v === "win") ? "win" : "tie";
+}
+
+/** True only for a win on nights nobody had seen. Until then the page says ours is no better. */
+export function provenBetter(s: Scores): boolean {
+  return s.status === "test" && outcome(s) === "win";
 }

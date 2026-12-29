@@ -1,8 +1,9 @@
+import { stored } from "./store.ts";
 export const TEXT = {
   es: {
     lead: "El humo de leña en Temuco, hora por hora.",
     past: (d: string) => `Esto ya pasó: ${d}. No es el pronóstico de hoy.`,
-    official: "Aviso oficial de hoy (MMA)", officialTitle: "Recomendación oficial", invented: "ejemplo inventado", guide: "Qué hacer con humo", trust: "Qué tan confiable es",
+    official: "Aviso oficial de hoy (MMA)", today: "Medición de hoy (SINCA)", officialTitle: "Qué hacer esta noche", look: "Mira:", ill: "¿Alguien se siente mal? Llama a", invented: "ejemplo inventado", guide: "Qué hacer con humo", trust: "Qué tan confiable es",
     open: "Ventila", close: "Cierra",
     hindsight: "Ese día convenía (calculado después, con lo medido):",
     absent: "Los datos de este episodio no vienen en esta copia: falta autorización para redistribuir las mediciones.",
@@ -41,7 +42,7 @@ export const TEXT = {
     loading: "Cargando el humo. Mientras no aparezca el mapa, no sabemos cómo está el aire.",
     notClean: "Esto no significa que el aire esté limpio. Mira la fuente oficial:",
     wrongCity: "Los datos recibidos son de otra ciudad, así que no los mostramos.",
-    stale: "El pronóstico recibido ya venció, así que no lo mostramos.",
+    stale: "Los datos tienen más de 6 horas o ya vencieron, así que no los mostramos.",
     pick: "Tócalo en el mapa o escríbelo arriba.",
     find: "Tu barrio", namesFrom: "Nombres de barrios:",
     list: "El mapa como lista de barrios", listPlace: "Barrio", listValue: "MP2,5 (µg/m³)",
@@ -65,7 +66,7 @@ export const TEXT = {
   en: {
     lead: "Wood smoke in Temuco, Chile, hour by hour.",
     past: (d: string) => `This already happened: ${d}. It is not today's forecast.`,
-    official: "Today's official notice (Chile's Environment Ministry)", officialTitle: "Official advice (in Spanish)", invented: "made-up example", guide: "What to do about smoke (in Spanish)", trust: "How far to trust it",
+    official: "Today's official notice (Chile's Environment Ministry)", today: "Today's readings (SINCA)", officialTitle: "What to do tonight", look: "Check:", ill: "Is someone unwell? Call", invented: "made-up example", guide: "What to do about smoke (in Spanish)", trust: "How far to trust it",
     open: "Open up", close: "Shut",
     hindsight: "What would have worked that day (worked out afterwards, from the readings):",
     absent: "This copy does not include the data for this episode: permission to redistribute the readings is pending.",
@@ -104,7 +105,7 @@ export const TEXT = {
     loading: "Loading the smoke. Until the map appears, we do not know how the air is.",
     notClean: "This does not mean the air is clean. See the official source:",
     wrongCity: "The data received is for another city, so it is not shown.",
-    stale: "The forecast received has expired, so it is not shown.",
+    stale: "The data is more than 6 hours old or has expired, so it is not shown.",
     pick: "Tap it on the map or type it above.",
     find: "Your neighbourhood", namesFrom: "Neighbourhood names:",
     list: "The map as a list of neighbourhoods", listPlace: "Neighbourhood", listValue: "PM2.5 (µg/m³)",
@@ -166,6 +167,12 @@ export const EXAMPLE: Record<Lang, Partial<(typeof TEXT)["es"]>> = {
 
 /** The language chosen on this phone, or else the phone's own. */
 export function startLang(): Lang {
-  const chosen = localStorage.getItem("idioma");
+  const chosen = stored("idioma");
   return chosen === "es" || chosen === "en" ? chosen : navigator.language.startsWith("es") ? "es" : "en";
 }
+
+/** Said in large type, on the map and on the results page, unless the model has clearly won. */
+export const NOT_BETTER = {
+  es: "Hoy nuestro modelo no predice mejor que métodos simples. No lo uses para decidir.",
+  en: "Today our model does not forecast better than simple methods. Do not use it to decide.",
+};

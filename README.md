@@ -4,6 +4,17 @@ When to open your windows, and when to close them.
 
 Early development.
 
+## What we found about neighbourhoods without a station
+
+Our model is worse than the nearest official station at telling the air of a
+place that has no station. Hiding each of the three stations in turn in the 2025
+winter (report weeks, whole night, RMSE in µg/m³): nearest station 41.4, mean of
+the other two 41.7, our model 57.0, model corrected with the other stations 55.7.
+So the map does not paint neighbourhoods with the model. Where there is no
+station within 1 km, the page says "not known; the nearest official station is X
+km away" and links to SINCA, without copying its readings. Only three places,
+all urban, were tested. Details: [docs/where-it-helps-results-2025.md](docs/where-it-helps-results-2025.md).
+
 ## The test winter
 
 The 2026 readings are set aside to test the model once. Only the project's tools

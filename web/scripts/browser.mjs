@@ -1,6 +1,6 @@
 // A headless Chromium and the built page, over the DevTools protocol. Nothing to install.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { preview } from "vite";
@@ -8,12 +8,17 @@ import { preview } from "vite";
 export const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // `at` points the browser at a server of one's own instead of `vite preview`.
-export async function open({ lang = "es-CL", at } = {}) {
+export async function open({ lang = "es-CL", at, blocked = false } = {}) {
   const binary = [process.env.CHROMIUM, "chromium", "chromium-browser", "google-chrome"]
     .find((name) => name && spawnSync(name, ["--version"]).status === 0);
   if (!binary) throw new Error("no Chromium found; set CHROMIUM to its path");
   const server = at ? null : await preview({ preview: { host: "127.0.0.1", port: 0 } });
   const profile = mkdtempSync(join(tmpdir(), "bruma-chrome-"));
+  if (blocked) {
+    // What "block all cookies" does: every touch of the storage throws.
+    mkdirSync(join(profile, "Default"));
+    writeFileSync(join(profile, "Default", "Preferences"), JSON.stringify({ profile: { default_content_setting_values: { cookies: 2 } } }));
+  }
   const chrome = spawn(binary, ["--headless", "--disable-gpu", `--lang=${lang}`, `--accept-lang=${lang}`,
     "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"]);
   const port = await new Promise((ok, fail) => {

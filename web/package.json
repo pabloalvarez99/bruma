@@ -10,7 +10,7 @@
     "prebuild": "node scripts/wasm.mjs",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "check": "node scripts/narrow.mjs && node scripts/offline.mjs && node scripts/broken.mjs && node scripts/safety.mjs && node scripts/phone.mjs"
+    "check": "node scripts/narrow.mjs && node scripts/offline.mjs && node scripts/broken.mjs && node scripts/blocked.mjs && node scripts/safety.mjs && node scripts/lost.mjs && node scripts/sheet.mjs && node scripts/tonight.mjs && node scripts/phone.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
