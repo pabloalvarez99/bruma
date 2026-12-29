@@ -1,3 +1,4 @@
+import { unreviewed } from "./season.ts";
 import { mayAlarm, sendAlarm, thisPhone } from "./alarm.ts";
 import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
@@ -542,7 +543,8 @@ function tonight() {
   $("#look").textContent = tx.official;
   $("#today").textContent = tx.today;
   $("#season").textContent = tx.season;
-  $("#answer").textContent = tx.answer;
+  // The dates are stated only while somebody has read them for this season.
+  $("#answer").textContent = unreviewed(new Date()) ? tx.answer : tx.answerDated;
   $("#official li:last-child span").textContent = tx.ill;
   $("#official .more").textContent = tx.guide;
   sayNotBetter();

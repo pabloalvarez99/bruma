@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { join, relative } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { gunzipSync } from "node:zlib";
-import { SEASON, seasonWords } from "./src/season.ts";
+import { SEASON } from "./src/season.ts";
 
 // The offline worker lists URLs: forward slashes on Windows too.
 const slashes = (path: string) => path.replaceAll("\\", "/");
@@ -11,10 +11,10 @@ const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(join(dir, e.name)) : [slashes(join(dir, e.name))]);
 
-/** The notice's dates and their source, written into the HTML from src/season.ts. */
+/** The source of the notice's dates, written into the HTML from src/season.ts. */
 const season = (): Plugin => ({
   name: "bruma-season",
-  transformIndexHtml: (html) => html.replaceAll("{{season}}", seasonWords("es")).replaceAll("{{season-url}}", SEASON.source),
+  transformIndexHtml: (html) => html.replaceAll("{{season-url}}", SEASON.source),
 });
 
 /** Drops synthetic smoke from published builds and writes the offline worker. */
