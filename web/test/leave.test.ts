@@ -57,8 +57,8 @@ test("on paper, the page of the signs carries its own source and date: it may be
 
 // Somebody may read only one of these four places, or find only that sheet on the wall.
 const leaveNow = {
-  es: "Humo de incendio: sal ya si te lo piden (también por Alerta SAE) o si notas UNA sola de estas señales: humo denso, poca visibilidad, olor fuerte a humo, te cuesta respirar, te arden los ojos o la garganta, cenizas, brasas o pavesas, viento que empuja humo, cenizas o pavesas hacia ti, aunque todavía no caigan, fuego cerca o que avanza hacia ti, o focos nuevos, calor intenso del fuego o su ruido.",
-  en: "Wildfire smoke: get out now if you are told to (also by an SAE alert) or if you notice a SINGLE one of these signs: dense smoke, poor visibility, a strong smell of smoke, trouble breathing, stinging eyes or throat, ash, embers or burning fragments, wind pushing smoke, ash or burning fragments towards you, even if none has landed yet, fire nearby or moving towards you, or new fires, intense heat from the fire, or its noise."
+  es: "Humo de incendio: sal ya si te lo piden (también por Alerta SAE) o si notas UNA sola de estas señales: humo denso; poca visibilidad; olor fuerte a humo; te cuesta respirar; te arden los ojos o la garganta; cenizas, brasas o pavesas; viento que empuja humo, cenizas o pavesas hacia ti, aunque todavía no caigan; fuego cerca o que avanza hacia ti, o focos nuevos; calor intenso del fuego o su ruido.",
+  en: "Wildfire smoke: get out now if you are told to (also by an SAE alert) or if you notice a SINGLE one of these signs: dense smoke; poor visibility; a strong smell of smoke; trouble breathing; stinging eyes or throat; ash, embers or burning fragments; wind pushing smoke, ash or burning fragments towards you, even if none has landed yet; fire nearby or moving towards you, or new fires; intense heat from the fire, or its noise."
 };
 
 test("the line that sends people out is one and the same in all four places, and names every sign", () => {

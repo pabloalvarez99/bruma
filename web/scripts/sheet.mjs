@@ -19,6 +19,13 @@ const small = await page.value(`[...document.querySelectorAll("h1, .steps li, .c
   .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 22 * 4 / 3 - 0.1).length`);
 const big = await page.value(`document.querySelectorAll("h1, .steps li, .call").length`);
 if (small !== 0 || !(big >= 6)) wrong.push(`${small} of ${big} main lines under 22 pt`);
+const leave = "sal ya si te lo piden", call = "131 (SAMU)";
+const firstSides = [
+  ["wood", [leave, call, "Monóxido: vale para cualquier fuego adentro", "salgan todos al aire libre y llamen al 131", "Nunca cierre completamente el tiraje", "uso de mascarillas en adultos mayores"]],
+  ["A", ["Sal ya si te lo piden", "Humo denso y bajo", "Baja visibilidad", "cenizas, brasas o pavesas", "Pavesas: Corresponden", "Viento fuerte", "Fuego visible", "Nuevos focos", "131 (SAMU)"]],
+  // B in this order: leaving comes before shutting oneself in.
+  ["B", [leave, call, "Si puedes, vete a donde no haya humo", "quédate adentro"]]
+];
 // The margins of sheet.css, in inches, do not count as room to spare.
 const margins = 16 / 25.4;
 for (const [name, paperWidth, paperHeight] of [["carta", 8.5, 11], ["oficio", 8.5, 12.99], ["A4", 8.27, 11.69]]) {
@@ -33,8 +40,19 @@ for (const [name, paperWidth, paperHeight] of [["carta", 8.5, 11], ["oficio", 8.
   // Read wrong, every page would pass for having nothing to source.
   if (texts.length !== pages || !texts.some((t) => t.includes("Humodensoybajo")) || texts.some((t) => t.includes("\uFFFD")))
     wrong.push(`${name}: the words of the PDF cannot be read`);
+  // Someone may pin up only the first side of a sheet: what protects most is on it.
+  const flat = (words) => words.replace(/\s+/g, "");
+  firstSides.forEach(([sheet, list], n) => {
+    let from = 0;
+    for (const words of list) {
+      const at = (texts[2 * n] ?? "").indexOf(flat(words), from);
+      if (at < 0) wrong.push(`${name}, first side of ${sheet}: ${words} is missing or out of order`);
+      else if (sheet === "B") from = at;
+    }
+  });
   for (const [i, text] of texts.entries()) {
-    if (!text.includes("«")) continue;
+    // The wood sheet has no room for its sources on its first side: they are on the second.
+    if (i === 0 || !text.includes("«")) continue;
     if (!/Fuentes?[:,]/.test(text) || !/\d{1,2}de[a-z]+de20\d\d/.test(text)) wrong.push(`${name}, page ${i + 1}: quotes with no source and date`);
     // The signs are SENAPRED's: their page says which page of theirs, and of when.
     if (text.includes("Humodensoybajo") && !text.includes("senapred.cl/evacuacion-ante-incendios-forestales,modificadael23dediciembrede2026"))
