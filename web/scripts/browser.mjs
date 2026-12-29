@@ -57,7 +57,8 @@ export async function open({ lang = "es-CL", at, blocked = false } = {}) {
     chrome.kill();
     await offline();
     await sleep(500);
-    rmSync(profile, { recursive: true, force: true });
+    // Chromium may still be writing as it dies: try again instead of failing the check.
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   };
   return { url: at ?? server.resolvedUrls.local[0], send, value, until, events, offline, close };
 }
