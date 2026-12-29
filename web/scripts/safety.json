@@ -2,7 +2,7 @@
   "comment": "The words that protect people. A copy on purpose: the page keeps its own, so deleting a warning there fails scripts/safety.mjs. `over` is what the words warn about: they may not sit lower than it.",
   "texts": [
     { "kind": "example", "page": "", "over": "#map canvas", "es": "Noche de ejemplo, inventada: no es un día real ni un pronóstico.", "en": "A made-up example night: not a real day and not a forecast." },
-    { "kind": "example", "page": "", "over": "#advice .open", "es": "En esta noche inventada convendría:", "en": "On this made-up night it would be best to:" },
+    { "kind": "example", "page": "", "over": "#advice .open", "es": "Ejemplo inventado, no es para hoy. Esa noche convendría:", "en": "Made-up example, not for today. That night it would be best to:" },
     { "kind": "example", "page": "", "over": "#list table", "state": "list", "es": "Noche de ejemplo: estufas y clima inventados.", "en": "Example night: made-up stoves and weather." },
     { "kind": "example", "page": "", "over": "#advice .close", "es": "ejemplo, no es el aire de hoy", "en": "example, not today's air" },
     { "kind": "example", "page": "", "over": "#why", "es": "ejemplo, no es el aire de hoy", "en": "example, not today's air" },
@@ -19,7 +19,7 @@
     { "kind": "limit", "page": "humo.html", "over": "#fire", "es": "no para el de las estufas", "en": "for wildfire smoke, not stove smoke" },
     { "kind": "limit", "page": "humo.html", "over": "#guide ul", "es": "bruma no agrega consejos propios", "en": "bruma adds no advice of its own" },
     { "kind": "authority", "page": "humo.html", "over": "#fire", "href": "tel:6003607777", "es": "600 360 7777", "en": "600 360 7777" },
-    { "kind": "authority", "page": "", "over": "#advice .open", "href": "https://sinca.mma.gob.cl/index.php/region/index/id/IX", "es": "Medición de hoy (SINCA)", "en": "Today's readings (SINCA)" },
+    { "kind": "authority", "page": "", "over": "#advice .open", "href": "https://sinca.mma.gob.cl/index.php/region/index/id/IX", "es": "Medición de hoy en La Araucanía (SINCA)", "en": "Today's readings in La Araucanía (SINCA)" },
     { "kind": "authority", "page": "confianza.html", "over": "#guide h2", "href": "https://sinca.mma.gob.cl/index.php/region/index/id/IX", "es": "Medición de hoy en SINCA", "en": "Today's readings at SINCA" },
     { "kind": "authority", "page": "confianza.html", "over": "#guide h2", "href": "https://airechile.mma.gob.cl/recomendaciones", "es": "Recomendaciones oficiales", "en": "Official recommendations" },
     { "kind": "carbon-monoxide", "page": "hoja.html", "over": "footer", "es": "estufas a gas y parafina", "en": "estufas a gas y parafina" },

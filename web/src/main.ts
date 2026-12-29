@@ -436,6 +436,9 @@ function drawChart() {
   $("#series svg").innerHTML = svg;
   $("#series svg").setAttribute("aria-label", tx.chart);
   $("#series h2").textContent = tx.chart;
+  // The highest figure drawn is only the highest of what there is.
+  $("#gaps").textContent = tx.gaps;
+  $("#gaps").hidden = manifest.stations.every((s) => s.pm25.every((v) => v != null));
   $("#series ul").replaceChildren(
     ...manifest.stations.map((s, i) => {
       const li = Object.assign(document.createElement("li"), { textContent: tx.stationName(s.name) });
@@ -511,6 +514,7 @@ function tonight() {
   $("#fire").textContent = tx.fire;
   $("#look").textContent = tx.official;
   $("#today").textContent = tx.today;
+  $("#answer").textContent = tx.answer;
   $("#official li:last-child span").textContent = tx.ill;
   $("#official .more").textContent = tx.guide;
   sayNotBetter();

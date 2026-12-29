@@ -29,6 +29,9 @@ for (const lang of ["es", "en"]) {
     await sleep(500);
     const [bottom, screen] = await page.value(`[document.querySelector("#official li:nth-child(3)").getBoundingClientRect().bottom, innerHeight]`);
     if (!(bottom <= screen)) failures.push(`${lang}, ${zoom}: the steps end at ${Math.round(bottom)} px of ${screen}`);
+    // The answer to "do I air out tonight?" is on the first screen at normal size.
+    const answer = await page.value(`(() => { const r = document.querySelector("#answer").getBoundingClientRect(); return r.height ? r.bottom : Infinity; })()`);
+    if (font === 16 && !(answer <= screen)) failures.push(`${lang}: the answer about tonight ends at ${answer} px of ${screen}`);
   }
   // The list and the panel: figures only beside a station, and never bare.
   await page.value(`document.querySelector("#list").open = true`);
