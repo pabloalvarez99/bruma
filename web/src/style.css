@@ -49,6 +49,8 @@ button {
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-top: 4px; padding-bottom: 2rem; }
 /* At 200 % on a narrow phone a long word can be wider than its line, depending on the font: it breaks, the page does not scroll sideways. */
 main { overflow-wrap: break-word; }
+/* Before the script arrives, on a weak signal: no empty button and no dead controls. */
+#lang:empty, #map:not(.loaded) #controls, #barrio label:empty, #barrio label:empty ~ * { display: none; }
 #advice p, #why p, #official p { margin: 0; }
 /* Tight, and in px: the three steps must fit the first screen of a phone at 200 % text, in any system font. */
 #official { font-size: .95rem; line-height: 1.2; }

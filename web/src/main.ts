@@ -514,6 +514,7 @@ function tonight() {
   $("#fire").textContent = tx.fire;
   $("#look").textContent = tx.official;
   $("#today").textContent = tx.today;
+  $("#season").textContent = tx.season;
   $("#answer").textContent = tx.answer;
   $("#official li:last-child span").textContent = tx.ill;
   $("#official .more").textContent = tx.guide;
