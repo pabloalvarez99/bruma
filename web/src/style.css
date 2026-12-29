@@ -35,7 +35,7 @@ body {
 }
 header, main { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }
 /* Wraps, so that large text on a narrow phone never pushes the page sideways. */
-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 .5rem; padding-top: .75rem; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 .5rem; padding-top: 4px; }
 #lead { margin: .25rem 0; }
 h1 { font: 400 1.6rem/1.2 Georgia, serif; letter-spacing: .04em; margin: 0; }
 h2 { font-size: 1rem; margin: 0 0 .5rem; }
@@ -46,18 +46,19 @@ button {
 }
 :focus-visible { outline: 3px solid var(--open); outline-offset: 2px; }
 #past { color: var(--soft); font-size: .85rem; margin: 0; }
-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-top: .5rem; padding-bottom: 2rem; }
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-top: 4px; padding-bottom: 2rem; }
 /* At 200 % on a narrow phone a long word can be wider than its line, depending on the font: it breaks, the page does not scroll sideways. */
 main { overflow-wrap: break-word; }
 #advice p, #why p, #official p { margin: 0; }
-#official { font-size: .95rem; }
-#official ol { margin: 0; padding-left: 1.4rem; }
-#official li { margin-bottom: .25rem; }
-#official #also { margin-top: .25rem; }
+/* Tight, and in px: the three steps must fit the first screen of a phone at 200 % text, in any system font. */
+#official { font-size: .95rem; line-height: 1.2; }
+#official ol { margin: 0; padding-left: 1.1em; }
+#official li { margin-bottom: 4px; }
+#official #also { margin-top: 4px; }
 #lead, #past { padding: 0 1rem; }
 #advice em { font-style: normal; font-size: .8rem; font-weight: 700; text-transform: uppercase; border: 1px solid; border-radius: 2px; padding: 0 .3rem; }
 #advice em:empty { display: none; }
-#official h2 { font-size: 1.35rem; margin: 0 0 .25rem; }
+#official h2 { font-size: 1.35rem; margin: 0; }
 #advice h2 { font-weight: 400; margin: 0; font-size: .9rem; }
 .open, .close { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .6rem; }
 .open b, .close b { font: 400 clamp(2.4rem, 11vw, 4rem)/1 Georgia, serif; }

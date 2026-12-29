@@ -1,5 +1,5 @@
-// The printable sheet fits one page, on the paper used in Chile and on A4, and
-// its title and main steps can be read from a metre away (22 pt or more).
+// The printable sheet fits one page with 8 % of its height to spare, since the
+// font at home may be wider: on the two papers used in Chile and on A4. Its title and main steps can be read from a metre away (22 pt or more).
 // node scripts/sheet.mjs   (after `npm run build`)
 import { writeFileSync } from "node:fs";
 import { open } from "./browser.mjs";
@@ -15,13 +15,16 @@ const small = await page.value(`[...document.querySelectorAll("h1, .steps li, .c
   .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 22 * 4 / 3 - 0.1).length`);
 const big = await page.value(`document.querySelectorAll("h1, .steps li, .call").length`);
 if (small !== 0 || !(big >= 6)) wrong.push(`${small} of ${big} main lines under 22 pt`);
-for (const [name, paperWidth, paperHeight] of [["carta", 8.5, 11], ["A4", 8.27, 11.69]]) {
-  const { data } = await page.send("Page.printToPDF", { paperWidth, paperHeight, preferCSSPageSize: false });
+// The margins of sheet.css, in inches, do not count as room to spare.
+const margins = 28 / 25.4;
+for (const [name, paperWidth, paperHeight] of [["carta", 8.5, 11], ["oficio", 8.5, 12.99], ["A4", 8.27, 11.69]]) {
+  const shorter = paperHeight - 0.08 * (paperHeight - margins);
+  const { data } = await page.send("Page.printToPDF", { paperWidth, paperHeight: shorter, preferCSSPageSize: false });
   const pdf = Buffer.from(data, "base64");
   if (process.env.KEEP) writeFileSync(`${process.env.KEEP}/hoja-${name}.pdf`, pdf);
   const pages = pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length;
   if (pages !== 1) wrong.push(`${name}: ${pages} pages`);
 }
 await page.close();
-console.log(wrong.length ? `printed sheet FAILED: ${wrong.join(", ")}` : "printed sheet: one page on carta and A4, main steps at 22 pt or more");
+console.log(wrong.length ? `printed sheet FAILED: ${wrong.join(", ")}` : "printed sheet: one page with 8 % to spare on carta, oficio and A4, main steps at 22 pt or more");
 process.exit(wrong.length ? 1 : 0);

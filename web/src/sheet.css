@@ -1,8 +1,7 @@
 /* One page on the wall, black on white in every theme. */
 @page { margin: 14mm; }
 :root { color-scheme: light; }
-/* One printed page: not the system font, whose width varies; these three share their measures closely. */
-body { margin: 0 auto; max-width: 182mm; padding: 1rem; background: #fff; color: #000; font: 13pt/1.35 Arial, "Liberation Sans", Helvetica, sans-serif; overflow-wrap: break-word; }
+body { margin: 0 auto; max-width: 182mm; padding: 1rem; background: #fff; color: #000; font: 13pt/1.35 system-ui, sans-serif; overflow-wrap: break-word; }
 a { color: inherit; }
 /* Read from a metre away: title and steps at 22 pt or more, the rest small and below. */
 h1 { font-size: 40pt; line-height: 1.1; margin: 0; border-bottom: 3pt solid #000; }
