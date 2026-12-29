@@ -73,5 +73,17 @@ for (const lang of ["es", "en"]) {
   if (mute.length) failures.push(`${lang}: controls without a name: ${mute.join(", ")}`);
   await page.close();
 }
+// The notice's dates are said only while read for the season under way: the same page, two clocks.
+for (const [today, stated] of [["2026-12-29", true], ["2030-05-01", false]]) {
+  const page = await open({ lang: "es-CL" });
+  await page.send("Page.enable");
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `{ const D = Date, t = D.parse("${today}T12:00:00Z");
+    Date = class extends D { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } }; }` });
+  await page.send("Page.navigate", { url: page.url });
+  await page.until(`!!document.querySelector("#map.loaded")`);
+  const said = await page.value(`document.querySelector("#answer").textContent`);
+  if (said.includes("abril") !== stated || said.includes("revisa las fechas") === stated) failures.push(`on ${today}: "${said}"`);
+  await page.close();
+}
 console.log(failures.length ? `tonight FAILED\n${failures.join("\n")}` : "tonight: three steps on the first screen, also at 200 %; no figure away from a station");
 process.exit(failures.length ? 1 : 0);

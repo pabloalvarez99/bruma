@@ -51,9 +51,10 @@ for (const lang of ["es", "en"]) {
       if (state) await page.value(STATES[state]);
       await sleep(700);
       for (const figure of await page.value(bare(lang))) failures.add(`${lang}, ${screen}, ${path || "index"}: a reading without "${reading[lang]}": ${figure}`);
+      const already = (await page.value(bare(lang))).length;
       for (const [words, found] of [["", 1], [reading[lang], 0]]) {
         await page.value(probe(words));
-        if ((await page.value(bare(lang))).length !== found) failures.add(`${lang}: the current-reading rule does not work`);
+        if ((await page.value(bare(lang))).length - already !== found) failures.add(`${lang}: the current-reading rule does not work`);
         await page.value(`document.querySelector("#probe").remove()`);
       }
       for (const text of group) {
