@@ -1,6 +1,6 @@
 import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
-import { checkManifest, clock, decodeSmoke, nearest, type Manifest, type Place } from "./data.ts";
+import { checkManifest, clock, decodeSmoke, nearest, peak, type Manifest, type Place } from "./data.ts";
 import { TEXT, type Lang } from "./i18n.ts";
 import type { Reply, Request } from "./worker.ts";
 
@@ -113,12 +113,12 @@ const DASH = ["solid", "dashed", "dotted"], SVG_DASH = ["", "7 4", "2 3"];
 function drawChart() {
   const tx = TEXT[lang], n = manifest.times.length;
   const max = Math.ceil(Math.max(...manifest.stations.flatMap((s) => s.pm25.map((v) => v ?? 0))) / 100) * 100 || 100;
-  const x = (t: number) => 26 + (t / (n - 1)) * 332, y = (v: number) => 140 - (v / max) * 130;
+  const x = (t: number) => 26 + (t / (n - 1)) * 332, y = (v: number) => 200 - (v / max) * 180;
   let svg = "";
   for (let v = 0; v <= max; v += max > 300 ? 200 : 100)
     svg += `<line x1="26" x2="358" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)" stroke-width=".5"/><text x="22" y="${y(v) + 3}" text-anchor="end">${v}</text>`;
   svg += `<line x1="26" x2="358" y1="${y(NORM_UGM3)}" y2="${y(NORM_UGM3)}" stroke="var(--close)" stroke-width="1"/>`;
-  for (let t = 0; t < n; t += 6) svg += `<text x="${x(t)}" y="154" text-anchor="middle">${hhmm(t)}</text>`;
+  for (let t = 0; t < n; t += 6) svg += `<text x="${x(t)}" y="214" text-anchor="middle">${hhmm(t)}</text>`;
   manifest.stations.forEach((s, i) => {
     let d = "", pen = false;
     s.pm25.forEach((v, t) => {
@@ -126,9 +126,14 @@ function drawChart() {
       d += `${pen ? "L" : "M"}${x(t).toFixed(1)} ${y(v).toFixed(1)}`;
       pen = true;
     });
-    svg += `<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="${SVG_DASH[i % 3]}"/>`;
+    svg += `<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="${SVG_DASH[i % 3]}"/>`;
   });
-  svg += `<line id="cursor" x1="${x(time)}" x2="${x(time)}" y1="10" y2="140" stroke="var(--open)" stroke-width="1.5"/>`;
+  const p = peak(manifest.stations);
+  if (p) {
+    const px = x(p.t), end = px > 250;
+    svg += `<circle cx="${px}" cy="${y(p.value)}" r="3.5" fill="var(--close)"/><text class="peak" x="${px + (end ? -7 : 7)}" y="${y(p.value) - 2}" text-anchor="${end ? "end" : "start"}">${Math.round(p.value)} · ${hhmm(p.t)}</text>`;
+  }
+  svg += `<line id="cursor" x1="${x(time)}" x2="${x(time)}" y1="10" y2="200" stroke="var(--open)" stroke-width="1.5"/>`;
   $("#series svg").innerHTML = svg;
   $("#series svg").setAttribute("aria-label", tx.chart);
   $("#series h2").textContent = tx.chart;
@@ -203,8 +208,9 @@ async function start() {
   };
   [manifest, places] = await Promise.all([json("manifest.json").then(checkManifest), json("places.json")]);
   slider.max = String(manifest.times.length - 1);
-  // Open on the evening of the first day, when the smoke is building.
-  time = Math.max(0, manifest.times.findIndex((s) => clock(s, manifest.utc_offset_minutes).hour === 22));
+  // The animation starts in the afternoon and runs into the night. Without motion, show the night itself.
+  const from = still.matches ? 22 : 16;
+  time = Math.max(0, manifest.times.findIndex((s) => clock(s, manifest.utc_offset_minutes).hour === from));
 
   worker.onmessage = (e: MessageEvent<Reply>) => {
     const r = e.data;

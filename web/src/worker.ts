@@ -1,5 +1,5 @@
 import { relief, smoke, type Theme } from "./draw.ts";
-import type { Manifest } from "./data.ts";
+import { undelta, type Manifest } from "./data.ts";
 
 export type Request =
   | { type: "load"; base: string; manifest: Manifest }
@@ -30,7 +30,13 @@ self.onmessage = async (event: MessageEvent<Request>) => {
       height = new Int16Array(await file(m.base + terrain.file));
       if (height.length !== terrain.nx * terrain.ny) throw new Error("terrain size mismatch");
       if (s) {
-        frames = new Uint8Array(await file(m.base + s.file));
+        let bytes = await file(m.base + s.file);
+        // A server may already have undone the gzip; the magic number tells.
+        const zipped = new Uint8Array(bytes, 0, 2);
+        if (s.encoding && zipped[0] === 0x1f && zipped[1] === 0x8b)
+          bytes = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+        frames = new Uint8Array(bytes);
+        if (s.encoding) undelta(frames, s.nx * s.ny);
         if (frames.length !== s.nx * s.ny * manifest.times.length) throw new Error("smoke size mismatch");
       }
       reply({ type: "ready" });

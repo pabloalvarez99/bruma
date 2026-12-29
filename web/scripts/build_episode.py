@@ -5,7 +5,7 @@ Reads the shared download cache (SINCA CSV, Copernicus DEM tile, OpenStreetMap
 places) and writes manifest.json, terrain.bin, places.json and an *illustrative*
 smoke.bin. Run with: python3 -I build_episode.py CACHE_DIR OUT_DIR
 """
-import csv, datetime as dt, json, math, pathlib, sys
+import csv, datetime as dt, gzip, json, math, pathlib, sys
 import numpy as np
 from PIL import Image
 
@@ -69,7 +69,9 @@ for t in range(len(HOURS)):
     seen = [s["pm25"][t] for s in stations if s["pm25"][t] is not None]
     c = shape * (sum(seen) / len(seen) * 1.3 if seen else 0)
     frames.append(np.round(255 * np.log1p(c) / math.log1p(MAX)).clip(0, 255).astype(np.uint8))
-np.stack(frames).tofile(out / "smoke.bin")
+q = np.stack(frames) & 0xFC
+q[1:] = q[1:] - q[:-1]  # uint8 wraps, as the contract says
+(out / "smoke.gz").write_bytes(gzip.compress(q.tobytes(), 9, mtime=0))
 
 manifest = {
     "version": 1, "city": "temuco", "episode": "2025-07-03", "kind": "illustration",
@@ -78,7 +80,7 @@ manifest = {
     "times": [(t - OFFSET).strftime("%Y-%m-%dT%H:%M:%SZ") for t in HOURS],
     "bbox": [WEST, SOUTH, EAST, NORTH],
     "terrain": {"file": "terrain.bin", "nx": TNX, "ny": TNY},
-    "smoke": {"file": "smoke.bin", "nx": SNX, "ny": SNY, "max_ugm3": MAX},
+    "smoke": {"file": "smoke.gz", "nx": SNX, "ny": SNY, "max_ugm3": MAX, "encoding": "delta-gzip"},
     "uncertainty": None, "stations": stations, "wind": None,
     "sources": [
         {"name": "SINCA, Ministerio del Medio Ambiente", "url": "https://sinca.mma.gob.cl/",
