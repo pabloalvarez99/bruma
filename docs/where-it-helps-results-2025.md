@@ -20,6 +20,20 @@ Each of the three stations hidden in turn.
 neighbourhood from the model is not justified: the nearest station says more
 about a place than the model does. The test has only three places, all urban.
 
+## The last attempt: the nearest station moved by the model's pattern
+
+Rule in `nearest-station-protocol.md`, committed before this was computed. Its
+station-hours are those where both model values exist, a few less than above.
+
+| Estimate | Whole night | Night | Morning |
+|---|---|---|---|
+| Nearest station | 41.4 | 48.5 | 13.1 |
+| Mean of the other two | 41.7 | 48.9 | 12.4 |
+| Nearest station x model ratio | 58.7 | 67.9 | 25.2 |
+
+**It loses**, whole night, night and morning, resampling nights and resampling
+weeks. The subject is closed: no other form of it is tried.
+
 ## The next 1 to 6 hours
 
 Model corrected with the station against "as now", on the whole night.

@@ -35,6 +35,7 @@ model G                 52.0 (0.34)    43.8 (0.29)    64.4 (0.31)    56.7 (0.26)
   of the other weeks 10,000 times, the 95 % interval of the difference in RMSE
   between F and each rival with its factor includes zero. These are the numbers
   in `web/public/data/temuco/scores.json`.
+- **F and G end in a tie.** No further model (H) is looked for on these nights.
 - **Other weeks, with factor:** F (56.7) is level with CAMS x hour factor (56.8)
   and persistence (57.1). A difference this small is not a win.
 - **Without factor, rivals win.** On the other weeks F (65.9) does worse than the
