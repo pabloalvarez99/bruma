@@ -10,10 +10,10 @@ use bruma_pipeline::bench::{
     BAD_UGM3, CANDIDATES, Sample, Series, Winter, chooses, emission_factor, names, samples, score,
 };
 use bruma_pipeline::episode::{date, series, unix};
-use bruma_pipeline::mixed;
 use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, measurements, read_json};
 use bruma_pipeline::scores::scores;
 use bruma_pipeline::seal::{Key, unseal};
+use bruma_pipeline::{helps, mixed};
 use std::error::Error;
 use std::fs;
 use std::path::Path;
@@ -215,6 +215,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     if !test {
         if with_model {
             with_station(&calibration, &s);
+            let at: Vec<(f64, f64)> = STATIONS.iter().map(|s| (s.2, s.3)).collect();
+            helps::report(&calibration, &at);
         }
         candidates(cache)?;
     }

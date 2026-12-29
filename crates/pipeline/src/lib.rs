@@ -3,6 +3,7 @@
 pub mod bench;
 pub mod episode;
 pub mod grid;
+pub mod helps;
 pub mod mixed;
 pub mod pack;
 // Reads files, so it only exists natively.
