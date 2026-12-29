@@ -7,6 +7,15 @@ weeks, scores on the other weeks and on the choosing ones, both published). Not
 2026. The rivals use SINCA values, so everything below is scored on the bench
 and only verdicts reach the page.
 
+**Amendment of 2026-12-29, before anything was scored** (from `datos`'s
+reading of the data and the thresholds; still nothing computed). Changes are in
+the tests below. Two general rules: (i) "wins" needs a margin: a method beats
+the best rival only if the 95 % interval of the paired difference of their
+errors, resampling whole report weeks 10,000 times with a fixed seed, lies
+entirely on its side; otherwise it is a tie and is published as a tie. (ii) The
+report weeks were already seen in the A to E table: they cannot choose anything,
+but they are not an intact test either, and every table says so.
+
 **Test 1: a neighbourhood without a station.** Hide one station for the whole
 winter, predict it from the other two and the model, for each of the three
 stations in turn. Methods, same station-hours:
@@ -16,8 +25,9 @@ stations in turn. Methods, same station-hours:
 (d) model corrected by the others: `model(t) x clamp(r, 1/3, 3)` with r the sum of
 the others' measurements over the same hour and the two before, divided by the
 model at those stations and hours (at least two valid hours, else the plain model).
-Score: RMSE over the hidden station's hours, and the share of bad hours caught.
-Rule: if (d) and (c) do not both beat (a) and (b) on the hidden station, a map by
+Score: RMSE over the hidden station's hours, and the share of bad hours caught. The emission factor is fitted with the
+two visible stations only; the verdict pools the three hidden-station cases.
+Rule (by rule (i)): if (d) and (c) do not both beat (a) and (b) on the hidden stations, a map by
 neighbourhood is not justified; the page says "no map by neighbourhood" and gives
 the nearest station's reading with its distance. With only three stations the
 test has three cases: we say so.
@@ -25,26 +35,32 @@ test has three cases: we say so.
 **Test 2: the next 1 to 6 hours.** Issue at hour t0 from what the station
 measured up to t0 (inclusive). Forecast for t0+h, h = 1..6: `model(t0+h) x
 clamp(r, 1/3, 3)`, r from the measurements and model of t0-2..t0 at the same
-station (fewer than two valid hours: plain model). Rival: "stays as now",
-`obs(t0)`. Also the plain model and CAMS x hour factor. Issue hours 18, 20, 22, 0,
+station (fewer than two valid hours: plain model). Rivals: "stays as now",
+`obs(t0)`; "as now, with the hourly shape", `obs(t0) x mean(hour t0+h) /
+mean(hour t0)` over the choosing weeks (without it, beating "stays as now" may
+only be the daily cycle); the plain model; CAMS x hour factor. Issue hours 18, 20, 22, 0,
 2, 4 local. RMSE by horizon. Rule: the correction is used on the page at the
 horizons where it beats "stays as now" on the non-choosing weeks, and not at
 the others.
 
-**Test 3: is the night going to be bad?** A night is bad at a station when the
-mean of its 18:00 to 10:00 hours is at least 50 ug/m3 (Chile's daily norm), and
-"alert" when at least 80 (the bench's bad-hour level, the alert threshold of the
-daily norm). Forecasts issued at noon for the night: model x factor, yesterday's
+**Test 3: is the night going to be bad?** A night counts if at least 13 of its 17
+hours (18:00 to 10:59) are valid. It is bad at a station when the mean of those
+hours reaches a level: 50 ug/m3 (the daily norm), 80 (alert), 110
+(preemergency), 170 (emergency). The official PM2.5 levels (GEC 2026) are 24-hour
+averages; applying them to the 18:00 to 10:59 mean is our decision, and the page
+says so. A level with fewer than 10 nights above it gets counts and no verdict. Forecasts issued at noon for the night: model x factor, yesterday's
 night, the mean of the choosing nights, CAMS x factor. For each method and level:
 nights warned correctly, nights missed, false alarms, and the share of warnings that
 were right. The method warns when its forecast night mean reaches the level.
-Rule: if the model does not warn more of the bad nights than the best rival at
-equal or fewer false alarms, the page says it adds nothing to those rivals.
+The best rival is the one that warns the most bad nights, and among ties the
+one with fewer false alarms. Rule: if the model does not warn more of the bad
+nights than the best rival at equal or fewer false alarms (by rule (i)), the page
+says it adds nothing to those rivals.
 
-**Test 4: night and morning separately.** Every RMSE above is given for evening
-(18:00 to 23:59) and for small hours and morning (00:00 to 10:00), as well as for
-the whole night. The morning excess was the reason for the calm-air settings, so
-if the chosen setting gives a worse evening, that is shown.
+**Test 4: night and morning separately.** Every RMSE above is given for the
+night (18:00 to 05:59) and the morning (06:00 to 10:59), as the bench and
+`scores.json` do, as well as for the whole 18:00 to 10:59. The morning excess was the reason for the calm-air settings, so
+if the chosen setting gives a worse night, that is shown.
 
 **What does not change.** Settings of the model are those at the end of the A to G
 runs, fixed before these tests. Nothing is tuned on the scored weeks. A tie or a
