@@ -5,10 +5,10 @@
 //! this prints on the bench, and only verdicts may leave it.
 
 use crate::background::{NAMES, with_background_for};
-use crate::bench::{Sample, Winter, chooses, samples};
+use crate::bench::{NIGHT, Sample, Winter, chooses, samples};
 use crate::warn::{
-    LEVELS, MIN_BAD_NIGHTS, Outcome, Row, bad_nights, compare, counts, left_out, points,
-    rows_ranked, same_sign,
+    LEVELS, MIN_BAD_NIGHTS, Outcome, Row, Verdict, bad_nights, compare, counts, left_out,
+    missed_everywhere, points, rows_ranked, same_sign,
 };
 use std::collections::BTreeMap;
 
@@ -28,7 +28,8 @@ pub const HEADLINE: f64 = 80.0;
 pub struct WinterRows {
     pub label: String,
     pub rows: Vec<Row>,
-    /// Station-nights with some hours but too few.
+    /// Station-nights with some reading that are not scored: too few hours, or a
+    /// method missing in all of them.
     pub left_out: usize,
     /// Nights left out for lack of the CAMS floor.
     pub without_floor: usize,
@@ -77,12 +78,54 @@ pub fn winter_rows(
         }
         r
     };
+    let rows = rows_ranked(&kept, &rank);
+    let with_reading = with_reading(scored, report_weeks_only);
     WinterRows {
         label: label.to_string(),
-        rows: rows_ranked(&kept, &rank),
-        left_out: left_out(&kept),
+        left_out: with_reading.saturating_sub(rows.len()).max(left_out(&kept)),
+        rows,
         without_floor: fit.without_floor,
     }
+}
+
+/// Station-nights of the winter with any night-hour reading (report weeks only
+/// if asked): what could have been scored.
+fn with_reading(w: &Winter, report_weeks_only: bool) -> usize {
+    (0..w.observed.len())
+        .map(|s| {
+            (0..w.nights)
+                .filter(|&n| !report_weeks_only || !chooses(n))
+                .filter(|&n| {
+                    NIGHT
+                        .clone()
+                        .any(|h| w.observed[s].contains_key(&(w.first + n * 86_400 + h * 3600)))
+                })
+                .count()
+        })
+        .sum()
+}
+
+/// The winters that scored at least one night.
+fn scored_winters<'a>(all: &[&'a WinterRows]) -> Vec<&'a WinterRows> {
+    all.iter().copied().filter(|w| !w.rows.is_empty()).collect()
+}
+
+/// One rival at one level over winters: the verdict as the rules leave it, and
+/// whether it would allow advice (a win in missed nights in every winter).
+fn judged(
+    each: &[&WinterRows],
+    rows: &[Row],
+    level: f64,
+    rival: usize,
+) -> (Verdict, Outcome, bool) {
+    let v = compare(rows, OURS, rival, level);
+    let apart: Vec<(f64, f64)> = each
+        .iter()
+        .map(|w| points(&w.rows, OURS, rival, level))
+        .collect();
+    let outcome = same_sign(v.outcome, &v, &apart);
+    let advice = outcome == Outcome::Wins && missed_everywhere(&v, &apart);
+    (v, outcome, advice)
 }
 
 fn word(o: Outcome) -> &'static str {
@@ -96,7 +139,16 @@ fn word(o: Outcome) -> &'static str {
 
 /// What a set of winters says, level by level. `each` holds the winters of
 /// `rows` apart, for the rule that they must agree.
-fn levels(title: &str, each: &[&WinterRows]) {
+fn levels(title: &str, all: &[&WinterRows]) {
+    // A winter with no scored night says nothing, so it cannot veto the others.
+    for w in all.iter().filter(|w| w.rows.is_empty()) {
+        println!(
+            "\n{}: no night scored; listed, and left out of the agreement.",
+            w.label
+        );
+    }
+    let each = scored_winters(all);
+    let each = &each[..];
     let rows: Vec<Row> = each.iter().flat_map(|w| w.rows.iter().cloned()).collect();
     let mut nights: Vec<i64> = rows.iter().map(|r| r.night).collect();
     nights.dedup();
@@ -134,20 +186,11 @@ fn levels(title: &str, each: &[&WinterRows]) {
         );
         for rival in RIVALS {
             let c = counts(&rows, rival, level);
-            let v = compare(&rows, OURS, rival, level);
-            let apart: Vec<(f64, f64)> = each
-                .iter()
-                .map(|w| points(&w.rows, OURS, rival, level))
-                .collect();
-            let outcome = if each.len() > 1 {
-                same_sign(v.outcome, &v, &apart)
-            } else {
-                v.outcome
-            };
+            let (v, outcome, advice) = judged(each, &rows, level, rival);
             let note = if outcome != v.outcome {
                 " (the winters do not agree)"
-            } else if outcome == Outcome::Wins && !v.missed.lower() {
-                " (a win only in false alarms: advice is not allowed)"
+            } else if outcome == Outcome::Wins && !advice {
+                " (a win, but not in missed nights in every winter: advice is not allowed)"
             } else if v.depends_on_how_often {
                 " (depends on how often it warns)"
             } else {
@@ -275,5 +318,76 @@ mod tests {
         );
         // Every other method is ranked by its own forecast.
         assert!(r.iter().all(|x| x.ranking[0] == x.forecasts[0]));
+    }
+
+    /// A winter of station-nights at 100, from night `first`: ours warns and the
+    /// rival does not (`ours_right`), or the other way round.
+    fn fixed(label: &str, first: i64, n: i64, ours_right: bool) -> WinterRows {
+        let (a, b) = if ours_right {
+            (100.0, 0.0)
+        } else {
+            (0.0, 100.0)
+        };
+        let rows = (0..n)
+            .map(|i| {
+                let mut forecasts = vec![b; 7];
+                forecasts[OURS] = a;
+                Row {
+                    night: first + i,
+                    week: (first + i).div_euclid(7),
+                    station: 0,
+                    observed: 100.0,
+                    ranking: forecasts.clone(),
+                    forecasts,
+                }
+            })
+            .collect();
+        WinterRows {
+            label: label.into(),
+            rows,
+            left_out: 0,
+            without_floor: 0,
+        }
+    }
+
+    #[test]
+    fn a_winter_that_scored_nothing_cannot_veto_the_others() {
+        let a = fixed("a", 0, 60, true);
+        let none = fixed("none", WINTER_SPAN, 0, true);
+        let b = fixed("b", 2 * WINTER_SPAN, 60, true);
+        let all = [&a, &none, &b];
+        let each = scored_winters(&all);
+        assert_eq!(each.len(), 2);
+        let rows: Vec<Row> = each.iter().flat_map(|w| w.rows.iter().cloned()).collect();
+        let (_, outcome, advice) = judged(&each, &rows, 80.0, 0);
+        assert_eq!(outcome, Outcome::Wins);
+        assert!(advice);
+        // With the empty winter among those that must agree it would be a tie.
+        let (_, vetoed, _) = judged(&all, &rows, 80.0, 0);
+        assert_eq!(vetoed, Outcome::Tie);
+    }
+
+    #[test]
+    fn a_winter_against_us_turns_a_pooled_win_into_a_tie() {
+        let a = fixed("a", 0, 60, true);
+        let b = fixed("b", WINTER_SPAN, 6, false);
+        let each = [&a, &b];
+        let rows: Vec<Row> = each.iter().flat_map(|w| w.rows.iter().cloned()).collect();
+        let pooled = compare(&rows, OURS, 0, 80.0);
+        assert_eq!(pooled.outcome, Outcome::Wins, "the pooled count wins");
+        let (_, outcome, advice) = judged(&each, &rows, 80.0, 0);
+        assert_eq!(outcome, Outcome::Tie);
+        assert!(!advice);
+    }
+
+    #[test]
+    fn nights_with_a_reading_but_no_scored_row_are_counted_as_left_out() {
+        // CAMS has nothing: no method can be scored, every reading is left out.
+        let cal = winter(0, 28, 40.0, 1.0);
+        let mut empty = winter(400 * 86_400, 28, 40.0, 1.0);
+        empty.cams.clear();
+        let w = winter_rows("x", &cal, &empty, 0, false);
+        assert!(w.rows.is_empty());
+        assert_eq!(w.left_out, 28);
     }
 }

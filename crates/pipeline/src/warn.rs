@@ -114,6 +114,12 @@ pub fn same_sign(outcome: Outcome, pooled: &Verdict, winters: &[(f64, f64)]) -> 
     }
 }
 
+/// Advice needs the win in missed nights, pooled and in every winter, with false
+/// alarms not worse in any (`warnings-protocol.md`, amendment).
+pub fn missed_everywhere(pooled: &Verdict, winters: &[(f64, f64)]) -> bool {
+    pooled.missed.lower() && winters.iter().all(|w| w.0 < 0.0 && w.1 <= 0.0)
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Counts {
     pub bad: usize,
@@ -630,6 +636,48 @@ mod tests {
         assert_eq!(
             same_sign(Outcome::CountsOnly, &v, &[(-28.0, 0.0)]),
             Outcome::CountsOnly
+        );
+    }
+
+    #[test]
+    fn advice_needs_the_missed_win_in_every_winter() {
+        let under = Margin {
+            point: -5.0,
+            nights: (-8.0, -2.0),
+            weeks: (-9.0, -1.0),
+        };
+        let across = Margin {
+            point: 0.0,
+            nights: (-3.0, 3.0),
+            weeks: (-4.0, 4.0),
+        };
+        let verdict = |missed, false_alarms| Verdict {
+            outcome: Outcome::Wins,
+            missed,
+            false_alarms,
+            equal: (1.0, 0.0),
+            depends_on_how_often: false,
+        };
+        let by_missed = verdict(under, across);
+        assert!(missed_everywhere(&by_missed, &[(-9.0, -5.0), (-1.0, 0.0)]));
+        // One winter where the missed nights do not fall: a win in false alarms
+        // may stand, advice may not.
+        assert!(!missed_everywhere(&by_missed, &[(-9.0, -5.0), (0.0, -4.0)]));
+        assert!(!missed_everywhere(&by_missed, &[(-9.0, 0.0), (-1.0, 2.0)]));
+        // Missed nights not clearly lower when pooled: never.
+        let by_false = verdict(across, under);
+        assert!(!missed_everywhere(&by_false, &[(-9.0, -5.0), (-1.0, 0.0)]));
+        // A win only in false alarms stands as a win if every winter agrees, but
+        // not if the pooled missed nights are no lower and the winters only
+        // seem to point down in them.
+        assert_eq!(
+            same_sign(Outcome::Wins, &by_false, &[(0.0, -5.0), (0.0, -4.0)]),
+            Outcome::Wins
+        );
+        let neither = verdict(across, across);
+        assert_eq!(
+            same_sign(Outcome::Wins, &neither, &[(-5.0, 0.0), (-5.0, 0.0)]),
+            Outcome::Tie
         );
     }
 
