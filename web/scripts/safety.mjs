@@ -12,7 +12,9 @@ const STATES = {
   place: `(() => { const f = document.querySelector("#find"); f.value = document.querySelector("#names option").value; f.onchange(); })()`,
 };
 
-const look = ({ es, en, over, href }, lang) => `(() => {
+const look = ({ es, en, over: spanish, overEn, href }, lang) => {
+  const over = lang === "en" ? overEn ?? spanish : spanish;
+  return `(() => {
   const want = ${JSON.stringify(lang === "es" ? es : en)}, href = ${JSON.stringify(href ?? null)};
   const seen = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().height > 4;
   const holds = [...document.querySelectorAll("body *")].filter((e) => !["SCRIPT", "STYLE"].includes(e.tagName)
@@ -24,6 +26,7 @@ const look = ({ es, en, over, href }, lang) => `(() => {
   const top = Math.min(...said.map((e) => e.getBoundingClientRect().top));
   return top <= target.getBoundingClientRect().top + 1 ? "" : "sits below what it warns about";
 })()`;
+};
 
 // docs/current-reading-rule.md: whatever shows a reading of the present moment is marked
 // data-reading, and says in that same block that it tells nothing about the coming night.
@@ -38,14 +41,14 @@ const probe = (words) => `document.body.insertAdjacentHTML("beforeend", ${JSON.s
 const shutIn = `(() => {
   const all = document.body.innerText.replace(/\\s+/g, " ");
   const at = all.search(new RegExp(${JSON.stringify(confine.pattern)}, "i"));
-  const leave = Math.min(...${JSON.stringify(confine.leave)}.map((line) => all.indexOf(line)).filter((i) => i >= 0));
-  return at < 0 || leave < at ? "" : all.slice(at, at + 60);
+  const first = (lines) => Math.min(...lines.map((line) => all.indexOf(line)).filter((i) => i >= 0));
+  return at < 0 || (first(${JSON.stringify(confine.leave)}) < at && first(${JSON.stringify(confine.after)}) < at) ? "" : all.slice(at, at + 60);
 })()`;
 const PAGES = readdirSync(new URL("..", import.meta.url)).filter((file) => file.endsWith(".html")).map((file) => file === "index.html" ? "" : file);
 
 const failures = new Set();
 // Deleting a line from the list must not pass quietly either.
-for (const [kind, least] of Object.entries({ example: 5, unvalidated: 2, limit: 6, authority: 9, "carbon-monoxide": 5, leave: 11 }))
+for (const [kind, least] of Object.entries({ example: 5, unvalidated: 2, limit: 6, authority: 9, "carbon-monoxide": 5, leave: 50 }))
   if (texts.filter((t) => t.kind === kind).length < least) failures.add(`safety.json lost a text of kind ${kind}`);
 
 for (const lang of ["es", "en"]) {

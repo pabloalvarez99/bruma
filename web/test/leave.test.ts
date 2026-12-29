@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 const said = (name: string) => read(name).replace(/<head>[\s\S]*<\/head>/, "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
-const { confine } = JSON.parse(read("scripts/safety.json")) as { confine: { pattern: string; leave: string[] } };
+const { confine } = JSON.parse(read("scripts/safety.json")) as { confine: { pattern: string; after: string[]; leave: string[] } };
 const advice = new RegExp(confine.pattern, "i");
 
 test("the pattern knows the advice that shuts somebody in, however it is worded", () => {
@@ -15,32 +15,79 @@ test("the pattern knows the advice that shuts somebody in, however it is worded"
   for (const words of ["Nunca cierre completamente el tiraje", "No fume al interior de su casa", "en espacios cerrados"]) assert.doesNotMatch(words, advice);
 });
 
-test("on every page the line about leaving comes before any advice to shut oneself in", () => {
-  for (const name of readdirSync(new URL("..", import.meta.url)).filter((file) => file.endsWith(".html"))) {
-    const words = said(name);
-    const at = words.search(advice);
-    if (at < 0) continue;
-    const leave = Math.min(...confine.leave.map((line) => words.indexOf(line)).filter((i) => i >= 0));
-    assert.ok(leave < at, `${name}: ${words.slice(at, at + 60)}`);
+const pages = readdirSync(new URL("..", import.meta.url)).filter((file) => file.endsWith(".html"));
+const bare = (markup: string) => markup.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+/* One part of a page, from its opening tag to the one that closes it. */
+const part = (name: string, id: string) => {
+  const found = read(name).match(new RegExp(`<(section|div) [^>]*id="${id}"[^>]*>([\\s\\S]*?)</\\1>`));
+  assert.ok(found, `${name}: #${id} is missing`);
+  return bare(found[2]!);
+};
+const signs = [
+  "Humo denso y bajo que avanza hacia donde te encuentras.",
+  "Baja visibilidad, olor fuerte a humo, dificultad para respirar o irritación en ojos y garganta.",
+  "Circulación de cenizas, brasas o pavesas* en techos, patios, calles o vegetación.",
+  "Viento fuerte o un cambio repentino de dirección o velocidad del viento que empuja el humo, cenizas o pavesas hacia tu ubicación.",
+  "Fuego visible cercano o que avanza hacia el sector donde estás en cerros, pastizales o vegetación.",
+  "Nuevos focos de incendio, calor intenso o ruido fuerte del fuego."
+];
+const signsEn = [
+  "Dense, low smoke moving towards where you are.",
+  "Poor visibility, a strong smell of smoke, difficulty breathing or irritated eyes and throat.",
+  "Ash, embers or burning fragments on roofs, yards, streets or vegetation.",
+  "Strong wind, or a sudden change of its direction or speed, pushing smoke, ash or burning fragments towards you.",
+  "Fire in sight nearby, or advancing towards your area over hills, grassland or vegetation.",
+  "New fires, intense heat or a loud noise of fire."
+];
+const parts = [["humo.html", "go", signs], ["hoja.html", "go", signs], ["humo.html", "go-en", signsEn]] as const;
+
+test("part A has the six signs, each enough to leave, and never advises staying in", () => {
+  for (const [name, id, all] of parts) {
+    const words = part(name, id);
+    for (const sign of all) assert.ok(words.includes(sign), `${name} #${id}: ${sign}`);
+    assert.doesNotMatch(words, advice, `${name} #${id}`);
+    for (const number of ["130", "132", "133"]) assert.ok(words.includes(number), `${name} #${id}: ${number}`);
   }
 });
 
-test("the guide and the sheet give the wildfire steps in one order: leave, go, only then stay, mask, emergency", () => {
-  const steps = ["Si te piden evacuar o el fuego está cerca, sal.", "Si puedes, vete a donde no haya humo:", "En lo posible, intenta trasladarse a otras zonas sin la presencia de humo.", "Solo si no puedes irte, quédate adentro con puertas y ventanas cerradas, sin quemar nada.", "En caso de que no haya un riesgo de incendio forestal inmediato o una indicación de evacuación, cierra puertas y ventanas y permanece al interior del inmueble en el que estés.", "Los grupos de riesgo como embarazadas, niños, niñas, personas mayores, asmáticas o con EPOC, deben permanecer en sus domicilios y evitar la exposición directa al humo", "Protege tus vías respiratorias", "concurre a un servicio de urgencias", "131 (SAMU)"];
-  for (const name of ["humo.html", "hoja.html"]) {
-    const words = said(name);
-    // Whoever reads only the number 1 must not stay: it is leaving, and nothing else.
-    const first = read(name).match(/<ol[^>]*(?:id|class)="fire"[^>]*>\s*<li>(.*?)<\/li>/)![1]!;
-    assert.equal(first.replace(/<[^>]+>/g, ""), confine.leave[0], name);
-    // From where the wildfire part begins, past the strip at the top of the guide.
-    let from = words.indexOf("Si el humo es de un incendio");
-    for (const step of steps) {
-      const at = words.indexOf(step, from);
-      assert.ok(at >= 0, `${name}: "${step}" is missing or out of order`);
-      from = at + step.length;
-    }
-    // Said once, and inside the step for those who cannot leave.
-    assert.equal(words.split("deben permanecer").length, 2, name);
-    assert.ok(words.indexOf("deben permanecer") > words.indexOf("Solo si no puedes irte"), name);
+test("on paper, the page of the signs carries its own source and date: it may be pinned up alone", () => {
+  const first = part("hoja.html", "go").split("A, sigue")[0]!;
+  assert.match(first, /SENAPRED, senapred\.cl\/evacuacion-ante-incendios-forestales, modificada el 23 de diciembre de 2026/);
+});
+
+test("part B begins with its condition, and comes after part A", () => {
+  for (const [name, a, b, first] of [["humo.html", "go", "stay", confine.after[0]!], ["hoja.html", "go", "stay", confine.after[0]!], ["humo.html", "go-en", "stay-en", confine.after[1]!]] as const) {
+    const html = read(name);
+    assert.ok(html.indexOf(`id="${a}"`) < html.indexOf(`id="${b}"`), name);
+    const words = part(name, b);
+    const at = words.indexOf(first);
+    assert.ok(at >= 0 && at < words.search(advice), `${name} #${b}`);
+    // Nothing but its title comes before the condition; on paper, the line saying whose words these are too.
+    assert.ok(!words.slice(0, at).includes("«"), `${name} #${b}`);
   }
+});
+
+test("on every page, leaving comes first and no advice to shut oneself in precedes the condition of part B", () => {
+  for (const name of pages) {
+    const words = said(name);
+    const at = words.search(advice);
+    if (at < 0) continue;
+    for (const lines of [confine.leave, confine.after]) {
+      const first = Math.min(...lines.map((line) => words.indexOf(line)).filter((i) => i >= 0));
+      assert.ok(first < at, `${name}: ${words.slice(at, at + 60)}`);
+    }
+  }
+});
+
+test("the guide and the sheets say the same, in the same order", () => {
+  const order = (name: string) => [part(name, "go"), part(name, "stay")].join(" ").match(/«[^»]+»/g)!;
+  const guide = order("humo.html");
+  let from = 0;
+  // The sheet is a selection: every quote of it is in the guide, in the guide's order.
+  for (const quote of order("hoja.html")) {
+    const at = guide.indexOf(quote, from);
+    assert.ok(at >= 0, `missing or out of order: ${quote}`);
+    from = at + 1;
+  }
+  for (const name of ["humo.html", "hoja.html"]) assert.equal(said(name).split("deben permanecer").length, 2, name);
 });

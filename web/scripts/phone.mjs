@@ -10,7 +10,8 @@ import { extname, join, normalize } from "node:path";
 import { gzipSync } from "node:zlib";
 import { open, sleep } from "./browser.mjs";
 
-const LIMITS = { kB: 150, advice: 4, map: 9 }; // gzip kB of the whole first visit; seconds
+// 155, not 150: the official wildfire steps, in two languages and on paper, are read offline.
+const LIMITS = { kB: 155, advice: 4, map: 9 }; // gzip kB of the whole first visit; seconds
 const BYTES_PER_S = 400_000 / 8, LATENCY_MS = 400;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml" };
 const dist = new URL("../dist/", import.meta.url).pathname;

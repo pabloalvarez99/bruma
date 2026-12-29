@@ -21,5 +21,14 @@ cite { font-style: normal; font-size: 9pt; }
 .wildfire { break-before: page; }
 .fire { font-size: 15.5pt; line-height: 1.15; padding-left: 18pt; }
 .fire li { margin-bottom: 3pt; }
+.fire p { margin: 0 0 3pt; }
+.fire ul { padding-left: 14pt; }
+.fire .alert { border: 2pt solid #000; padding: 1pt 6pt; }
+/* A long title, still read from across the room. */
+.wildfire h1 { font-size: 24pt; line-height: 1.05; }
+.fire .turn { border-top: 1pt solid #000; padding-top: 3pt; }
+.next { break-before: page; }
+.fire .source { font-size: 8pt; }
+.fire #gloss { font-size: 11pt; }
 @media screen { .wildfire { border-top: 3pt solid #000; margin-top: 2rem; } }
 @media print { body { padding: 0; } .screen { display: none; } a { text-decoration: none; } }
