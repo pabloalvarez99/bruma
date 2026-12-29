@@ -9,6 +9,7 @@ use bruma_pipeline::bench::{
     BAD_UGM3, CANDIDATES, Sample, Series, Winter, chooses, emission_factor, names, samples, score,
 };
 use bruma_pipeline::episode::{series, unix};
+use bruma_pipeline::mixed;
 use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, measurements, read_json};
 use bruma_pipeline::seal::{Key, unseal};
 use std::error::Error;
@@ -75,6 +76,41 @@ fn candidates(cache: &Path) -> Result<(), Box<dyn Error>> {
         );
     }
     Ok(())
+}
+
+/// The model corrected with the station's last hours, and the two ranges:
+/// calibration winter only (`docs/mixed-forecast.md`, `docs/range-protocol.md`).
+fn with_station(w: &Winter, samples: &[Sample]) {
+    const MODEL: usize = 4;
+    let factor = emission_factor(samples, MODEL, &|s| chooses(s.night));
+    let hours = mixed::hours(w, factor);
+    println!("\nCorrected with the station, whole night. Model factor {factor:.2}.");
+    for (title, choosing) in [("other weeks", false), ("choosing weeks", true)] {
+        println!(
+            "\n{title:<20} {:>6} {:>6} {:>7} {:>13}",
+            "RMSE", "hits", "misses", "false alarms"
+        );
+        for (k, name) in mixed::NAMES.iter().enumerate() {
+            let x = mixed::alerts(&hours, k, choosing);
+            println!(
+                "{name:<20} {:>6.1} {:>6} {:>7} {:>13}",
+                x.rmse, x.hits, x.misses, x.false_alarms
+            );
+        }
+    }
+    println!("\nRange of 10th to 90th percentile, other weeks: share inside (median upper/lower).");
+    let stations = (0..STATIONS.len()).map(|s| (STATIONS[s].0, Some(s)));
+    for (name, station) in stations.chain([("all", None)]) {
+        let (model, data) = mixed::ranges(&hours, station);
+        println!(
+            "{name:<8} model {:>3.0}% ({:.1})   readings alone {:>3.0}% ({:.1})   {} station-hours",
+            100.0 * model.inside,
+            model.width,
+            100.0 * data.inside,
+            data.width,
+            model.n
+        );
+    }
 }
 
 /// The file `bruma-hindcast` writes: `time,<station>,<station>,<station>`.
@@ -151,6 +187,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
     if !test {
+        if with_model {
+            with_station(&calibration, &s);
+        }
         candidates(cache)?;
     }
     Ok(())
