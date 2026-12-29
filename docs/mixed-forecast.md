@@ -25,6 +25,9 @@ here, not scored candidates.
    steps and we say so,
 5. the model with its factor and no correction.
 
+**Rivals 1 to 4 are bench-only.** They are built from SINCA values, which are
+not published; the page shows none of them, only the verdict.
+
 **Data and split.** Winter 2025, the split of `bench-protocol.md`: the factor of
 the model and of CAMS are fitted on the choosing weeks; every method is scored
 on the other weeks and, separately, on the choosing weeks.

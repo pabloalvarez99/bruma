@@ -313,6 +313,16 @@ fn particles(
 /// The simple rival: a Gaussian plume with the open-country widths of Briggs
 /// (1973) and the wind at 2 m.
 fn gaussian(stability: &Stability, release_g_s: f32, release_m: f32) -> [(f64, f64); 5] {
+    gaussian_at(stability, release_g_s, release_m, 2.0)
+}
+
+/// The same with the wind taken at height `wind_z` m.
+fn gaussian_at(
+    stability: &Stability,
+    release_g_s: f32,
+    release_m: f32,
+    wind_z: f32,
+) -> [(f64, f64); 5] {
     // Nearest Pasquill class by Golder's inverse Obukhov length at this roughness.
     let golder = [-0.160, -0.101, -0.042, 0.0, 0.044, 0.115];
     let inv_l = f64::from(stability.inv_l);
@@ -323,7 +333,7 @@ fn gaussian(stability: &Stability, release_g_s: f32, release_m: f32) -> [(f64, f
                 .total_cmp(&(golder[b] - inv_l).abs())
         })
         .unwrap();
-    let u = f64::from(SurfaceLayer(*stability, AS_IS).speed(2.0));
+    let u = f64::from(SurfaceLayer(*stability, AS_IS).speed(wind_z));
     let (q, h) = (f64::from(release_g_s), f64::from(release_m));
     std::array::from_fn(|k| {
         let x = f64::from(ARCS[k]);
@@ -434,6 +444,61 @@ fn evaluate(cases: &[&Case], variant: Variant) -> Vec<Row> {
         }
     }
     rows
+}
+
+/// Which ingredient makes the simple rival win or tie on the concentration
+/// integrated across the wind? Swaps one ingredient at a time on the stable runs
+/// (all of them: this diagnoses, nothing is chosen from it).
+fn decompose(cases: &[&Case]) {
+    let stable: Vec<&Case> = cases
+        .iter()
+        .copied()
+        .filter(|c| c.stability.inv_l > 0.0)
+        .collect();
+    let best = Variant {
+        tw_factor: 1.5,
+        ..CALIBRATED
+    };
+    println!(
+        "{} stable runs; crosswind-integrated concentration, FAC2 / FB / NMSE.\n",
+        stable.len()
+    );
+    println!(
+        "| model | wind taken at | source height | n | FAC2 | FB | NMSE |\n|---|---|---|---|---|---|---|"
+    );
+    for wind_z in [1.0, 2.0, 4.0] {
+        for (label, ground) in [("as released", false), ("at the ground", true)] {
+            let pairs: Vec<(f64, f64)> = stable
+                .iter()
+                .flat_map(|c| {
+                    let h = if ground { 0.0 } else { c.release_m };
+                    let g = gaussian_at(&c.stability, c.release_g_s, h, wind_z);
+                    (0..5).filter_map(move |k| c.arcs[k].map(|o| (o.0, g[k].0)))
+                })
+                .collect();
+            println!("| Gaussian | {wind_z} m | {label} | {} |", scores(&pairs));
+        }
+    }
+    for (label, factor) in [
+        ("as released", 1.0),
+        ("at the ground", 0.0),
+        ("4 x higher", 4.0),
+    ] {
+        let pairs: Vec<(f64, f64)> = stable
+            .iter()
+            .flat_map(|c| {
+                let ours = particles(
+                    c.stability,
+                    c.release_g_s,
+                    c.release_m * factor,
+                    u64::from(c.run),
+                    best,
+                );
+                (0..5).filter_map(move |k| c.arcs[k].map(|o| (o.0, ours[k].0)))
+            })
+            .collect();
+        println!("| particles | profile | {label} | {} |", scores(&pairs));
+    }
 }
 
 /// Scores of the stable calibration runs under each variant.
@@ -635,6 +700,11 @@ fn main() {
     if args.get(2).is_some_and(|a| a == "vertical") {
         let odd: Vec<&Case> = cases.iter().filter(|c| c.run % 2 == 1).collect();
         vertical(&odd);
+        return;
+    }
+    if args.get(2).is_some_and(|a| a == "decompose") {
+        let all: Vec<&Case> = cases.iter().collect();
+        decompose(&all);
         return;
     }
     if args.get(2).is_some_and(|a| a == "vertical-even") {
