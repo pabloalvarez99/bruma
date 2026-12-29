@@ -30,10 +30,10 @@ function publish(): Plugin {
         `const CACHE="bruma-${hash.digest("hex").slice(0, 12)}",FILES=${JSON.stringify(list)};
 addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>skipWaiting())));
 addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("bruma-")&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>clients.claim())));
-addEventListener("fetch",e=>e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r??fetch(e.request))));
+addEventListener("fetch",e=>e.respondWith(caches.match(e.request,{ignoreSearch:true,ignoreVary:true}).then(r=>r??fetch(e.request))));
 `);
     },
   };
 }
 
-export default defineConfig({ base: "./", plugins: [publish()], worker: { format: "es" } });
+export default defineConfig({ appType: "mpa", base: "./", plugins: [publish()], worker: { format: "es" } });

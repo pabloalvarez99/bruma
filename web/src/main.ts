@@ -4,6 +4,7 @@ import { checkManifest, clock, decodeSmoke, nearest, type Manifest, type Place }
 import { TEXT, type Lang } from "./i18n.ts";
 import type { Reply, Request } from "./worker.ts";
 
+class Missing extends Error {}
 const BASE = "data/temuco/2025-07-03/";
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as unknown as T;
 const canvas = $<HTMLCanvasElement>("#canvas");
@@ -170,6 +171,7 @@ function render() {
   $("#past span").textContent = tx.past(day.formatRange(first, new Date(Date.parse(manifest.times.at(-1)!))));
   $("#past a").textContent = tx.official;
   const a = advise(manifest.stations, manifest.times, manifest.utc_offset_minutes);
+  $("#hindsight").textContent = tx.hindsight;
   $(".open b").textContent = tx.open;
   $(".close b").textContent = tx.close;
   $(".open span").textContent = a ? `${hhmm(a.open)}–${hhmm(a.open + 2)}` : "–";
@@ -179,6 +181,7 @@ function render() {
   $("#flag").textContent = manifest.kind === "illustration" ? tx.illustration : manifest.smoke ? "" : tx.noSmoke;
   canvas.setAttribute("aria-label", tx.mapLabel);
   slider.setAttribute("aria-label", tx.hour);
+  $("#barrio label").textContent = tx.find;
   $("summary").textContent = tx.how;
   $("details p").textContent = tx.howText(NORM_UGM3);
   $("details ul").replaceChildren(...manifest.sources.map((s) => {
@@ -194,6 +197,7 @@ function render() {
 async function start() {
   const json = async (name: string) => {
     const res = await fetch(BASE + name);
+    if (res.status === 404) throw new Missing(name);
     if (!res.ok) throw new Error(`${name}: ${res.status}`);
     return res.json();
   };
@@ -217,7 +221,22 @@ async function start() {
     }
   };
   ask({ type: "load", base: new URL(BASE, location.href).href, manifest });
+  // The chosen neighbourhood is remembered on this phone only.
+  const find = $<HTMLInputElement>("#find");
+  const choose = (name: string) => {
+    const place = places.find((p) => p.name.toLocaleLowerCase("es") === name.trim().toLocaleLowerCase("es"));
+    if (!place) return;
+    picked = { lon: place.lon, lat: place.lat };
+    find.value = place.name;
+    localStorage.setItem("barrio", place.name);
+    drawPlace();
+    drawMap();
+  };
+  $("#names").replaceChildren(...[...new Set(places.map((p) => p.name))].sort((a, b) => a.localeCompare(b, "es"))
+    .map((value) => Object.assign(document.createElement("option"), { value })));
+  find.onchange = () => choose(find.value);
   render();
+  choose(localStorage.getItem("barrio") ?? "");
 
   slider.oninput = () => { setPlaying(false); setTime(Number(slider.value)); };
   $("#play").onclick = () => setPlaying(!playing);
@@ -225,6 +244,7 @@ async function start() {
   canvas.onclick = (e) => {
     const box = canvas.getBoundingClientRect(), [w, s, east, n] = manifest.bbox;
     picked = { lon: w + ((e.clientX - box.left) / box.width) * (east - w), lat: n - ((e.clientY - box.top) / box.height) * (n - s) };
+    find.value = "";
     drawPlace();
     drawMap();
   };
@@ -241,10 +261,12 @@ async function start() {
   setPlaying(!still.matches);
 }
 
-function fail(message: string) {
-  console.error(message);
-  $("#advice").textContent = TEXT[lang].failed;
+function fail(error: unknown) {
+  console.error(String(error));
+  $("#lead").textContent = TEXT[lang].lead;
+  $("main").textContent = error instanceof Missing ? TEXT[lang].absent : TEXT[lang].failed;
+  $("#lang").hidden = true;
 }
 
-start().catch((e) => fail(String(e)));
+start().catch(fail);
 if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");

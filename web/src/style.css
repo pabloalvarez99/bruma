@@ -30,6 +30,7 @@ button {
 #past { color: var(--soft); }
 main { display: grid; gap: 1.25rem; padding-top: .5rem; padding-bottom: 2rem; }
 #advice p { margin: 0; }
+#advice h2 { font-weight: 400; margin: 0; }
 .open, .close { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .6rem; }
 .open b, .close b { font: 400 clamp(2.6rem, 12vw, 4rem)/1.05 Georgia, serif; }
 .open span, .close span { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
@@ -42,7 +43,12 @@ canvas { display: block; width: 100%; height: auto; touch-action: manipulation; 
 #controls { display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; align-items: center; padding: .5rem 1rem 0; }
 #now { font-size: 1.35rem; font-variant-numeric: tabular-nums; justify-self: end; }
 #time { grid-column: 1 / -1; width: 100%; min-height: 2.75rem; accent-color: var(--ink); }
-#place { border-block: 1px solid var(--rule); padding: .75rem 0; }
+#barrio { border-block: 1px solid var(--rule); padding: .75rem 0; }
+#barrio label { display: block; font-weight: 600; }
+#find {
+  font: inherit; color: inherit; background: none; width: 100%; min-height: 2.75rem; margin: .25rem 0 .5rem;
+  border: 1px solid var(--soft); border-radius: 2px; padding: 0 .6rem;
+}
 #place p { margin: 0; }
 svg { width: 100%; height: auto; overflow: visible; font-size: 10px; fill: var(--soft); }
 #series ul { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: 0; margin: .5rem 0 0; font-size: .85rem; }
@@ -53,7 +59,7 @@ summary { min-height: 2.75rem; cursor: pointer; }
 @media (min-width: 56rem) {
   main { grid-template-columns: 22rem 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 2rem; }
   #advice { grid-column: 1; grid-row: 1; }
-  #place { grid-column: 1; grid-row: 2; }
+  #barrio { grid-column: 1; grid-row: 2; }
   #series { grid-column: 1; grid-row: 3; }
   details { grid-column: 1; grid-row: 4; }
   #map { grid-column: 2; grid-row: 1 / -1; margin: 0; align-self: start; position: sticky; top: .5rem; }
