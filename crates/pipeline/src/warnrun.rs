@@ -105,9 +105,24 @@ fn with_reading(w: &Winter, report_weeks_only: bool) -> usize {
         .sum()
 }
 
-/// The winters that scored at least one night.
-fn scored_winters<'a>(all: &[&'a WinterRows]) -> Vec<&'a WinterRows> {
-    all.iter().copied().filter(|w| !w.rows.is_empty()).collect()
+/// The winters that scored at least one night, and a line for each that did not,
+/// with what it left out: it says nothing, so it cannot veto the others, but it
+/// is not lost.
+fn scored_winters<'a>(all: &[&'a WinterRows]) -> (Vec<&'a WinterRows>, Vec<String>) {
+    let silent = all
+        .iter()
+        .filter(|w| w.rows.is_empty())
+        .map(|w| {
+            format!(
+                "{}: no night scored; listed, and left out of the agreement. Station-nights left out: {}; nights without a floor: {}.",
+                w.label, w.left_out, w.without_floor
+            )
+        })
+        .collect();
+    (
+        all.iter().copied().filter(|w| !w.rows.is_empty()).collect(),
+        silent,
+    )
 }
 
 /// One rival at one level over winters: the verdict as the rules leave it, and
@@ -140,14 +155,10 @@ fn word(o: Outcome) -> &'static str {
 /// What a set of winters says, level by level. `each` holds the winters of
 /// `rows` apart, for the rule that they must agree.
 fn levels(title: &str, all: &[&WinterRows]) {
-    // A winter with no scored night says nothing, so it cannot veto the others.
-    for w in all.iter().filter(|w| w.rows.is_empty()) {
-        println!(
-            "\n{}: no night scored; listed, and left out of the agreement.",
-            w.label
-        );
+    let (each, silent) = scored_winters(all);
+    for line in &silent {
+        println!("\n{line}");
     }
-    let each = scored_winters(all);
     let each = &each[..];
     let rows: Vec<Row> = each.iter().flat_map(|w| w.rows.iter().cloned()).collect();
     let mut nights: Vec<i64> = rows.iter().map(|r| r.night).collect();
@@ -156,8 +167,8 @@ fn levels(title: &str, all: &[&WinterRows]) {
         "\n{title}: {} station-nights over {} nights; left out for too few hours: {}; nights without a floor: {}.",
         rows.len(),
         nights.len(),
-        each.iter().map(|w| w.left_out).sum::<usize>(),
-        each.iter().map(|w| w.without_floor).sum::<usize>(),
+        all.iter().map(|w| w.left_out).sum::<usize>(),
+        all.iter().map(|w| w.without_floor).sum::<usize>(),
     );
     for w in each {
         let (f, o) = w.rows.iter().fold((0.0, 0.0), |a, r| {
@@ -353,15 +364,43 @@ mod tests {
     #[test]
     fn a_winter_that_scored_nothing_cannot_veto_the_others() {
         let a = fixed("a", 0, 60, true);
-        let none = fixed("none", WINTER_SPAN, 0, true);
+        let mut none = fixed("none", WINTER_SPAN, 0, true);
+        none.left_out = 7;
         let b = fixed("b", 2 * WINTER_SPAN, 60, true);
         let all = [&a, &none, &b];
-        let each = scored_winters(&all);
+        let (each, silent) = scored_winters(&all);
         assert_eq!(each.len(), 2);
+        assert_eq!(silent.len(), 1);
+        assert!(silent[0].starts_with("none:") && silent[0].contains("left out: 7;"));
         let rows: Vec<Row> = each.iter().flat_map(|w| w.rows.iter().cloned()).collect();
         let (_, outcome, advice) = judged(&each, &rows, 80.0, 0);
         assert_eq!(outcome, Outcome::Wins);
         assert!(advice);
+        // A win in false alarms in every winter stands, but without advice when
+        // one winter has no missed nights to win.
+        let quiet = |label: &str, first: i64| {
+            let mut w = fixed(label, first, 60, true);
+            for r in &mut w.rows {
+                r.observed = 0.0;
+                r.forecasts[OURS] = 0.0;
+                r.forecasts[0] = 100.0;
+                r.ranking = r.forecasts.clone();
+            }
+            w
+        };
+        let mut first = fixed("first", 0, 60, true);
+        first.rows.extend(
+            quiet("x", 0)
+                .rows
+                .into_iter()
+                .map(|r| Row { station: 1, ..r }),
+        );
+        let second = quiet("second", WINTER_SPAN);
+        let both = [&first, &second];
+        let rows2: Vec<Row> = both.iter().flat_map(|w| w.rows.iter().cloned()).collect();
+        let (_, o2, advice2) = judged(&both, &rows2, 80.0, 0);
+        assert_eq!(o2, Outcome::Wins);
+        assert!(!advice2);
         // With the empty winter among those that must agree it would be a tie.
         let (_, vetoed, _) = judged(&all, &rows, 80.0, 0);
         assert_eq!(vetoed, Outcome::Tie);
