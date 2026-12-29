@@ -31,7 +31,6 @@ const slider = $<HTMLInputElement>("#time");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
 declare const __MEASURED__: boolean;
-declare const __BARRIOS__: boolean;
 
 let lang: Lang = startLang();
 // Said unless a readable result shows a clear win: silence would read as trust.
@@ -77,6 +76,9 @@ function reveal() {
 
 const color = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const rgb = (name: string) => [1, 3, 5].map((i) => parseInt(color(name).slice(i, i + 2), 16));
+
+/** Said beside every figure of the example, so that none is taken for today's. */
+const mark = () => (manifest.kind === "example" ? ` (${words().invented})` : "");
 
 /** The words for this episode: the made-up night has its own. */
 const words = () => (manifest.kind === "example" ? { ...TEXT[lang], ...EXAMPLE[lang] } : TEXT[lang]);
@@ -139,6 +141,7 @@ function drawMap() {
     const [x, y] = project(lon, lat);
     label(name, x, y, 13 * k);
   }
+  if (manifest.kind === "example") label(words().invented, canvas.width / 2, 16 * k, 13 * k);
   if (!manifest.smoke) label(words().noSmokeLabel, canvas.width / 2, canvas.height / 2, 22 * k);
   // Measurements belong to what happened, not to the exercise.
   const t = Math.round(time);
@@ -156,6 +159,7 @@ function drawMap() {
     ctx.fillStyle = color("--ink");
     ctx.font = `600 ${12 * k}px system-ui, sans-serif`;
     ctx.fillText(v == null ? "–" : String(Math.round(v)), x, y + 4 * k);
+    if (words().circle) label(words().circle, x, y - 19 * k, 11 * k);
   }
   if (picked && !swap) {
     const [x, y] = project(picked.lon, picked.lat);
@@ -341,12 +345,15 @@ function drawPlace() {
   const v = station.item.pm25[t];
   const h2 = document.createElement("h2");
   h2.textContent = barrio && barrio.km < 0.6 ? `${tx.barrio} ${barrio.item.name}` : tx.here;
-  const lines = [
-    __BARRIOS__ && !hasStation(station.km) ? UNKNOWN[lang].here : "",
-    manifest.advice_allowed ? "" : tx.noAdvice,
-    tx.near(tx.stationName(station.item.name), station.km.toLocaleString(lang, { maximumFractionDigits: 1 })),
+  // Beside a station, its reading; anywhere else nobody knows, and no figure is given.
+  const figures = !hasStation(station.km) ? [UNKNOWN[lang].here] : [
     v == null ? tx.missing(hhmm(t)) : tx.measured(Math.round(v), hhmm(t)),
-    showModel() && !__BARRIOS__ ? tx.atStation(Math.round(modelled![manifest.stations.indexOf(station.item)]![t]!)) : "",
+    showModel() ? tx.atStation(Math.round(modelled![manifest.stations.indexOf(station.item)]![t]!)) : "",
+  ];
+  const lines = [
+    manifest.advice_allowed ? "" : tx.noAdvice,
+    ...figures,
+    tx.near(tx.stationName(station.item.name), station.km.toLocaleString(lang, { maximumFractionDigits: 1 })),
   ];
   el.replaceChildren(h2, ...lines.filter(Boolean).map((text) => Object.assign(document.createElement("p"), { textContent: text })));
 }
@@ -379,7 +386,7 @@ function drawChart() {
   });
   const p = peak(manifest.stations);
   if (p) {
-    svg += `<circle cx="${x(p.t)}" cy="${y(p.value)}" r="3.5" fill="var(--close)"/><text class="peak" x="${Math.min(Math.max(x(p.t), 70), 290)}" y="14" text-anchor="middle">${tx.peak(Math.round(p.value), hhmm(p.t))}</text>`;
+    svg += `<circle cx="${x(p.t)}" cy="${y(p.value)}" r="3.5" fill="var(--close)"/><text class="peak" x="${mark() ? 180 : Math.min(Math.max(x(p.t), 70), 290)}" y="14" text-anchor="middle">${tx.peak(Math.round(p.value), hhmm(p.t))}</text>`;
   }
   svg += `<line id="cursor" x1="${x(time)}" x2="${x(time)}" y1="24" y2="200" stroke="var(--open)" stroke-width="1.5"/>`;
   $("#series svg").innerHTML = svg;
@@ -415,10 +422,10 @@ function drawList() {
     const th = Object.assign(document.createElement("th"), { scope: "row", textContent: name });
     let text = tx.noData;
     const at = places.find((p) => p.name === name)!;
-    if (__BARRIOS__ && !hasStation(nearest(manifest.stations, at.lon, at.lat)!.km)) text = UNKNOWN[lang].short;
+    if (!hasStation(nearest(manifest.stations, at.lon, at.lat)!.km)) text = UNKNOWN[lang].short;
     else if (v != null) {
       const a = amount(v, manifest.smoke!.max_ugm3);
-      text = "below" in a ? tx.below(a.below) : "atLeast" in a ? tx.atLeast(a.atLeast) : tx.about(a.about);
+      text = ("below" in a ? tx.below(a.below) : "atLeast" in a ? tx.atLeast(a.atLeast) : tx.about(a.about)) + mark();
     }
     row.append(th, Object.assign(document.createElement("td"), { textContent: text }));
     return row;
@@ -451,7 +458,8 @@ function setPlaying(on: boolean) {
 function tonight() {
   const tx = TEXT[lang];
   $("#tonight").textContent = tx.officialTitle;
-  $("#official li:first-child span").textContent = tx.look;
+  $("#official li:nth-child(2) span").textContent = tx.mask;
+  $("#fire").textContent = tx.fire;
   $("#look").textContent = tx.official;
   $("#today").textContent = tx.today;
   $("#official li:last-child span").textContent = tx.ill;

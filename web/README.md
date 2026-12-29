@@ -33,4 +33,5 @@ slowed CPU).
 `scripts/tonight.mjs` checks that the three steps for tonight come first. Its screen reader check reads
 Chromium's accessibility tree only: it has not been tried with TalkBack or VoiceOver, nor on a real phone.
 A forecast made more than six hours ago, or that does not say when, is not shown.
-`BRUMA_BARRIOS=1` builds the unpublished "not known" lines for neighbourhoods without a station.
+A neighbourhood more than 1 km from a station is told "not known", with no figure; the smoke on the map
+still covers it.
