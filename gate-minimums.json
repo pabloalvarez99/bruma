@@ -18,7 +18,7 @@
   "rust:bruma-bindings": 1,
   "rust:bruma-dispersion": 14,
   "rust:bruma-emissions": 5,
-  "rust:bruma-pipeline": 56,
+  "rust:bruma-pipeline": 57,
   "rust:bruma-wind": 8,
   "rust:terreno-cog": 6,
   "rust:terreno-height": 4,
