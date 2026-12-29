@@ -1,9 +1,10 @@
 // Drags a wind across the map on a phone-sized screen, times the answer and takes pictures:
 //   node scripts/drag.mjs URL OUT_DIR [CPU_SLOWDOWN]
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ended, removed } from "./cleanup.mjs";
 
 const [url, out, rate = "6"] = process.argv.slice(2);
 const profile = mkdtempSync(join(tmpdir(), "bruma-drag-"));
@@ -49,6 +50,5 @@ await shot("wind-quick");
 console.log("  fine pass done", await until(`document.querySelector("#canvas").dataset.fine === "3"`), "ms later");
 await shot("wind-fine");
 ws.close();
-chrome.kill();
-await sleep(500);
-rmSync(profile, { recursive: true, force: true });
+await ended(chrome);
+removed(profile);
