@@ -1,4 +1,4 @@
-// The printable sheet fits one page with 8 % of its height to spare, since the
+// The printable sheets (wood smoke, wildfire smoke) fit one page each with 8 % of its height to spare, since the
 // font at home may be wider: on the two papers used in Chile and on A4. Its title and main steps can be read from a metre away (22 pt or more).
 // node scripts/sheet.mjs   (after `npm run build`)
 import { writeFileSync } from "node:fs";
@@ -23,8 +23,9 @@ for (const [name, paperWidth, paperHeight] of [["carta", 8.5, 11], ["oficio", 8.
   const pdf = Buffer.from(data, "base64");
   if (process.env.KEEP) writeFileSync(`${process.env.KEEP}/hoja-${name}.pdf`, pdf);
   const pages = pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length;
-  if (pages !== 1) wrong.push(`${name}: ${pages} pages`);
+  // A sheet that spills over shows as a third page.
+  if (pages !== 2) wrong.push(`${name}: ${pages} pages`);
 }
 await page.close();
-console.log(wrong.length ? `printed sheet FAILED: ${wrong.join(", ")}` : "printed sheet: one page with 8 % to spare on carta, oficio and A4, main steps at 22 pt or more");
+console.log(wrong.length ? `printed sheet FAILED: ${wrong.join(", ")}` : "printed sheets: two, one page each with 8 % to spare on carta, oficio and A4, main steps at 22 pt or more");
 process.exit(wrong.length ? 1 : 0);
