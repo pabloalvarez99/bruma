@@ -15,7 +15,7 @@ function publish(): Plugin {
     closeBundle() {
       const out = "dist";
       // SINCA publishes no open licence: its series leave this machine only when asked for.
-      if (!process.env.BRUMA_MEASURED) rmSync(join(out, "data/temuco/2025-07-03"), { recursive: true, force: true });
+      if (process.env.BRUMA_MEASURED !== "1") rmSync(join(out, "data/temuco/2025-07-03"), { recursive: true, force: true });
       for (const file of walk(out).filter((f) => f.endsWith("manifest.json"))) {
         const manifest = JSON.parse(readFileSync(file, "utf8"));
         if (manifest.kind !== "illustration" || process.env.BRUMA_ILLUSTRATION) continue;
@@ -43,6 +43,6 @@ addEventListener("fetch",e=>e.respondWith(caches.match(e.request,{ignoreSearch:t
 export default defineConfig(({ command }) => ({
   appType: "mpa", base: "./", plugins: [publish()], worker: { format: "es" },
   define: {
-    __MEASURED__: String((command === "serve" || !!process.env.BRUMA_MEASURED) && existsSync("public/data/temuco/2025-07-03/manifest.json")),
+    __MEASURED__: String((command === "serve" || process.env.BRUMA_MEASURED === "1") && existsSync("public/data/temuco/2025-07-03/manifest.json")),
   },
 }));
