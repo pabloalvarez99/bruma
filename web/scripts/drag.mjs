@@ -1,14 +1,13 @@
 // Drags a wind across the map on a phone-sized screen, times the answer and takes pictures:
 //   node scripts/drag.mjs URL OUT_DIR [CPU_SLOWDOWN]
-import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ended, removed } from "./cleanup.mjs";
+import { finished, launch } from "./cleanup.mjs";
 
 const [url, out, rate = "6"] = process.argv.slice(2);
 const profile = mkdtempSync(join(tmpdir(), "bruma-drag-"));
-const chrome = spawn("chromium", ["--headless", "--disable-gpu", "--lang=es-CL", "--accept-lang=es-CL", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"]);
+const chrome = launch("chromium", ["--headless", "--disable-gpu", "--lang=es-CL", "--accept-lang=es-CL", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], profile);
 const port = await new Promise((ok) => chrome.stderr.on("data", (d) => { const m = /ws:\/\/127\.0\.0\.1:(\d+)/.exec(d); if (m) ok(m[1]); }));
 const [page] = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).filter((t) => t.type === "page");
 const ws = new WebSocket(page.webSocketDebuggerUrl);
@@ -50,5 +49,4 @@ await shot("wind-quick");
 console.log("  fine pass done", await until(`document.querySelector("#canvas").dataset.fine === "3"`), "ms later");
 await shot("wind-fine");
 ws.close();
-await ended(chrome);
-removed(profile);
+await finished(chrome);

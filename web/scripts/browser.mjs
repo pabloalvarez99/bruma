@@ -1,10 +1,10 @@
 // A headless Chromium and the built page, over the DevTools protocol. Nothing to install.
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { preview } from "vite";
-import { ended, removed } from "./cleanup.mjs";
+import { finished, launch } from "./cleanup.mjs";
 
 export const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -20,8 +20,8 @@ export async function open({ lang = "es-CL", at, blocked = false } = {}) {
     mkdirSync(join(profile, "Default"));
     writeFileSync(join(profile, "Default", "Preferences"), JSON.stringify({ profile: { default_content_setting_values: { cookies: 2 } } }));
   }
-  const chrome = spawn(binary, ["--headless", "--disable-gpu", `--lang=${lang}`, `--accept-lang=${lang}`,
-    "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"]);
+  const chrome = launch(binary, ["--headless", "--disable-gpu", `--lang=${lang}`, `--accept-lang=${lang}`,
+    "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], profile);
   const port = await new Promise((ok, fail) => {
     chrome.stderr.on("data", (d) => { const m = /ws:\/\/127\.0\.0\.1:(\d+)/.exec(d); if (m) ok(m[1]); });
     chrome.on("exit", () => fail(new Error("Chromium closed before opening its port")));
@@ -68,9 +68,8 @@ export async function open({ lang = "es-CL", at, blocked = false } = {}) {
   };
   const close = async () => {
     ws.close();
-    await ended(chrome);
+    await finished(chrome);
     await offline();
-    removed(profile);
   };
-  return { url: at ?? server.resolvedUrls.local[0], send, value, until, events, offline, close };
+  return { url: at ?? server.resolvedUrls.local[0], profile, send, value, until, events, offline, close };
 }

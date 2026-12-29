@@ -15,8 +15,10 @@ description: Write waits that fail instead of passing or hanging. Use when a che
 - `until` in `web/scripts/browser.mjs` throws after 30 s and names the
   expression and the last error. A script that fails while the page loads is
   "not yet". Keep that.
-- Close with `ended` and `removed` (`web/scripts/cleanup.mjs`): they wait for
-  the browser to die and never turn a cleanup into a result.
+- Start a browser with `launch` and close it with `finished`
+  (`web/scripts/cleanup.mjs`): however the script ends, the browser goes with it.
+  Only SIGKILL of the script cannot be covered. Cleaning up never changes a
+  result.
 - `send` has no time limit of its own: a browser that stops answering hangs
   until the job limit.
 
