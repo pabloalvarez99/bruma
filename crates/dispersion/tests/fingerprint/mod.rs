@@ -46,7 +46,7 @@ pub fn fingerprint() -> u64 {
     let mut model = Model::new(terrain, config);
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
     for met in [night, day] {
-        let hour = model.hour(&met, &sources);
+        let hour = model.hour(&met, &sources).expect("complete input");
         let words = hour
             .concentration
             .iter()

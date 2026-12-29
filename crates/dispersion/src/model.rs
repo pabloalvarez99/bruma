@@ -38,6 +38,18 @@ impl Default for Config {
     }
 }
 
+/// The named input is missing or impossible.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct InputError(pub &'static str);
+
+impl std::fmt::Display for InputError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "missing or impossible input: {}", self.0)
+    }
+}
+
+impl std::error::Error for InputError {}
+
 /// What one simulated hour leaves behind. Grids match the terrain cells.
 #[derive(Clone, Debug)]
 pub struct Hour {
@@ -69,7 +81,22 @@ impl Model {
     }
 
     /// Advances one hour under `met`, with `sources` emitting throughout.
-    pub fn hour(&mut self, met: &HourlyMet, sources: &[Source]) -> Hour {
+    ///
+    /// # Errors
+    /// On a missing or impossible input, naming it; nothing is advanced. A
+    /// mixing height under 20 m (100 m in unstable or neutral air) is raised to
+    /// that floor, visible in the returned stability.
+    pub fn hour(&mut self, met: &HourlyMet, sources: &[Source]) -> Result<Hour, InputError> {
+        met.validate().map_err(InputError)?;
+        let valid = |s: &Source| {
+            [s.x_m, s.y_m, s.z_m, s.rate_g_s, s.release_spread_m]
+                .iter()
+                .all(|v| v.is_finite())
+                && s.rate_g_s >= 0.0
+        };
+        if !sources.iter().all(valid) {
+            return Err(InputError("sources"));
+        }
         let c = &self.config;
         let stability = Stability::from_met(met, c.z0);
         let mut wind = first_guess(&self.terrain, &c.levels, met, c.z0, &c.drainage);
@@ -98,11 +125,11 @@ impl Model {
             &grid,
             c.threads,
         );
-        Hour {
+        Ok(Hour {
             concentration: out.concentration,
             sampling_error: out.sampling_error,
             stability,
             wind,
-        }
+        })
     }
 }

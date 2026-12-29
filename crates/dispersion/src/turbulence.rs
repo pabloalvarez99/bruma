@@ -27,7 +27,7 @@ fn sigma_w(z: f32, s: &Stability) -> f32 {
     let sigma = if hl < -1.0 {
         let convective = 1.2 * s.wstar * s.wstar * (1.0 - 0.9 * r) * libm::powf(r, 2.0 / 3.0);
         (convective + (1.8 - 1.4 * r) * s.ustar * s.ustar).sqrt()
-    } else if hl > 1.0 {
+    } else if hl > 1.0 || s.inv_l > STABLE_INV_L {
         1.3 * s.ustar * (1.0 - r)
     } else {
         1.3 * s.ustar * libm::expf(-2.0 * CORIOLIS * z / s.ustar)
@@ -35,15 +35,38 @@ fn sigma_w(z: f32, s: &Stability) -> f32 {
     sigma.max(MIN_SIGMA)
 }
 
+/// Stable air with an Obukhov length under 200 m, or under the mixing height.
+/// The ratio `h/L` alone is not enough: a very stable night with a 20 m layer
+/// has `h/L` below 1.
+const STABLE_INV_L: f32 = 0.005;
+
 /// `z` is height above ground; the caller keeps it away from zero.
 pub fn hanna(z: f32, s: &Stability) -> Turbulence {
     let h = s.mixing_height;
+    if z > h {
+        // Above the mixed layer only a residual stirring is left.
+        return Turbulence {
+            sigma_u: MIN_SIGMA,
+            sigma_v: MIN_SIGMA,
+            sigma_w: MIN_SIGMA,
+            dsigma_w_dz: 0.0,
+            tl_u: 100.0,
+            tl_v: 100.0,
+            tl_w: 100.0,
+        };
+    }
+    let top = z > 0.99 * h;
     let z = z.min(0.99 * h);
     let r = z / h;
     let hl = h * s.inv_l;
     let sw = sigma_w(z, s);
     let dz = 0.05 * z;
-    let gradient = (sigma_w(z + dz, s) - sigma_w(z - dz, s)) / (2.0 * dz);
+    // Held constant in the last 1 % of the layer, so no drift there.
+    let gradient = if top {
+        0.0
+    } else {
+        (sigma_w(z + dz, s) - sigma_w(z - dz, s)) / (2.0 * dz)
+    };
     let (su, sv, tl_u, tl_v, tl_w);
     if hl < -1.0 {
         su = (s.ustar * libm::cbrtf(12.0 - 0.5 * hl)).max(MIN_SIGMA);
@@ -51,7 +74,7 @@ pub fn hanna(z: f32, s: &Stability) -> Turbulence {
         tl_u = 0.15 * h / su;
         tl_v = tl_u;
         tl_w = 0.15 * h / sw * (1.0 - libm::expf(-5.0 * r));
-    } else if hl > 1.0 {
+    } else if hl > 1.0 || s.inv_l > STABLE_INV_L {
         su = (2.0 * s.ustar * (1.0 - r)).max(MIN_SIGMA);
         sv = (1.3 * s.ustar * (1.0 - r)).max(MIN_SIGMA);
         tl_u = 0.15 * h / su * r.sqrt();

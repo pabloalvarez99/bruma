@@ -11,7 +11,7 @@ pub mod rng;
 pub mod turbulence;
 
 pub use flow::{Flow, ValleyFlow};
-pub use model::{Config, Hour, Model};
+pub use model::{Config, Hour, InputError, Model};
 pub use plume::{HourResult, Options, Plume, Source, SurfaceGrid, Tally, simulate_hour};
 pub use turbulence::{Turbulence, hanna};
 // The inputs callers must build, so that one dependency is enough.

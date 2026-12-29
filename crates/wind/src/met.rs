@@ -28,6 +28,35 @@ pub struct HourlyMet {
     pub mixing_height_m: f32,
 }
 
+impl HourlyMet {
+    /// Names the first field that is missing or impossible. A gap must never
+    /// be filled in silently: here it would turn into calm air under a low lid.
+    pub fn validate(&self) -> Result<(), &'static str> {
+        let fields = [
+            ("u10", self.u10),
+            ("v10", self.v10),
+            ("u_top", self.u_top),
+            ("v_top", self.v_top),
+            ("z_top_m", self.z_top_m),
+            ("t2m_c", self.t2m_c),
+            ("t_top_c", self.t_top_c),
+            ("cloud_cover", self.cloud_cover),
+            ("shortwave_w_m2", self.shortwave_w_m2),
+            ("mixing_height_m", self.mixing_height_m),
+        ];
+        if let Some((name, _)) = fields.iter().find(|(_, v)| !v.is_finite()) {
+            return Err(name);
+        }
+        if self.mixing_height_m < 0.0 {
+            return Err("mixing_height_m");
+        }
+        if !(0.0..=1.0).contains(&self.cloud_cover) {
+            return Err("cloud_cover");
+        }
+        Ok(())
+    }
+}
+
 /// Surface-layer scaling.
 #[derive(Clone, Copy, Debug)]
 pub struct Stability {

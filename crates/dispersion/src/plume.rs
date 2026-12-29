@@ -9,7 +9,8 @@ use bruma_wind::met::norm;
 pub struct Source {
     pub x_m: f32,
     pub y_m: f32,
-    /// Release height above ground, plume rise included.
+    /// Release height above ground, plume rise included. Above the mixing
+    /// height the smoke does not reach the ground until the layer grows.
     pub z_m: f32,
     pub rate_g_s: f32,
     /// Particles start uniformly over a square of this side, so that a block of
@@ -287,17 +288,18 @@ fn transport<F: Flow, T: Tally>(
         let (x0, y0, z0) = (p.x, p.y, p.z);
         p.x += (u + cos * p.along - sin * p.across) * dt;
         p.y += (v + sin * p.along + cos * p.across) * dt;
-        p.z += (w + turb.sigma_w * p.r) * dt;
-
-        // The ground reflects, and so does the top of the mixed layer from
-        // whichever side the particle was on: smoke left above a shrinking
-        // layer stays there until the layer grows back over it.
+        // The mean wind is free to cross the top of the mixed layer; turbulence
+        // is not, from either side. So smoke above a shrinking layer, or from a
+        // plume that rose past it, stays aloft until the layer grows over it.
+        let carried = p.z + w * dt;
+        p.z = carried + turb.sigma_w * p.r * dt;
         let lid = flow.mixing_height(p.x, p.y);
+        if (carried <= lid) != (p.z <= lid) {
+            p.z = 2.0 * lid - p.z;
+            p.r = -p.r;
+        }
         if p.z < 0.0 {
             p.z = -p.z;
-            p.r = -p.r;
-        } else if z0 <= lid && p.z > lid {
-            p.z = (2.0 * lid - p.z).max(0.0);
             p.r = -p.r;
         }
 

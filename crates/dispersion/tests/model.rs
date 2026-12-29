@@ -52,8 +52,8 @@ fn a_calm_night_holds_more_smoke_than_a_windy_afternoon() {
                 ..Config::default()
             },
         );
-        model.hour(&met, &sources);
-        model.hour(&met, &sources)
+        model.hour(&met, &sources).unwrap();
+        model.hour(&met, &sources).unwrap()
     };
     let total = |c: &[f32]| c.iter().map(|&v| f64::from(v)).sum::<f64>();
     let (still, windy) = (run(night), run(afternoon));
@@ -70,4 +70,17 @@ fn a_calm_night_holds_more_smoke_than_a_windy_afternoon() {
     };
     let x = mean_x(&still.concentration);
     assert!(x > 3000.0, "smoke should move downhill from 2.5 km: {x}");
+
+    // A gap is an error, never calm air.
+    let mut model = Model::new(valley(), Config::default());
+    let gap = HourlyMet {
+        mixing_height_m: f32::NAN,
+        ..night
+    };
+    assert_eq!(model.hour(&gap, &sources).unwrap_err().0, "mixing_height_m");
+    let gap = HourlyMet {
+        u10: f32::NAN,
+        ..night
+    };
+    assert_eq!(model.hour(&gap, &sources).unwrap_err().0, "u10");
 }

@@ -247,3 +247,61 @@ fn mass_is_conserved() {
         plume.mass_g()
     );
 }
+
+/// Smoke above the mixed layer must stay there, in every stability.
+#[test]
+fn the_lid_holds_from_above() {
+    for (inv_l, h, z) in [
+        (0.0, 100.0, 150.0),
+        (0.046, 40.0, 60.0),
+        (-0.02, 100.0, 150.0),
+    ] {
+        let stability = Stability {
+            ustar: 0.3,
+            inv_l,
+            wstar: 1.0,
+            mixing_height: h,
+            z0: 0.5,
+        };
+        let field = WindField::first_guess(
+            Terrain::flat(4, 4, 1e5),
+            Levels::stretched(8, 10.0, 1.3),
+            |_, _, _| (0.0, 0.0),
+        );
+        let flow = ValleyFlow {
+            field: &field,
+            stability,
+            min_sigma_h: 0.0,
+            canopy_m: 5.0,
+        };
+        let source = Source {
+            x_m: 2e5,
+            y_m: 2e5,
+            z_m: z,
+            rate_g_s: 1.0,
+            release_spread_m: 0.0,
+        };
+        let mut plume = Plume::new(Options {
+            deposition_m_s: 0.0,
+            ..Options::default()
+        });
+        plume.release(&[source], 4000, 0.0);
+        plume.advance(&flow, 4.0 * 3600.0, &SurfaceGrid::new(1, 1, 1.0, 1.0), 4);
+        let below = plume.positions().filter(|p| p.2 <= h).count();
+        assert_eq!(below, 0, "1/L={inv_l}, h={h}");
+    }
+}
+
+/// A very stable night with a 20 m layer has h/L under 1 and is still stable:
+/// vertical stirring dies out towards the top of the layer.
+#[test]
+fn a_shallow_stable_night_is_not_neutral() {
+    let s = Stability {
+        ustar: 0.1,
+        inv_l: 0.046,
+        wstar: 0.0,
+        mixing_height: 20.0,
+        z0: 0.5,
+    };
+    assert!(hanna(18.0, &s).sigma_w < 0.3 * hanna(2.0, &s).sigma_w);
+}
