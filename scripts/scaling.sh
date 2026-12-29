@@ -17,7 +17,12 @@ mkdir -p docs
   echo
   head="| cells | km | sources | particles per hour | threads | seconds | peak memory, MB |"
   rule="|---|---|---|---|---|---|---|"
-  echo "Times are only trustworthy when the load printed above is below the number of threads used. This run had a load of 38 because other jobs of the team were running, so the single-thread rows are inflated several times over (compare 10000 particles, 1 thread: 2.2 s on a quiet machine, 18 s here). Memory does not depend on the load. A night of 16 hours costs 16 times the seconds of one hour, plus the same again for the 8 hours of spin-up if run cold."
+  load=$(cut -d' ' -f1 /proc/loadavg)
+  if awk -v l="$load" 'BEGIN{exit !(l >= 5)}'; then
+    echo "Load was $load, at or above the 5 threads used, so other jobs were competing: the times are inflated, most of all the single-thread rows. Repeat on a quiet machine before quoting them. Memory does not depend on the load."
+  else
+    echo "Load was $load, below the 5 threads used: times are usable."
+  fi
   echo
   echo "## Particles and threads, 150 x 120 cells"
   echo
@@ -30,5 +35,9 @@ mkdir -p docs
   echo
   echo "$head"; echo "$rule"
   for nx in 75 150 300 450 600; do nice -n 15 "$bin" 20000 5 "$nx"; done
+  echo
+  echo "## What the table says"
+  echo
+  echo "Memory grows with the cells and the particles, not with the number of sources. Time per hour grows far more slowly than the area, because most of it goes to the particles, not to the wind solve. A night of 16 hours costs 16 times the seconds of one hour, plus the spin-up hours if run cold. What limits a run is the noise from the number of particles, not the size of the domain: see \`docs/sampling.md\`."
 } > docs/performance.md
 cat docs/performance.md

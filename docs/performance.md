@@ -6,7 +6,7 @@ Calm stable night, 14 levels, 200 m cells, one source every 500 m in the middle 
 
 AMD Ryzen 7 7700X 8-Core Processor, 16 logical CPUs, 2026-12-29, load 37.99 before the run.
 
-Times are only trustworthy when the load printed above is below the number of threads used. This run had a load of 38 because other jobs of the team were running, so the single-thread rows are inflated several times over (compare 10000 particles, 1 thread: 2.2 s on a quiet machine, 18 s here). Memory does not depend on the load. A night of 16 hours costs 16 times the seconds of one hour, plus the same again for the 8 hours of spin-up if run cold.
+Load was 37.99, at or above the 5 threads used, so other jobs were competing: the times are inflated, most of all the single-thread rows. Repeat on a quiet machine before quoting them. Memory does not depend on the load.
 
 ## Particles and threads, 150 x 120 cells
 
@@ -31,13 +31,6 @@ Times are only trustworthy when the load printed above is below the number of th
 | 450 x 360 | 90 x 72 | 2880 | 20000 | 5 | 5.26 | 118 |
 | 600 x 480 | 120 x 96 | 5120 | 20000 | 5 | 7.36 | 207 |
 
-## What fits
+## What the table says
 
-Memory grows with the cells (about 0.4 MB per 1000 cells) and the particles,
-not with the number of sources: a 120 x 96 km domain with 5000 sources needs
-about 210 MB. Time per hour grew 8x from 15 x 12 km to 120 x 96 km (64x the
-area) at 20000 particles per hour, since the cost is mostly in the particles
-and the wind solve is a minor part. On a quiet machine, a city of 120 x 96 km
-simulates a 16-hour night in about two minutes at 5 threads (7.4 s per hour,
-measured under load: an upper bound). Size is not the limit on the test machine; noise
-from the number of particles is the limit; its script is still to be written.
+Memory grows with the cells and the particles, not with the number of sources. Time per hour grows far more slowly than the area, because most of it goes to the particles, not to the wind solve. A night of 16 hours costs 16 times the seconds of one hour, plus the spin-up hours if run cold. What limits a run is the noise from the number of particles, not the size of the domain: see `docs/sampling.md`.
