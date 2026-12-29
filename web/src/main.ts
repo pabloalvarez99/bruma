@@ -446,6 +446,11 @@ function render() {
     li.append(Object.assign(document.createElement("a"), { href: s.url, textContent: s.name }), `. ${s.license}. ${s.retrieved}.`);
     return li;
   }));
+  if (manifest.kind === "reconstruction") {
+    const li = document.createElement("li");
+    li.append(Object.assign(document.createElement("a"), { href: `${BASE}LICENSE-smoke.txt`, textContent: tx.smokeLicence }), ".");
+    $("details ul").append(li);
+  }
   setPlaying(playing);
   drawChart();
   setTime(time);
