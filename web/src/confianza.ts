@@ -22,7 +22,7 @@ const INSTEAD = es
 const T = es
   ? { back: "← bruma, el mapa", title: "Qué tan confiable es", rivals: "Los tres métodos simples",
       intro: "Un modelo solo vale si se equivoca menos que métodos que cualquiera puede hacer. Aquí se muestran los resultados, gane o pierda.",
-      fair: "En la tabla, cada método, bruma incluido, lleva la misma clase de corrección: un solo número que multiplica, ajustado con otras semanas. Donde dice «corregido por hora», hay uno por cada hora.",
+      fair: "En la tabla, cada método, bruma incluido, lleva la misma clase de corrección: un solo número que multiplica, ajustado con otras semanas. Donde dice «corregido por hora», hay además uno por cada hora, ajustado con las demás noches.",
       pending: "La tabla de resultados todavía no está publicada aquí. Las mediciones del invierno 2026 están apartadas para probar el modelo una sola vez. Hasta que gane, bruma no da consejos por barrio.",
       broken: "No se pudo leer el resultado, así que no mostramos ninguna cifra.",
       lose: (who: string) => `Perdemos contra: ${who}.`,
@@ -37,7 +37,7 @@ const T = es
       legend: (bad: number) => `Error típico (RMSE): menos es mejor. Hora mala: ${bad} µg/m³ de MP2,5 o más. Falsas alarmas: parte de los avisos que no se cumplió.` }
   : { back: "← bruma, the map", title: "How far to trust it", rivals: "The three simple methods",
       intro: "A model is only worth something if it errs less than methods anyone can apply. The results are shown here, win or lose.",
-      fair: "In the table every method, bruma included, has the same kind of correction: one single multiplier, fitted on other weeks. Where it says “corrected by hour”, there is one for each hour.",
+      fair: "In the table every method, bruma included, has the same kind of correction: one single multiplier, fitted on other weeks. Where it says “corrected by hour”, there is also one for each hour, fitted on the other nights.",
       pending: "The table of results is not published here yet. The 2026 winter's measurements are set aside to test the model once. Until it wins, bruma gives no neighbourhood advice.",
       broken: "The result could not be read, so no figure is shown.",
       lose: (who: string) => `We lose to: ${who}.`,
