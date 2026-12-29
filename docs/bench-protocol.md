@@ -23,3 +23,9 @@ to the candidates were all seen on winter 2025, including 3 July. The rival
 "CAMS x hour factor" and the hourly mean use every other night of the winter,
 more than the model's factor gets. The bench runs 5,000 particles per hour,
 fewer than the page.
+
+**Added on 2026-12-28, before any score was seen.** `motor` proposed a minimum
+Lagrangian time scale of 30 s (meander in stable air; see their notes). A to E
+run without it. After one of them is chosen, a sixth run F, the same settings
+plus the 30 s floor, is scored on the choosing weeks and replaces the chosen one
+only if its RMSE there is lower. Both are published.

@@ -3,7 +3,7 @@
 # Usage: scripts/fetch-data.sh [CACHE_DIR]
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-cache=${1:-$HOME/.cache/bruma}
+cache=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/bruma}
 get() { # url file
   [ -s "$2" ] && return
   mkdir -p "$(dirname "$2")"
