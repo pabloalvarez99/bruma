@@ -3,12 +3,19 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { join, relative } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { gunzipSync } from "node:zlib";
+import { SEASON, seasonWords } from "./src/season.ts";
 
 // The offline worker lists URLs: forward slashes on Windows too.
 const slashes = (path: string) => path.replaceAll("\\", "/");
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(join(dir, e.name)) : [slashes(join(dir, e.name))]);
+
+/** The notice's dates and their source, written into the HTML from src/season.ts. */
+const season = (): Plugin => ({
+  name: "bruma-season",
+  transformIndexHtml: (html) => html.replaceAll("{{season}}", seasonWords("es")).replaceAll("{{season-url}}", SEASON.source),
+});
 
 /** Drops synthetic smoke from published builds and writes the offline worker. */
 function publish(): Plugin {
@@ -51,7 +58,7 @@ addEventListener("fetch",e=>e.respondWith(caches.match(e.request,{ignoreSearch:t
 
 // Decided here so that a published page never asks for a file it was not given.
 export default defineConfig(({ command }) => ({
-  appType: "mpa", base: "./", plugins: [publish()], worker: { format: "es" },
+  appType: "mpa", base: "./", plugins: [season(), publish()], worker: { format: "es" },
   build: { rolldownOptions: { input: ["index.html", "humo.html", "confianza.html", "hoja.html"] } },
   define: {
     __MEASURED__: String((command === "serve" || process.env.BRUMA_MEASURED === "1") && existsSync("public/data/temuco/2025-07-03/manifest.json")),
