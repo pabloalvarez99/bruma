@@ -20,8 +20,6 @@
     <h2 id="hindsight"></h2>
     <p class="open"><b></b> <span></span></p>
     <p class="close"><b></b> <span></span></p>
-    <p id="dirty"></p>
-    <p id="basis" class="fine"></p>
   </section>
   <section id="map">
     <canvas id="canvas" width="720" height="586" role="img"></canvas>
@@ -31,17 +29,29 @@
       <output id="now"></output>
       <input id="time" type="range" min="0" step="0.25" value="0">
     </div>
+    <div id="blow" hidden>
+      <button id="mode" type="button" aria-pressed="false"></button>
+      <div id="wind" hidden>
+        <output id="windnow"></output>
+        <label><span></span><input id="from" type="range" min="0" max="345" step="15" value="270"></label>
+        <label><span></span><input id="speed" type="range" min="0" max="5" step="0.5" value="1"></label>
+      </div>
+    </div>
+  </section>
+  <section id="why">
+    <p id="dirty"></p>
+    <p id="basis" class="fine"></p>
+  </section>
+  <section id="series">
+    <h2></h2>
+    <svg viewBox="0 0 360 220" role="img"></svg>
+    <ul></ul>
   </section>
   <section id="barrio">
     <label for="find"></label>
     <input id="find" list="names" autocomplete="off">
     <datalist id="names"></datalist>
     <div id="place" aria-live="polite"></div>
-  </section>
-  <section id="series">
-    <h2></h2>
-    <svg viewBox="0 0 360 160" role="img"></svg>
-    <ul></ul>
   </section>
   <details>
     <summary></summary>

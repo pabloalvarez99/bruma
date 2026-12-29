@@ -14,6 +14,8 @@ function publish(): Plugin {
     apply: "build",
     closeBundle() {
       const out = "dist";
+      // SINCA publishes no open licence: its series leave this machine only when asked for.
+      if (!process.env.BRUMA_MEASURED) rmSync(join(out, "data/temuco/2025-07-03"), { recursive: true, force: true });
       for (const file of walk(out).filter((f) => f.endsWith("manifest.json"))) {
         const manifest = JSON.parse(readFileSync(file, "utf8"));
         if (manifest.kind !== "illustration" || process.env.BRUMA_ILLUSTRATION) continue;

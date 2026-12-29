@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { advise, cityMean } from "../src/advice.ts";
-import { clock, decodeSmoke, km, type Station } from "../src/data.ts";
+import { clock, decodeSmoke, km, type Station, peak, undelta } from "../src/data.ts";
 import { opacity, smoke } from "../src/draw.ts";
 
 const times = Array.from({ length: 25 }, (_, i) => new Date(Date.UTC(2025, 6, 3, 16 + i)).toISOString());
@@ -55,4 +55,9 @@ test("no smoke is drawn for clean air, and texture does not erase dense smoke", 
 
 test("one degree of latitude is about 111 km", () => {
   assert.ok(Math.abs(km(0, 0, 0, 1) - 111.2) < 1e-9);
+});
+
+test("peak and undelta", () => {
+  assert.deepEqual(peak([{ id: "a", name: "a", lon: 0, lat: 0, pm25: [1, null, 9] }]), { t: 2, value: 9 });
+  assert.deepEqual([...undelta(new Uint8Array([4, 8, 252, 0, 8, 4]), 2)], [4, 8, 0, 8, 8, 12]);
 });

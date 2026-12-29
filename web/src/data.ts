@@ -6,14 +6,14 @@ export interface Manifest {
   version: 1;
   city: string;
   episode: string;
-  kind: "reconstruction" | "forecast" | "illustration";
+  kind: "reconstruction" | "forecast" | "illustration" | "example";
   generated_at: string;
   advice_allowed: boolean;
   utc_offset_minutes: number;
   times: string[];
   bbox: [number, number, number, number];
   terrain: Grid;
-  smoke: (Grid & { max_ugm3: number }) | null;
+  smoke: (Grid & { max_ugm3: number; encoding?: "delta-gzip" }) | null;
   uncertainty: { lo: number; hi: number }[] | null;
   stations: Station[];
   sources: Source[];
@@ -51,4 +51,20 @@ export function nearest<T extends { lon: number; lat: number }>(items: T[], lon:
 export function clock(iso: string, offsetMinutes: number): { day: number; month: number; hour: number } {
   const d = new Date(Date.parse(iso) + offsetMinutes * 60_000);
   return { day: d.getUTCDate(), month: d.getUTCMonth() + 1, hour: d.getUTCHours() };
+}
+
+/** Highest reading of any station, for the chart. */
+export function peak(stations: Station[]): { t: number; value: number } | null {
+  let best: { t: number; value: number } | null = null;
+  for (const s of stations)
+    s.pm25.forEach((value, t) => {
+      if (value != null && (!best || value > best.value)) best = { t, value };
+    });
+  return best;
+}
+
+/** Undoes the per-cell time differences of the "delta-gzip" smoke encoding, in place. */
+export function undelta(frames: Uint8Array, cells: number): Uint8Array {
+  for (let i = cells; i < frames.length; i++) frames[i] = (frames[i]! + frames[i - cells]!) & 255;
+  return frames;
 }
