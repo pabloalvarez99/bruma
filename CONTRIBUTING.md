@@ -29,6 +29,10 @@ npm run dev
 
 Vite serves the bundled synthetic example night at `http://127.0.0.1:5173/`.
 
+## Before anything enters main
+
+Real readings (SINCA, or the Coquimbo network) must never be published. Besides `./ci.sh`, every entry to main needs `scripts/no_real_readings.py --before-main` with the reference files present, in the order written in [docs/before-main.md](docs/before-main.md). The GitHub self-test does not replace it.
+
 ## Where to start
 
 See [`docs/first-tasks.md`](docs/first-tasks.md) for five concrete, self-contained starter tasks.

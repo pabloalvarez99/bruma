@@ -1,0 +1,46 @@
+# Binary files that may be versioned: `sha256  path  # size`. A path with another content, or any other
+# non-UTF-8 file, fails scripts/no_real_readings.py everywhere, GitHub included. Regenerate the lines with
+# `scripts/no_real_readings.py --list-binaries --history`, then say here what each file is and where it comes from.
+# Readings of any station network are never listed: compressed or image copies of them are what this list keeps out.
+
+# Test rasters of the terreno crate, written by GDAL with scripts/make_fixtures.py from a formula (crates/terreno/crates/cog/tests/fixtures.rs checks every pixel); the crates/cog/ paths are the same files before the import into crates/terreno/.
+0d0f4ad82a9feb86218a053bd0f1c6db07dd5e1fdcd9186a78c8aa30de28b213  crates/cog/tests/data/i16_sparse.tif  # 1327 bytes
+0d0f4ad82a9feb86218a053bd0f1c6db07dd5e1fdcd9186a78c8aa30de28b213  crates/terreno/crates/cog/tests/data/i16_sparse.tif  # 1327 bytes
+16b88d1bc9561847a49de430eb6a45d65db2b6daab44c91db3ea0900c719b657  crates/cog/tests/data/i16_plain_big_endian.tif  # 9648 bytes
+16b88d1bc9561847a49de430eb6a45d65db2b6daab44c91db3ea0900c719b657  crates/terreno/crates/cog/tests/data/i16_plain_big_endian.tif  # 9648 bytes
+28b54f324a676d7ff35039db7223c0df67b290ca8bf45fc21aa49e99ffe4032c  crates/cog/tests/data/f32_deflate.tif  # 3561 bytes
+28b54f324a676d7ff35039db7223c0df67b290ca8bf45fc21aa49e99ffe4032c  crates/terreno/crates/cog/tests/data/f32_deflate.tif  # 3561 bytes
+6e8e0f673ab6e44d30eb6fe5cfab3a2af5a274c3b7649e2a41fd49061576b4ec  crates/cog/tests/data/f64_deflate.tif  # 3579 bytes
+6e8e0f673ab6e44d30eb6fe5cfab3a2af5a274c3b7649e2a41fd49061576b4ec  crates/terreno/crates/cog/tests/data/f64_deflate.tif  # 3579 bytes
+6f96cf13daf70ac46ce162534fa18d42e1f9cd1bef5fdd7afc16d7cea6b97244  crates/cog/tests/data/u16_deflate.tif  # 2249 bytes
+6f96cf13daf70ac46ce162534fa18d42e1f9cd1bef5fdd7afc16d7cea6b97244  crates/terreno/crates/cog/tests/data/u16_deflate.tif  # 2249 bytes
+7d83021e0ecfc62c33ac01669aaa427b6e832cde00b50706d728c62e9cfc38a2  crates/cog/tests/data/i32_deflate.tif  # 3188 bytes
+7d83021e0ecfc62c33ac01669aaa427b6e832cde00b50706d728c62e9cfc38a2  crates/terreno/crates/cog/tests/data/i32_deflate.tif  # 3188 bytes
+7e8df216fa2e238d2a4a46704b4513d796e3f25607a647bb9f0ee5ec83aaec30  crates/cog/tests/data/u8_lzw.tif  # 4310 bytes
+7e8df216fa2e238d2a4a46704b4513d796e3f25607a647bb9f0ee5ec83aaec30  crates/terreno/crates/cog/tests/data/u8_lzw.tif  # 4310 bytes
+822b4f6d994f1cea0e3e09bf07fb9c2cd45cb7a0f1c2f38e01aecc613c2a6fd2  crates/cog/tests/data/f32_big_endian.tif  # 3561 bytes
+822b4f6d994f1cea0e3e09bf07fb9c2cd45cb7a0f1c2f38e01aecc613c2a6fd2  crates/terreno/crates/cog/tests/data/f32_big_endian.tif  # 3561 bytes
+888ed2f65d9eb6faddde4a6432865b39e861fa71c7627ab0d655e2e5ae0e29cd  crates/cog/tests/data/f32_plain.tif  # 18864 bytes
+888ed2f65d9eb6faddde4a6432865b39e861fa71c7627ab0d655e2e5ae0e29cd  crates/terreno/crates/cog/tests/data/f32_plain.tif  # 18864 bytes
+c07d5901795d1d808083f9639923da57ff78bf2f897712e6ffe593657a6ade2d  crates/cog/tests/data/u8_deflate.tif  # 1727 bytes
+c07d5901795d1d808083f9639923da57ff78bf2f897712e6ffe593657a6ade2d  crates/terreno/crates/cog/tests/data/u8_deflate.tif  # 1727 bytes
+c699d022283a001600c7139448949a216a73658d64e70350cbe4a072d82e8c25  crates/cog/tests/data/i16_nodata.tif  # 5928 bytes
+c699d022283a001600c7139448949a216a73658d64e70350cbe4a072d82e8c25  crates/terreno/crates/cog/tests/data/i16_nodata.tif  # 5928 bytes
+eed33e3c7a87b5ac8c47a41b4c088dd75f9c3387901163e8418b52548442ff39  crates/cog/tests/data/i16_deflate.tif  # 2056 bytes
+eed33e3c7a87b5ac8c47a41b4c088dd75f9c3387901163e8418b52548442ff39  crates/terreno/crates/cog/tests/data/i16_deflate.tif  # 2056 bytes
+fb55ad7d032105ba7cabb83cf220655c4a0af41b62e548c22957112c081c4c79  crates/cog/tests/data/u16_big_endian_bigtiff.tif  # 2435 bytes
+fb55ad7d032105ba7cabb83cf220655c4a0af41b62e548c22957112c081c4c79  crates/terreno/crates/cog/tests/data/u16_big_endian_bigtiff.tif  # 2435 bytes
+
+# Example night: smoke of 48 x 39 x 25 hours (delta-coded, gzip) computed by the model over invented stoves and weather; made by web/scripts/build_example.mjs. Two versions in history.
+0b8f263051ebb2d38dd47d346409460f7907461cd2aa98e29274625f2e5d88bd  web/public/data/temuco/example/smoke.gz  # 16982 bytes
+15838c4ddc74ee223fd9c50f5a3118543fe7ad20a88a9583b3b4afaf3820d38f  web/public/data/temuco/example/smoke.gz  # 17055 bytes
+
+# Example night: int16 terrain of the area, from the elevation model in DATA.md. No readings.
+724e56aca555cd6257ac6957ab4839eda5a0ace37b32e804395cf8fbd7d2e084  web/public/data/temuco/example/terrain.bin  # 94080 bytes
+
+# Screenshots of the page showing the invented example night (five versions in history). No readings.
+299f843eae99d5f72563b3bba036bf815778ce6f7d58bbbe0694203372ec06d9  docs/screenshot.png  # 136164 bytes
+bc798eb980e33986ee1f34904b38aefeaf8652f311b447412f0233d322250802  docs/screenshot.png  # 134904 bytes
+cbd69b7de08c56031324b96e6c935ae018562f50621aa710340cff5540615bf3  docs/screenshot.png  # 522019 bytes
+d39f3eaa6c82520a46afdf90f8521b724dd55a0d3d718023808148d732669b5f  docs/screenshot.png  # 134895 bytes
+f9f274b84eac09fcbb769280849267246c121dcd27bb6a5159c91da9fc060af2  docs/screenshot.png  # 133296 bytes

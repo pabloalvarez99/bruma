@@ -3,12 +3,15 @@
 
 SINCA readings have no open licence: they may be used on the bench, never
 published. The files downloaded by `scripts/fetch-data.sh` are the reference.
-Two kinds of copy are looked for, in every tracked or new text file and in every
+Three kinds of copy are looked for, in every tracked or new text file and in every
 commit message of every branch:
 
- 1. a run of 3 or 4 consecutive hourly values that appears in one station's
-    series and says enough to point at a single moment (it occurs once and its
-    values add up to at least BITS bits);
+ 1. a run of 3 or 4 values that appears in one station's series and says enough
+    to point at a single moment (it occurs once and its values add up to at
+    least BITS bits). The numbers of a file are read in the order they appear,
+    and also every 2nd, 3rd ... 6th one, so that units, hour labels, table
+    columns, keys, JSON objects and timestamps between the values do not hide
+    them;
  2. a row in the SINCA layout, `YYMMDD;HHMM;validated;preliminary;unvalidated`,
     whose date and hour exist in a station file with the same value in the
     same column.
@@ -21,11 +24,29 @@ contributor's machine), BRUMA_WITHOUT_READINGS=1 runs the self-test alone and
 says the scan was skipped; so does a GitHub-hosted runner, but not a self-hosted
 one. A directory that was named and is incomplete fails everywhere.
 
+Two checks need no readings and run everywhere, GitHub included:
+
+ - binary files: a file that is not UTF-8 text must be listed, with its SHA-256,
+   in `scripts/allowed-binaries.txt`; any other is a failure. A compressed,
+   image, tile or UTF-16 copy of readings would otherwise go unread;
+ - the name of the Coquimbo network CEAZA must not appear in the repository
+   (path or content), except in the two files that explain the rule: no file of
+   that network has a licence to be published, and there are no reference files
+   to compare against, so the name is all there is to look for.
+
+What does NOT run on GitHub is the comparison with the readings. The GitHub
+result says so, and does not replace `--before-main`, which every entry to main
+needs: reference files present, no skipping, working tree and the whole history.
+
     scripts/no_real_readings.py [CACHE_SINCA_DIR]
+    scripts/no_real_readings.py --before-main       # reference files + history + binaries; no skipping
     scripts/no_real_readings.py --history           # also every line any commit ever added
+    scripts/no_real_readings.py --list-binaries     # lines for allowed-binaries.txt
     scripts/no_real_readings.py --self-test
 """
 import glob
+import gzip
+import hashlib
 import math
 import os
 import re
@@ -36,9 +57,13 @@ from collections import Counter
 
 BITS = 18.0
 WINDOWS = (3, 4)
+STRIDES = (1, 2, 3, 4, 5, 6)
+ALLOWED = "scripts/allowed-binaries.txt"
+# The name is built so that this file does not carry it.
+NETWORK = "cea" + "za"
+EXPLAINS = ("scripts/no_real_readings.py", "docs/before-main.md")
 REFERENCE = [f"{station}_pm25_{year}w.csv" for station in (901, 902, 905) for year in range(2021, 2026)]
 NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)?")
-GLUE = re.compile(r"[\s,;|\[\]()]*")
 ROW = re.compile(r"(?<!\d)(\d{6});(\d{4});([^;\n]*);([^;\n]*);([^;\n]*)")
 
 
@@ -86,8 +111,11 @@ def missing(directory):
     return absent
 
 
-def may_skip(environ):
-    """Only where nothing is published from, and only when no directory was named."""
+def may_skip(environ, before_main=False):
+    """Only where nothing is published from, and only when no directory was named.
+    Never for an entry to main."""
+    if before_main:
+        return False
     return environ.get("BRUMA_WITHOUT_READINGS") == "1" or environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
 
 
@@ -113,49 +141,63 @@ def look(label, text, count, rows):
                 found.append(f"{label}: a row in the SINCA layout for {m.group(1)} {m.group(2)}")
                 break
     kept = NUMBER.sub(lambda m: " " if dropped(m.group()) else m.group(), text)
-    marks = list(NUMBER.finditer(kept))
-    values = [number(m.group()) for m in marks]
-    joined = [bool(GLUE.fullmatch(kept[a.end() : b.start()])) for a, b in zip(marks, marks[1:])]
-    for k in WINDOWS:
-        for i in range(len(values) - k + 1):
-            window = tuple(values[i : i + k])
-            if (
-                all(joined[i : i + k - 1])
-                and count[k].get(window) == 1
-                and bits(window) >= BITS
-                and len(set(window)) >= 3
-                and len({b - a for a, b in zip(window, window[1:])}) > 1
-            ):
-                found.append(f"{label}: {k} consecutive values that occur once in a station series")
-                break
+    values = [number(m.group()) for m in NUMBER.finditer(kept)]
+    for stride in STRIDES:
+        for first in range(stride):
+            picked = values[first::stride]
+            for k in WINDOWS:
+                for i in range(len(picked) - k + 1):
+                    window = tuple(picked[i : i + k])
+                    if (
+                        count[k].get(window) == 1
+                        and bits(window) >= BITS
+                        and len(set(window)) >= 3
+                        and len({b - a for a, b in zip(window, window[1:])}) > 1
+                    ):
+                        where = "consecutive" if stride == 1 else f"every {stride}th number"
+                        found.append(f"{label}: {k} values ({where}) that occur once in a station series")
+                        break
     return list(dict.fromkeys(found))
 
 
-def texts():
-    names = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-        capture_output=True, text=True, check=True,
-    ).stdout.split("\n")
+def git(*args, binary=False):
+    return subprocess.run(["git", "-c", "core.quotepath=false", *args], capture_output=True, check=True).stdout
+
+
+def tree():
+    """Every tracked or new file of the working tree: (path, bytes)."""
+    names = git("ls-files", "--cached", "--others", "--exclude-standard").decode().split("\n")
     for name in filter(None, names):
         try:
-            yield name, open(name, encoding="utf-8").read()
-        except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError):
+            yield name, open(name, "rb").read()
+        except (FileNotFoundError, IsADirectoryError):
             continue
-    log = subprocess.run(
-        ["git", "log", "--all", "--format=%H%x00%B%x01"],
-        capture_output=True, text=True, check=True,
-    ).stdout
+
+
+def decoded(data):
+    """The text of a file, or None if it is not UTF-8 text (a NUL byte makes it binary)."""
+    if b"\0" in data:
+        return None
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def texts():
+    for name, data in tree():
+        text = decoded(data)
+        if text is not None:
+            yield name, text, name
+    log = git("log", "--all", "--format=%H%x00%B%x01").decode(errors="replace")
     for entry in filter(None, log.split("\x01")):
         sha, _, body = entry.strip().partition("\x00")
-        yield f"commit {sha[:10]}", body
+        yield f"commit {sha[:10]}", body, None
 
 
 def history():
     """Lines added by any commit of any branch, per commit and file."""
-    out = subprocess.run(
-        ["git", "log", "--all", "-p", "--format=commit %h", "--no-color"],
-        capture_output=True, text=True, errors="replace", check=True,
-    ).stdout
+    out = git("log", "--all", "-p", "--format=commit %h", "--no-color").decode(errors="replace")
     chunks, commit, name = {}, "", ""
     for line in out.splitlines():
         if line.startswith("commit "):
@@ -165,7 +207,69 @@ def history():
         elif line.startswith("+"):
             chunks.setdefault((commit, name), []).append(line[1:])
     for (commit, name), lines in chunks.items():
-        yield f"{commit} {name}", "\n".join(lines)
+        yield f"{commit} {name}", "\n".join(lines), name
+
+
+def history_blobs():
+    """Every file version any commit of any branch added or changed: (label, path, bytes)."""
+    out = git("log", "--all", "--no-renames", "--diff-filter=AM", "--raw", "--no-abbrev", "--format=commit %h").decode(errors="replace")
+    commit, seen = "", {}
+    for line in out.splitlines():
+        if line.startswith("commit "):
+            commit = line[7:]
+        elif line.startswith(":"):
+            meta, _, path = line.partition("\t")
+            blob = meta.split()[3]
+            if set(blob) != {"0"}:
+                seen.setdefault((path, blob), commit)
+    for (path, blob), commit in seen.items():
+        yield f"{commit} {path}", path, git("cat-file", "blob", blob)
+
+
+def read_allowed():
+    """The (path, sha256) pairs of scripts/allowed-binaries.txt: `sha256  path  # what it is`."""
+    allowed = set()
+    try:
+        lines = open(ALLOWED, encoding="utf-8").read().splitlines()
+    except OSError:
+        return allowed
+    for line in lines:
+        part = line.split("#")[0].split(None, 1)
+        if len(part) == 2:
+            allowed.add((part[1].strip(), part[0]))
+    return allowed
+
+
+def binary_problems(items, allowed):
+    """Files that are not UTF-8 text and are not on the list. items: (label, path, bytes)."""
+    return [
+        f"{label}: a binary file that is not in {ALLOWED} (sha256 {hashlib.sha256(data).hexdigest()[:12]})"
+        for label, path, data in items
+        if decoded(data) is None and (path, hashlib.sha256(data).hexdigest()) not in allowed
+    ]
+
+
+def network_problems(items):
+    """The name of the network in a path or content. items: (label, path, text); a commit
+    message has no path and is not looked at, since a message about the rule has to say it."""
+    return [
+        f"{label}: names the network whose files have no licence to be published"
+        for label, path, text in items
+        if path is not None and path not in EXPLAINS and NETWORK in f"{path}\n{text}".lower()
+    ]
+
+
+def structural(with_history):
+    """The checks that need no readings, so they run where the readings are not."""
+    allowed = read_allowed()
+    files = [(name, name, data) for name, data in tree()]
+    found = binary_problems(files, allowed)
+    found += network_problems((n, n, decoded(d) or "") for n, d in tree())
+    if with_history:
+        blobs = list(history_blobs())
+        found += binary_problems(blobs, allowed)
+        found += network_problems((label, path, decoded(data) or "") for label, path, data in blobs)
+    return list(dict.fromkeys(found))
 
 
 def self_test():
@@ -198,6 +302,54 @@ def self_test():
         invented = "let v = [12.0, 14.0, 20.0, 31.0];\nlet csv = \"h\\n250703;1200;999;;\\n\";"
         if look("invented", invented, count, table):
             mistakes.append("invented values were reported")
+        # the same readings behind units, labels, tables, objects, keys and timestamps
+        real = values[5:9]
+        shapes = {
+            "units": " ".join(f"{v:g} ug/m3" for v in real),
+            "hour labels": ", ".join(f"{h:02d}:00 {v:g}" for h, v in zip(range(1, 5), real)),
+            "a table": "\n".join(f"| 2025-01-01 | {h:02d}:00 | {v:g} |" for h, v in zip(range(1, 5), real)),
+            "objects": ", ".join(f'{{"hour": {h}, "pm25": {v:g}}}' for h, v in zip(range(1, 5), real)),
+            "key=value": " ".join(f"t={h} pm25={v:g}" for h, v in zip(range(1, 5), real)),
+            "timestamps": "\n".join(f"2025-01-01T{h:02d}:00:00Z {v:g}" for h, v in zip(range(1, 5), real)),
+        }
+        for what, text in shapes.items():
+            if not look(what, text, count, table):
+                mistakes.append(f"real values behind {what} were not caught")
+        invented_shapes = "\n".join(f"| 2025-01-01 | {h:02d}:00 | {v} ug/m3 |" for h, v in zip(range(1, 5), (12, 14, 20, 31)))
+        if look("invented table", invented_shapes, count, table):
+            mistakes.append("an invented table was reported")
+        # binary files: only those listed, by path and content
+        blobs = {
+            "x.gz": gzip.compress(copy_list.encode()),
+            "x.txt": "µg/m³ ñ".encode("latin-1"),
+            "x.csv": "a;b".encode("utf-16"),
+            "x.png": b"\x89PNG\r\n\x1a\n\0\0",
+        }
+        for path, data in blobs.items():
+            if not binary_problems([("t", path, data)], set()):
+                mistakes.append(f"an unlisted binary file ({path}) was accepted")
+            sha = hashlib.sha256(data).hexdigest()
+            if binary_problems([("t", path, data)], {(path, sha)}):
+                mistakes.append(f"a listed binary file ({path}) was refused")
+            if not binary_problems([("t", path, data + b"1")], {(path, sha)}):
+                mistakes.append(f"a changed binary file ({path}) was accepted")
+            if not binary_problems([("t", "other/" + path, data)], {(path, sha)}):
+                mistakes.append(f"a listed binary file under another path ({path}) was accepted")
+        if binary_problems([("t", "a.md", "ñ µ".encode())], set()):
+            mistakes.append("a UTF-8 text file was taken for binary")
+        # the name of the network, built here so this file does not carry it
+        name = NETWORK.upper()
+        for what, item in {
+            "in a path": ("t", f"data/{name}.md", "x"),
+            "in a text": ("t", "docs/a.md", f"readings from {name}"),
+            "in lower case": ("t", "docs/a.md", f"{NETWORK} stations"),
+        }.items():
+            if not network_problems([item]):
+                mistakes.append(f"the network name {what} was not caught")
+        if network_problems([("t", "scripts/no_real_readings.py", NETWORK), ("t", "docs/before-main.md", NETWORK), ("commit x", None, NETWORK)]):
+            mistakes.append("the network name was reported where it is explained")
+        if network_problems([("t", "docs/a.md", "the weather")]):
+            mistakes.append("a text without the network name was reported")
         if look("short", "it said 5 and then 9", count, table):
             mistakes.append("two small numbers were reported")
         if any(t == 999.0 for s in series for t in s):
@@ -215,6 +367,10 @@ def self_test():
             mistakes.append("a reference file without readings was accepted")
         if may_skip({}) or may_skip({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "self-hosted"}):
             mistakes.append("the scan could be skipped where it must run")
+        if may_skip({"BRUMA_WITHOUT_READINGS": "1", "RUNNER_ENVIRONMENT": "github-hosted"}, True):
+            mistakes.append("the scan could be skipped for an entry to main")
+        if hashlib.sha256(NETWORK.encode()).hexdigest()[:16] != "cfaac39be394e26a":
+            mistakes.append("the network name of the rule was changed")
         if not may_skip({"RUNNER_ENVIRONMENT": "github-hosted"}):
             mistakes.append("a GitHub-hosted runner could not skip the scan")
         return mistakes
@@ -229,27 +385,42 @@ def main():
     if mistakes:
         print("\n".join(mistakes))
         return 1
+    before = "--before-main" in sys.argv
+    deep = before or "--history" in sys.argv
+    if "--list-binaries" in sys.argv:
+        items = [(n, n, d) for n, d in tree()] + (list(history_blobs()) if deep else [])
+        for line in sorted({f"{hashlib.sha256(d).hexdigest()}  {p}  # {len(d)} bytes" for _, p, d in items if decoded(d) is None}):
+            print(line)
+        return 0
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
     cache = os.environ.get("BRUMA_CACHE")
     directory = args[0] if args else cache and os.path.join(cache, "sinca")
-    if not directory and may_skip(os.environ):
-        print("no_real_readings: self-test ok; SKIPPED the scan, there are no readings here")
-        return 0
+    found = structural(deep)
+    if not directory and may_skip(os.environ, before):
+        found and print("\n".join(found))
+        print(
+            "no_real_readings: SKIPPED the comparison with real readings, there are none here. "
+            "This result does NOT replace `scripts/no_real_readings.py --before-main`, which every entry to main needs. "
+            + ("FAILED the checks that need no readings." if found else "The checks that need no readings passed.")
+        )
+        return 1 if found else 0
     if not directory:
+        found and print("\n".join(found))
         print(
             "no_real_readings: FAILED, the scan did not run. Set BRUMA_CACHE to the cache of "
-            "scripts/fetch-data.sh, or BRUMA_WITHOUT_READINGS=1 on a machine that publishes nothing."
+            "scripts/fetch-data.sh" + ("" if before else ", or BRUMA_WITHOUT_READINGS=1 on a machine that publishes nothing") + "."
         )
         return 1
     absent = missing(directory)
     if absent:
+        found and print("\n".join(found))
         print(f"no_real_readings: FAILED, missing or empty in {directory}: {', '.join(absent)}")
         return 1
     series, rows = load(directory)
     count = index(series)
-    source = history() if "--history" in sys.argv else texts()
-    found = [f for label, text in source for f in look(label, text, count, rows)]
-    print("\n".join(found) if found else "no_real_readings: no copy of real readings found")
+    source = list(history() if deep else []) + list(texts())
+    found += [f for label, text, _ in source for f in look(label, text, count, rows)]
+    print("\n".join(found) if found else "no_real_readings: no copy of real readings found" + (" (before-main: history, binaries and network name checked)" if before else ""))
     return 1 if found else 0
 
 
