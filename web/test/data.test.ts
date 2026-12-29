@@ -17,4 +17,6 @@ test("a forecast more than six hours old, or of unknown age, is stale", () => {
   assert.equal(unusable(m, "temuco", made + 6 * 3_600_000), null);
   assert.equal(unusable(m, "temuco", made + 6 * 3_600_000 + 1), "stale");
   assert.equal(unusable({ ...m, generated_at: "" }, "temuco", made), "stale");
+  assert.equal(unusable(m, "temuco", made - 10 * 60_000), null);
+  assert.equal(unusable(m, "temuco", made - 10 * 60_000 - 1), "stale");
 });

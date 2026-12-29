@@ -1,11 +1,18 @@
 // What to do tonight: on the first screen of a phone, the first thing a screen
 // reader meets after the name, and still first with text at 200 %.
-// Also: the unpublished neighbourhood lines are not in this build.
+// Also: a neighbourhood away from every station is given no figure, and every
+// example figure says it is not today's air.
 // node scripts/tonight.mjs   (after `npm run build`)
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { open, sleep } from "./browser.mjs";
 
-const HEADING = { es: "Qué hacer esta noche", en: "What to do tonight" };
+const HEADING = { es: "Esta noche", en: "Tonight" };
+const UNKNOWN = { es: "no se sabe", en: "not known" };
+const EXAMPLE = { es: "ejemplo, no es el aire de hoy", en: "example, not today's air" };
+const json = (name) => JSON.parse(readFileSync(`dist/data/temuco/example/${name}`, "utf8"));
+const { stations } = json("manifest.json");
+const km = (a, b) => Math.hypot((b.lon - a.lon) * 111.32 * Math.cos((a.lat * Math.PI) / 180), (b.lat - a.lat) * 111.2);
+const away = Object.fromEntries(json("places.json").map((p) => [p.name, Math.min(...stations.map((s) => km(p, s)))]));
 const failures = [];
 for (const lang of ["es", "en"]) {
   const page = await open({ lang: lang === "es" ? "es-CL" : "en-US" });
@@ -16,9 +23,23 @@ for (const lang of ["es", "en"]) {
     await page.send("Page.navigate", { url: page.url });
     await page.until(`!!document.querySelector("#map.loaded")`);
     await sleep(500);
-    // All three steps at normal size; with large text, at least the first.
-    const [bottom, screen] = await page.value(`[document.querySelector("#official li:nth-child(${font === 16 ? 3 : 1})").getBoundingClientRect().bottom, innerHeight]`);
+    const [bottom, screen] = await page.value(`[document.querySelector("#official li:nth-child(3)").getBoundingClientRect().bottom, innerHeight]`);
     if (!(bottom <= screen)) failures.push(`${lang}, ${zoom}: the steps end at ${Math.round(bottom)} px of ${screen}`);
+  }
+  // The list and the panel: figures only beside a station, and never bare.
+  await page.value(`document.querySelector("#list").open = true`);
+  await sleep(500);
+  const rows = await page.value(`[...document.querySelectorAll("#list tbody tr")].map((r) => [r.cells[0].textContent, r.cells[1].textContent])`);
+  const far = rows.filter(([name]) => away[name] > 1), near = rows.filter(([name]) => away[name] <= 1);
+  if (!far.length || !near.length) failures.push(`${lang}: the list has ${near.length} neighbourhoods beside a station and ${far.length} away`);
+  for (const [name, said] of far) if (said !== UNKNOWN[lang]) failures.push(`${lang}: ${name}, ${away[name].toFixed(1)} km from a station, is given "${said}"`);
+  for (const [name, said] of near) if (/\d/.test(said) && !said.includes(EXAMPLE[lang])) failures.push(`${lang}: ${name} has a bare figure "${said}"`);
+  for (const [name] of [far[0], near[0]].filter(Boolean)) {
+    const lines = await page.value(`(() => { const f = document.querySelector("#find"); f.value = ${JSON.stringify(name)}; f.onchange();
+      return [...document.querySelectorAll("#place p")].map((p) => p.textContent); })()`);
+    const bare = lines.filter((l) => /µg/.test(l) && !l.includes(EXAMPLE[lang]));
+    if (bare.length) failures.push(`${lang}: ${name}: "${bare[0]}"`);
+    if (away[name] > 1 && lines.some((l) => /µg/.test(l))) failures.push(`${lang}: ${name} is away from every station and has a figure`);
   }
   // What a screen reader is given, in order.
   const { nodes } = await page.send("Accessibility.getFullAXTree");
@@ -39,8 +60,5 @@ for (const lang of ["es", "en"]) {
   if (mute.length) failures.push(`${lang}: controls without a name: ${mute.join(", ")}`);
   await page.close();
 }
-for (const file of readdirSync("dist/assets"))
-  if (/no hay estación|no station in this/.test(readFileSync(`dist/assets/${file}`, "utf8")))
-    failures.push(`${file} carries the unpublished neighbourhood lines`);
-console.log(failures.length ? `tonight FAILED\n${failures.join("\n")}` : "tonight: three steps on the first screen, read first, also at 200 %");
+console.log(failures.length ? `tonight FAILED\n${failures.join("\n")}` : "tonight: three steps on the first screen, also at 200 %; no figure away from a station");
 process.exit(failures.length ? 1 : 0);
