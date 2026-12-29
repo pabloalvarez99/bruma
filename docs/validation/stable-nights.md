@@ -53,5 +53,4 @@ The lateral meander of `CALIBRATED` was chosen on the odd runs only. Even runs w
   something else (see `prairie_grass <data> diagnose`). On odd runs the Gaussian
   still wins this score; on even runs the particle model does. It is a tie, not
   a win.
-- Not yet done: a test on an experiment neither model has seen (Green Glow data is
-  cached, reader not written).
+- Independent test on Green Glow (Hanford 1959, stable nights, other site and tracer): `green-glow.md`. The meander carries over; the Gaussian rival is not beaten clearly.
