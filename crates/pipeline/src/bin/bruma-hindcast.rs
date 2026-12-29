@@ -5,7 +5,7 @@
 //! needs `--unseal-2026 "reason"` (`docs/test-winter.md`).
 
 use bruma_dispersion::Config;
-use bruma_pipeline::bench::CANDIDATES;
+use bruma_pipeline::bench::{CANDIDATES, Candidate};
 use bruma_pipeline::episode::unix;
 use bruma_pipeline::grid::Local;
 use bruma_pipeline::scene::{
@@ -48,7 +48,7 @@ fn main() -> Result<(), Failure> {
         .map(|c| {
             CANDIDATES
                 .iter()
-                .find(|x| x.0 == c)
+                .find(|x| x.name == c)
                 .ok_or("unknown candidate")
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -68,16 +68,19 @@ fn run(
     met: &Meteorology,
     cache: &Path,
     year: i64,
-    (name, min_ustar, min_mixing_m, max_inv_l): (char, f32, f32, f32),
+    candidate: Candidate,
 ) -> Result<(), Failure> {
     let mut model = scene.model_with(Config {
         threads: 1,
         particles_per_hour: PARTICLES,
-        min_ustar,
-        min_mixing_m,
-        max_inv_l,
+        min_ustar: candidate.min_ustar,
+        min_mixing_m: candidate.min_mixing_m,
+        max_inv_l: candidate.max_inv_l,
+        min_tl_h: candidate.min_tl_h,
+        stable_tw_factor: candidate.stable_tw_factor,
         ..Config::default()
     });
+    let name = candidate.name;
     let part = cache.join(format!("model/{year}-{name}.csv.part"));
     let mut out = fs::File::create(&part)?;
     writeln!(out, "time,{}", STATIONS.map(|s| s.0).join(","))?;

@@ -50,7 +50,7 @@ fn candidates(cache: &Path) -> Result<(), Box<dyn Error>> {
     let choosing = |s: &Sample| chooses(s.night);
     let held_out = |s: &Sample| !chooses(s.night);
     let mut header = false;
-    for (name, ..) in CANDIDATES {
+    for name in CANDIDATES.map(|c| c.name) {
         let mut w = winter(cache, 2025, None)?;
         let Some(series) = hindcast(cache, &format!("2025-{name}"))? else {
             continue;
