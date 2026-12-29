@@ -1,0 +1,250 @@
+import "./style.css";
+import { advise, NORM_UGM3 } from "./advice.ts";
+import { checkManifest, clock, decodeSmoke, nearest, type Manifest, type Place } from "./data.ts";
+import { TEXT, type Lang } from "./i18n.ts";
+import type { Reply, Request } from "./worker.ts";
+
+const BASE = "data/temuco/2025-07-03/";
+const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as unknown as T;
+const canvas = $<HTMLCanvasElement>("#canvas");
+const ctx = canvas.getContext("2d")!;
+const slider = $<HTMLInputElement>("#time");
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const dark = matchMedia("(prefers-color-scheme: dark)");
+
+let lang: Lang = navigator.language.startsWith("es") ? "es" : "en";
+let manifest: Manifest;
+let places: Place[] = [];
+let picked: { lon: number; lat: number } | null = null;
+let time = 0;
+let playing = false;
+let drift = 0;
+
+const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+const ask = (r: Request) => worker.postMessage(r);
+const layer = () => Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
+const reliefLayer = layer(), smokeLayer = layer();
+let ready = false, busy = false, dirty = false;
+
+const color = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const rgb = (name: string) => [1, 3, 5].map((i) => parseInt(color(name).slice(i, i + 2), 16));
+
+const hhmm = (t: number) => `${String(clock(manifest.times[t]!, manifest.utc_offset_minutes).hour).padStart(2, "0")}:00`;
+
+function project(lon: number, lat: number): [number, number] {
+  const [w, s, e, n] = manifest.bbox;
+  return [((lon - w) / (e - w)) * canvas.width, ((n - lat) / (n - s)) * canvas.height];
+}
+
+function askRelief() {
+  ask({ type: "relief", w: 480, h: 392, theme: { low: rgb("--low"), high: rgb("--high"), line: rgb("--line"), smoke: rgb("--smoke") } });
+}
+
+function askSmoke() {
+  if (!manifest.smoke || !ready) return;
+  if (busy) { dirty = true; return; }
+  busy = true;
+  ask({ type: "smoke", w: 240, h: 196, time, drift, color: rgb("--smoke") });
+}
+
+function label(text: string, x: number, y: number, size: number) {
+  ctx.font = `${size}px system-ui, sans-serif`;
+  ctx.lineWidth = size / 4;
+  ctx.strokeStyle = color("--paper");
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color("--ink");
+  ctx.fillText(text, x, y);
+}
+
+function drawMap() {
+  // Canvas pixels per CSS pixel, so text stays legible on small phones.
+  const k = canvas.width / (canvas.clientWidth || canvas.width);
+  ctx.lineJoin = "round";
+  ctx.textAlign = "center";
+  ctx.drawImage(reliefLayer, 0, 0, canvas.width, canvas.height);
+  if (manifest.smoke) ctx.drawImage(smokeLayer, 0, 0, canvas.width, canvas.height);
+  for (const [name, lon, lat] of [["Temuco", -72.6, -38.731], ["Padre Las Casas", -72.586, -38.778], ["Cerro Ñielol", -72.583, -38.718]] as const) {
+    const [x, y] = project(lon, lat);
+    label(name, x, y, 13 * k);
+  }
+  const t = Math.round(time);
+  for (const s of manifest.stations) {
+    const [x, y] = project(s.lon, s.lat);
+    const v = s.pm25[t];
+    ctx.beginPath();
+    ctx.arc(x, y, 15 * k, 0, 2 * Math.PI);
+    ctx.fillStyle = color("--paper");
+    ctx.fill();
+    ctx.lineWidth = 2 * k;
+    ctx.strokeStyle = v != null && v > NORM_UGM3 ? color("--close") : color("--ink");
+    ctx.stroke();
+    ctx.fillStyle = color("--ink");
+    ctx.font = `600 ${12 * k}px system-ui, sans-serif`;
+    ctx.fillText(v == null ? "–" : String(Math.round(v)), x, y + 4 * k);
+  }
+  if (picked) {
+    const [x, y] = project(picked.lon, picked.lat);
+    ctx.lineWidth = 3 * k;
+    ctx.strokeStyle = color("--ink");
+    ctx.strokeRect(x - 7 * k, y - 7 * k, 14 * k, 14 * k);
+  }
+}
+
+function drawPlace() {
+  const tx = TEXT[lang], el = $("#place");
+  if (!picked) { el.textContent = tx.pick; return; }
+  const t = Math.round(time);
+  const barrio = nearest(places, picked.lon, picked.lat);
+  const station = nearest(manifest.stations, picked.lon, picked.lat)!;
+  const v = station.item.pm25[t];
+  const h2 = document.createElement("h2");
+  h2.textContent = barrio && barrio.km < 0.6 ? `${tx.barrio} ${barrio.item.name}` : tx.here;
+  const lines = [
+    tx.near(station.item.name, station.km.toLocaleString(lang, { maximumFractionDigits: 1 })),
+    v == null ? tx.missing(hhmm(t)) : tx.measured(Math.round(v), hhmm(t)),
+    manifest.advice_allowed ? "" : tx.noAdvice,
+  ];
+  el.replaceChildren(h2, ...lines.filter(Boolean).map((text) => Object.assign(document.createElement("p"), { textContent: text })));
+}
+
+const DASH = ["solid", "dashed", "dotted"], SVG_DASH = ["", "7 4", "2 3"];
+
+function drawChart() {
+  const tx = TEXT[lang], n = manifest.times.length;
+  const max = Math.ceil(Math.max(...manifest.stations.flatMap((s) => s.pm25.map((v) => v ?? 0))) / 100) * 100 || 100;
+  const x = (t: number) => 26 + (t / (n - 1)) * 332, y = (v: number) => 140 - (v / max) * 130;
+  let svg = "";
+  for (let v = 0; v <= max; v += max > 300 ? 200 : 100)
+    svg += `<line x1="26" x2="358" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)" stroke-width=".5"/><text x="22" y="${y(v) + 3}" text-anchor="end">${v}</text>`;
+  svg += `<line x1="26" x2="358" y1="${y(NORM_UGM3)}" y2="${y(NORM_UGM3)}" stroke="var(--close)" stroke-width="1"/>`;
+  for (let t = 0; t < n; t += 6) svg += `<text x="${x(t)}" y="154" text-anchor="middle">${hhmm(t)}</text>`;
+  manifest.stations.forEach((s, i) => {
+    let d = "", pen = false;
+    s.pm25.forEach((v, t) => {
+      if (v == null) { pen = false; return; }
+      d += `${pen ? "L" : "M"}${x(t).toFixed(1)} ${y(v).toFixed(1)}`;
+      pen = true;
+    });
+    svg += `<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="${SVG_DASH[i % 3]}"/>`;
+  });
+  svg += `<line id="cursor" x1="${x(time)}" x2="${x(time)}" y1="10" y2="140" stroke="var(--open)" stroke-width="1.5"/>`;
+  $("#series svg").innerHTML = svg;
+  $("#series svg").setAttribute("aria-label", tx.chart);
+  $("#series h2").textContent = tx.chart;
+  $("#series ul").replaceChildren(
+    ...manifest.stations.map((s, i) => {
+      const li = Object.assign(document.createElement("li"), { textContent: s.name });
+      li.style.setProperty("--dash", DASH[i % 3]!);
+      return li;
+    }),
+    Object.assign(document.createElement("li"), { textContent: tx.norm(NORM_UGM3), className: "norm" }));
+}
+
+function setTime(t: number) {
+  time = t;
+  slider.value = String(t);
+  const i = Math.round(t), c = clock(manifest.times[i]!, manifest.utc_offset_minutes);
+  const text = `${c.day}/${c.month} ${hhmm(i)}`;
+  $("#now").textContent = text;
+  slider.setAttribute("aria-valuetext", text);
+  const x = 26 + (t / (manifest.times.length - 1)) * 332;
+  $("#cursor")?.setAttribute("x1", String(x));
+  $("#cursor")?.setAttribute("x2", String(x));
+  drawPlace();
+  askSmoke();
+  drawMap();
+}
+
+function setPlaying(on: boolean) {
+  playing = on;
+  $("#play").textContent = on ? TEXT[lang].pause : TEXT[lang].play;
+}
+
+function render() {
+  const tx = TEXT[lang];
+  document.documentElement.lang = lang === "es" ? "es-CL" : "en";
+  $("#lang").textContent = tx.other;
+  $("#lead").textContent = tx.lead;
+  const first = new Date(Date.parse(manifest.times[0]!));
+  const day = new Intl.DateTimeFormat(lang === "es" ? "es-CL" : "en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  $("#past span").textContent = tx.past(day.formatRange(first, new Date(Date.parse(manifest.times.at(-1)!))));
+  $("#past a").textContent = tx.official;
+  const a = advise(manifest.stations, manifest.times, manifest.utc_offset_minutes);
+  $(".open b").textContent = tx.open;
+  $(".close b").textContent = tx.close;
+  $(".open span").textContent = a ? `${hhmm(a.open)}–${hhmm(a.open + 2)}` : "–";
+  $(".close span").textContent = a?.close != null ? tx.from(hhmm(a.close)) : tx.noClose;
+  $("#dirty").textContent = a && !a.everClean ? tx.dirty(NORM_UGM3) : "";
+  $("#basis").textContent = a ? tx.basis(...a.openRange) : "";
+  $("#flag").textContent = manifest.kind === "illustration" ? tx.illustration : manifest.smoke ? "" : tx.noSmoke;
+  canvas.setAttribute("aria-label", tx.mapLabel);
+  slider.setAttribute("aria-label", tx.hour);
+  $("summary").textContent = tx.how;
+  $("details p").textContent = tx.howText(NORM_UGM3);
+  $("details ul").replaceChildren(...manifest.sources.map((s) => {
+    const li = document.createElement("li");
+    li.append(Object.assign(document.createElement("a"), { href: s.url, textContent: s.name }), `. ${s.license}. ${s.retrieved}.`);
+    return li;
+  }));
+  setPlaying(playing);
+  drawChart();
+  setTime(time);
+}
+
+async function start() {
+  const json = async (name: string) => {
+    const res = await fetch(BASE + name);
+    if (!res.ok) throw new Error(`${name}: ${res.status}`);
+    return res.json();
+  };
+  [manifest, places] = await Promise.all([json("manifest.json").then(checkManifest), json("places.json")]);
+  slider.max = String(manifest.times.length - 1);
+  // Open on the evening of the first day, when the smoke is building.
+  time = Math.max(0, manifest.times.findIndex((s) => clock(s, manifest.utc_offset_minutes).hour === 22));
+
+  worker.onmessage = (e: MessageEvent<Reply>) => {
+    const r = e.data;
+    if (r.type === "error") { fail(r.message); return; }
+    if (r.type === "ready") { ready = true; askRelief(); askSmoke(); return; }
+    const target = r.type === "relief" ? reliefLayer : smokeLayer;
+    target.width = r.w;
+    target.height = r.h;
+    target.getContext("2d")!.putImageData(new ImageData(r.pixels, r.w, r.h), 0, 0);
+    drawMap();
+    if (r.type === "smoke") {
+      busy = false;
+      if (dirty) { dirty = false; askSmoke(); }
+    }
+  };
+  ask({ type: "load", base: new URL(BASE, location.href).href, manifest });
+  render();
+
+  slider.oninput = () => { setPlaying(false); setTime(Number(slider.value)); };
+  $("#play").onclick = () => setPlaying(!playing);
+  $("#lang").onclick = () => { lang = lang === "es" ? "en" : "es"; render(); };
+  canvas.onclick = (e) => {
+    const box = canvas.getBoundingClientRect(), [w, s, east, n] = manifest.bbox;
+    picked = { lon: w + ((e.clientX - box.left) / box.width) * (east - w), lat: n - ((e.clientY - box.top) / box.height) * (n - s) };
+    drawPlace();
+    drawMap();
+  };
+  dark.onchange = () => { askRelief(); askSmoke(); };
+  addEventListener("resize", drawMap);
+
+  // Ten steps a second is enough for slow smoke and easy on a cheap phone.
+  setInterval(() => {
+    if (document.hidden) return;
+    if (!still.matches) drift += 0.02;
+    if (playing) setTime((time + 0.125) % (manifest.times.length - 1));
+    else if (!still.matches) askSmoke();
+  }, 100);
+  setPlaying(!still.matches);
+}
+
+function fail(message: string) {
+  console.error(message);
+  $("#advice").textContent = TEXT[lang].failed;
+}
+
+start().catch((e) => fail(String(e)));
+if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");

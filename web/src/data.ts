@@ -1,0 +1,54 @@
+// Page data format: see "Page data" in CONTRATO.md.
+export interface Station { id: string; name: string; lon: number; lat: number; pm25: (number | null)[] }
+export interface Source { name: string; url: string; license: string; retrieved: string }
+export interface Grid { file: string; nx: number; ny: number }
+export interface Manifest {
+  version: 1;
+  city: string;
+  episode: string;
+  kind: "reconstruction" | "forecast" | "illustration";
+  generated_at: string;
+  advice_allowed: boolean;
+  utc_offset_minutes: number;
+  times: string[];
+  bbox: [number, number, number, number];
+  terrain: Grid;
+  smoke: (Grid & { max_ugm3: number }) | null;
+  uncertainty: { lo: number; hi: number }[] | null;
+  stations: Station[];
+  sources: Source[];
+}
+export interface Place { name: string; lon: number; lat: number }
+
+export function checkManifest(m: Manifest): Manifest {
+  if (m.version !== 1) throw new Error(`unsupported data version ${m.version}`);
+  for (const s of m.stations)
+    if (s.pm25.length !== m.times.length) throw new Error(`station ${s.id}: wrong series length`);
+  if (m.uncertainty && m.uncertainty.length !== m.times.length) throw new Error("wrong uncertainty length");
+  return m;
+}
+
+/** Inverse of round(255 * ln(1 + c) / ln(1 + max)). */
+export const decodeSmoke = (byte: number, max: number): number => Math.expm1((byte / 255) * Math.log1p(max));
+
+/** Distance in km, flat-earth; fine inside one city. */
+export function km(lon1: number, lat1: number, lon2: number, lat2: number): number {
+  const x = (lon2 - lon1) * 111.32 * Math.cos((((lat1 + lat2) / 2) * Math.PI) / 180);
+  return Math.hypot(x, (lat2 - lat1) * 111.2);
+}
+
+export function nearest<T extends { lon: number; lat: number }>(items: T[], lon: number, lat: number):
+  { item: T; km: number } | null {
+  let best: { item: T; km: number } | null = null;
+  for (const item of items) {
+    const d = km(lon, lat, item.lon, item.lat);
+    if (!best || d < best.km) best = { item, km: d };
+  }
+  return best;
+}
+
+/** Local clock hour and minute for an ISO time, independent of the phone's time zone. */
+export function clock(iso: string, offsetMinutes: number): { day: number; month: number; hour: number } {
+  const d = new Date(Date.parse(iso) + offsetMinutes * 60_000);
+  return { day: d.getUTCDate(), month: d.getUTCMonth() + 1, hour: d.getUTCHours() };
+}

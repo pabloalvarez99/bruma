@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>bruma — el humo de tu barrio, hora por hora</title>
+<meta name="description" content="Humo de leña en Temuco, hora por hora: cuándo ventilar y cuándo cerrar.">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header>
+  <h1>bruma</h1>
+  <button id="lang" type="button"></button>
+  <p id="lead"></p>
+  <p id="past"><span></span> <a href="https://airechile.mma.gob.cl/"></a></p>
+</header>
+<main>
+  <section id="advice" aria-live="polite">
+    <p class="open"><b></b> <span></span></p>
+    <p class="close"><b></b> <span></span></p>
+    <p id="dirty"></p>
+    <p id="basis" class="fine"></p>
+  </section>
+  <section id="map">
+    <canvas id="canvas" width="720" height="586" role="img"></canvas>
+    <p id="flag"></p>
+    <div id="controls">
+      <button id="play" type="button"></button>
+      <output id="now"></output>
+      <input id="time" type="range" min="0" step="0.25" value="0">
+    </div>
+  </section>
+  <section id="place" aria-live="polite"></section>
+  <section id="series">
+    <h2></h2>
+    <svg viewBox="0 0 360 160" role="img"></svg>
+    <ul></ul>
+  </section>
+  <details>
+    <summary></summary>
+    <p></p>
+    <ul></ul>
+  </details>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
