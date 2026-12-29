@@ -62,8 +62,8 @@ main { overflow-wrap: break-word; }
 #advice h2 { font-weight: 400; margin: 0; font-size: .9rem; }
 .open, .close { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .6rem; }
 /* An invented night: never larger than the answer for the real one. */
-.open b, .close b { font-size: 1.1rem; }
-.open span, .close span { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.open b, .close b { font-size: .95rem; }
+.open span, .close span { font-size: .95rem; font-variant-numeric: tabular-nums; }
 .open { color: var(--open); }
 .close { color: var(--close); }
 .fine { font-size: .85rem; color: var(--soft); }
