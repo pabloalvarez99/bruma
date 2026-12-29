@@ -1,0 +1,60 @@
+# Temporary: proves the same commit on several systems. Not to be merged.
+# macOS joins by itself once the repository is public: on a private one its
+# minutes count ten times.
+name: portable
+on:
+  push:
+    branches: ['cola/portable']
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: 0
+defaults:
+  run:
+    shell: bash
+jobs:
+  full:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event.repository.private && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: rustup toolchain install
+      - if: runner.os == 'Linux'
+        run: |
+          google-chrome --version
+          CHROMIUM="$(command -v google-chrome)" ./ci.sh 2>&1 | tee ci.log
+      # Everything but the browser checks, which start on Linux only.
+      - if: runner.os != 'Linux'
+        run: |
+          sed '/^  npm run check$/d' ci.sh > ci-portable.sh
+          test "$(diff ci.sh ci-portable.sh | grep -c '^<')" = 1
+          bash ci-portable.sh 2>&1 | tee ci.log
+      - run: grep -E '^native=[0-9]+ wasm=[0-9]+' ci.log > digest-${{ matrix.os }}.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: digest-${{ matrix.os }}
+          path: digest-${{ matrix.os }}.txt
+          retention-days: 3
+  same-digest:
+    needs: [full]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SYSTEMS: ${{ github.event.repository.private && 2 || 3 }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: digest-*
+          merge-multiple: true
+      # One line per system, native and wasm: a single number among all.
+      - run: |
+          grep . digest-*.txt
+          test "$(cat digest-*.txt | wc -l)" = "$SYSTEMS"
+          test "$(cat digest-*.txt | tr ' ' '\n' | cut -d= -f2 | sort -u | wc -l)" = 1
