@@ -1,8 +1,12 @@
 //! `bruma-eval CACHE_DIR [--test]`: prints how the model and its rivals did on
 //! every winter night. Without `--test` only the calibration winter (2025) is
 //! read. `--test` scores 2026 and is meant to be run once, at the end.
+//! Calm-air candidates found in the cache are compared as
+//! `docs/bench-protocol.md` says.
 
-use bruma_pipeline::bench::{BAD_UGM3, Series, Winter, names, samples, score};
+use bruma_pipeline::bench::{
+    BAD_UGM3, CANDIDATES, Sample, Series, Winter, chooses, emission_factor, names, samples, score,
+};
 use bruma_pipeline::episode::{series, unix};
 use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, measurements, read_json};
 use std::error::Error;
@@ -11,11 +15,7 @@ use std::path::Path;
 
 fn winter(cache: &Path, year: i64) -> Result<Winter, Box<dyn Error>> {
     let cams = read_json(&cache.join(format!("openmeteo/cams_winter_{year}.json")))?;
-    let model = match fs::read_to_string(cache.join(format!("model/{year}.csv"))) {
-        Ok(csv) => Some(model_series(&csv)?),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => return Err(e.into()),
-    };
+    let model = hindcast(cache, &year.to_string())?;
     // Nights from 2 April, which has a day before it, to 29 September.
     let first = unix(year, 4, 2, 0) - UTC_OFFSET_S;
     Ok(Winter {
@@ -25,6 +25,51 @@ fn winter(cache: &Path, year: i64) -> Result<Winter, Box<dyn Error>> {
         cams: series(&cams, "pm2_5"),
         model,
     })
+}
+
+fn hindcast(cache: &Path, name: &str) -> Result<Option<Series>, Box<dyn Error>> {
+    match fs::read_to_string(cache.join(format!("model/{name}.csv"))) {
+        Ok(csv) => Ok(Some(model_series(&csv)?)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Each candidate on the nights that choose and on the others, with the one
+/// emission factor fitted on the former.
+fn candidates(cache: &Path) -> Result<(), Box<dyn Error>> {
+    const MODEL: usize = 4;
+    let choosing = |s: &Sample| chooses(s.night);
+    let held_out = |s: &Sample| !chooses(s.night);
+    let mut header = false;
+    for (name, ..) in CANDIDATES {
+        let mut w = winter(cache, 2025)?;
+        let Some(series) = hindcast(cache, &format!("2025-{name}"))? else {
+            continue;
+        };
+        w.model = Some(series);
+        let s = samples(&w, &w);
+        let k = emission_factor(&s, MODEL, &choosing);
+        if !header {
+            println!(
+                "\nCalm-air candidates, whole night, RMSE (CSI). Factor fitted on the choosing weeks.\n{:<10} {:>6} {:>14} {:>14} {:>14} {:>14}",
+                "candidate", "factor", "choose, as is", "choose, x", "other, as is", "other, x"
+            );
+            header = true;
+        }
+        let cell = |scale, keep: &dyn Fn(&Sample) -> bool| {
+            let x = score(&s, MODEL, scale, keep);
+            format!("{:.1} ({:.2})", x.rmse, x.csi)
+        };
+        println!(
+            "{name:<10} {k:>6.2} {:>14} {:>14} {:>14} {:>14}",
+            cell(1.0, &choosing),
+            cell(k, &choosing),
+            cell(1.0, &held_out),
+            cell(k, &held_out)
+        );
+    }
+    Ok(())
 }
 
 /// The file `bruma-hindcast` writes: `time,<station>,<station>,<station>`.
@@ -69,12 +114,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     if !with_model {
         println!("No model hindcast in the cache: rivals only.");
     }
-    type Keep = fn(i64) -> bool;
+    type Keep = fn(&Sample) -> bool;
     let parts: [(&str, Keep); 4] = [
         ("whole night", |_| true),
-        ("18:00-23:00", |h| h < 24),
-        ("00:00-05:00", |h| (24..30).contains(&h)),
-        ("06:00-10:00", |h| h >= 30),
+        ("18:00-23:00", |s| s.hour_of_night < 24),
+        ("00:00-05:00", |s| (24..30).contains(&s.hour_of_night)),
+        ("06:00-10:00", |s| s.hour_of_night >= 30),
     ];
     for (title, keep) in parts {
         println!(
@@ -82,7 +127,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "RMSE", "MAE", "bias", "caught", "false", "CSI"
         );
         for (k, name) in names(with_model).iter().enumerate() {
-            let x = score(&s, k, &keep);
+            let x = score(&s, k, 1.0, &keep);
             println!(
                 "{name:<20} {:>6.1} {:>6.1} {:>6.1} {:>7.0}% {:>7.0}% {:>6.2}",
                 x.rmse,
@@ -93,6 +138,9 @@ fn main() -> Result<(), Box<dyn Error>> {
                 x.csi
             );
         }
+    }
+    if !test {
+        candidates(cache)?;
     }
     Ok(())
 }

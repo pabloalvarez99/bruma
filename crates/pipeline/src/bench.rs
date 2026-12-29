@@ -16,6 +16,23 @@ pub const NIGHT: std::ops::RangeInclusive<i64> = 18..=34;
 /// which Chile's daily norm declares an alert, applied to a single hour.
 pub const BAD_UGM3: f64 = 80.0;
 
+/// The settings for calm air that `motor` fixed before any was scored here:
+/// name, least friction velocity (m/s), least mixing height (m), largest
+/// inverse Obukhov length (1/m). A is the model as it was.
+pub const CANDIDATES: [(char, f32, f32, f32); 5] = [
+    ('A', 0.05, 0.0, f32::INFINITY),
+    ('B', 0.05, 100.0, f32::INFINITY),
+    ('C', 0.10, 100.0, 0.033),
+    ('D', 0.15, 100.0, 0.01),
+    ('E', 0.20, 150.0, 0.01),
+];
+
+/// Whether a night is one that choices are made on: every other week, so that
+/// neighbouring nights, which look alike, mostly fall on the same side.
+pub fn chooses(night: i64) -> bool {
+    (night / 7) % 2 == 0
+}
+
 /// Everything known about one winter.
 pub struct Winter {
     /// UTC of local midnight of the first evening.
@@ -30,6 +47,8 @@ pub struct Winter {
 
 /// One station and hour with the measurement and what each forecast said.
 pub struct Sample {
+    /// Nights since the first one of the winter.
+    pub night: i64,
     pub hour_of_night: i64,
     pub observed: f64,
     pub forecasts: Vec<f64>,
@@ -177,6 +196,7 @@ pub fn samples(calibration: &Winter, scored: &Winter) -> Vec<Sample> {
                 })();
                 if let Some(forecasts) = forecasts {
                     out.push(Sample {
+                        night,
                         hour_of_night: h,
                         observed,
                         forecasts,
@@ -204,17 +224,32 @@ pub struct Score {
     pub csi: f64,
 }
 
-/// Scores forecast `k` over the samples whose hour of night passes `keep`.
-pub fn score(samples: &[Sample], k: usize, keep: &dyn Fn(i64) -> bool) -> Score {
+/// The one number that, multiplying forecast `k`, gives the least squared
+/// error over the samples that pass `keep`. The model is proportional to what
+/// the stoves emit, so this is also a correction of the emissions.
+pub fn emission_factor(samples: &[Sample], k: usize, keep: &dyn Fn(&Sample) -> bool) -> f64 {
+    let (top, bottom) = samples
+        .iter()
+        .filter(|s| keep(s))
+        .fold((0.0, 0.0), |(a, b), s| {
+            let f = s.forecasts[k];
+            (a + f * s.observed, b + f * f)
+        });
+    top / bottom
+}
+
+/// Scores forecast `k`, times `scale`, over the samples that pass `keep`.
+pub fn score(samples: &[Sample], k: usize, scale: f64, keep: &dyn Fn(&Sample) -> bool) -> Score {
     let (mut n, mut square, mut abs, mut bias) = (0usize, 0.0, 0.0, 0.0);
     let (mut hits, mut misses, mut false_alarms) = (0u32, 0u32, 0u32);
-    for s in samples.iter().filter(|s| keep(s.hour_of_night)) {
-        let error = s.forecasts[k] - s.observed;
+    for s in samples.iter().filter(|s| keep(s)) {
+        let forecast = scale * s.forecasts[k];
+        let error = forecast - s.observed;
         n += 1;
         square += error * error;
         abs += error.abs();
         bias += error;
-        match (s.observed >= BAD_UGM3, s.forecasts[k] >= BAD_UGM3) {
+        match (s.observed >= BAD_UGM3, forecast >= BAD_UGM3) {
             (true, true) => hits += 1,
             (true, false) => misses += 1,
             (false, true) => false_alarms += 1,
@@ -285,8 +320,22 @@ mod tests {
     }
 
     #[test]
+    fn the_emission_factor_uses_only_the_nights_given() {
+        let sample = |night, observed, forecast| Sample {
+            night,
+            hour_of_night: 20,
+            observed,
+            forecasts: vec![forecast],
+        };
+        let s = [sample(0, 30.0, 10.0), sample(7, 500.0, 10.0)];
+        assert_eq!(emission_factor(&s, 0, &|s| chooses(s.night)), 3.0);
+        assert_eq!(score(&s, 0, 3.0, &|s| chooses(s.night)).rmse, 0.0);
+    }
+
+    #[test]
     fn scores_match_a_hand_count() {
         let sample = |observed, forecast| Sample {
+            night: 0,
             hour_of_night: 20,
             observed,
             forecasts: vec![forecast],
@@ -297,7 +346,7 @@ mod tests {
             sample(10.0, 90.0),
             sample(10.0, 10.0),
         ];
-        let got = score(&s, 0, &|_| true);
+        let got = score(&s, 0, 1.0, &|_| true);
         assert_eq!(got.n, 4);
         assert_eq!((got.mae, got.bias), (42.5, -2.5));
         assert!((got.rmse - (12_900.0f64 / 4.0).sqrt()).abs() < 1e-12);

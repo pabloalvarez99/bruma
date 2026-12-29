@@ -184,13 +184,16 @@ impl Scene {
 
     pub fn model(&self, particles: usize) -> Model {
         let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(3));
+        self.model_with(Config {
+            threads,
+            particles_per_hour: particles,
+            ..Config::default()
+        })
+    }
+    pub fn model_with(&self, config: Config) -> Model {
         Model::new(
             Terrain::new(self.nx, self.ny, CELL_M as f32, self.ground.clone()),
-            Config {
-                threads,
-                particles_per_hour: particles,
-                ..Config::default()
-            },
+            config,
         )
     }
 
@@ -201,7 +204,6 @@ impl Scene {
         rate_g_s(annual_g, day_mean_c, self.degrees, hour) * shape[hour]
     }
 
-    /// One source per cell that burns wood, at the rates of that hour.
     pub fn sources(&self, day_mean_c: f64, time: i64, shape: &[f64; 24]) -> Vec<Source> {
         self.cells
             .iter()
@@ -225,8 +227,11 @@ pub fn local_hour(time: i64) -> usize {
     ((time + UTC_OFFSET_S).rem_euclid(86_400) / 3600) as usize
 }
 
+/// Hourly meteorology keyed by UTC seconds.
+pub type Meteorology = BTreeMap<i64, HourlyMet>;
+
 /// Meteorology of one cached Open-Meteo answer.
-pub fn load_meteorology(path: &Path) -> Result<BTreeMap<i64, HourlyMet>, Box<dyn Error>> {
+pub fn load_meteorology(path: &Path) -> Result<Meteorology, Box<dyn Error>> {
     Ok(meteorology(&read_json(path)?))
 }
 
