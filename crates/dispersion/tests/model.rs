@@ -117,3 +117,44 @@ fn the_town_floors_reach_the_stability_that_moves_the_particles() {
         (0.2, 120.0, 0.01)
     );
 }
+
+#[test]
+fn a_source_below_ground_or_with_negative_spread_is_refused() {
+    let night = HourlyMet {
+        time: 0,
+        u10: 1.0,
+        v10: 0.0,
+        u_top: 2.0,
+        v_top: 0.0,
+        z_top_m: 800.0,
+        t2m_c: 3.0,
+        t_top_c: 10.0,
+        cloud_cover: 0.3,
+        shortwave_w_m2: 0.0,
+        mixing_height_m: 100.0,
+    };
+    let source = |z_m, release_spread_m| Source {
+        x_m: 500.0,
+        y_m: 500.0,
+        z_m,
+        rate_g_s: 1.0,
+        release_spread_m,
+    };
+    let mut model = Model::new(Terrain::new(8, 8, 200.0, vec![0.0; 64]), Config::default());
+    assert!(model.hour(&night, &[source(7.0, 100.0)]).is_ok());
+    for bad in [source(-1.0, 100.0), source(7.0, -5.0)] {
+        assert_eq!(model.hour(&night, &[bad]).unwrap_err().0, "sources");
+    }
+}
+
+#[test]
+fn the_defaults_are_the_values_chosen_on_the_validation_runs() {
+    // `docs/validation/` chose these on the odd Prairie Grass runs; changing
+    // them means redoing that split, so this test makes it a deliberate act.
+    let c = Config::default();
+    assert_eq!((c.min_tl_h, c.stable_tw_factor), (30.0, 1.5));
+    assert_eq!(
+        (c.min_ustar, c.min_mixing_m, c.max_inv_l),
+        (0.05, 0.0, f32::INFINITY)
+    );
+}

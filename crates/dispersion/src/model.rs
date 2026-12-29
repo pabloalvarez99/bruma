@@ -22,6 +22,13 @@ pub struct Config {
     pub max_inv_l: f32,
     pub drainage: Drainage,
     pub min_sigma_h: f32,
+    /// See [`ValleyFlow::min_tl_h`]. 30 s: the value that fixed the lateral
+    /// spread of stable plumes on the odd Prairie Grass runs (see
+    /// `docs/validation/stable-nights.md`). Zero leaves Hanna's scales alone.
+    pub min_tl_h: f32,
+    /// See [`ValleyFlow::stable_tw_factor`]. 1.5: chosen on the odd Prairie Grass
+    /// runs, confirmed on the even runs and on Green Glow (`docs/validation/`).
+    pub stable_tw_factor: f32,
     pub canopy_m: f32,
     pub particles_per_hour: usize,
     /// Depth of the layer whose mean concentration is reported, m.
@@ -40,6 +47,8 @@ impl Default for Config {
             max_inv_l: f32::INFINITY,
             drainage: Drainage::default(),
             min_sigma_h: 0.3,
+            min_tl_h: 30.0,
+            stable_tw_factor: 1.5,
             canopy_m: 5.0,
             particles_per_hour: 20_000,
             sample_depth_m: 20.0,
@@ -104,6 +113,8 @@ impl Model {
                 .iter()
                 .all(|v| v.is_finite())
                 && s.rate_g_s >= 0.0
+                && s.z_m >= 0.0
+                && s.release_spread_m >= 0.0
         };
         if !sources.iter().all(valid) {
             return Err(InputError("sources"));
@@ -127,6 +138,8 @@ impl Model {
             field: &wind,
             stability,
             min_sigma_h: c.min_sigma_h,
+            min_tl_h: c.min_tl_h,
+            stable_tw_factor: c.stable_tw_factor,
             canopy_m: c.canopy_m,
         };
         let t = &self.terrain;

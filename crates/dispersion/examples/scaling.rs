@@ -19,15 +19,18 @@ fn main() {
         .skip(1)
         .filter_map(|a| a.parse().ok())
         .collect();
-    let [particles, threads] = args[..] else {
-        panic!("usage: scaling <particles> <threads>")
+    // Optional third argument: cells along x (y is 4/5 of it); default 150 x 120.
+    let (particles, threads, nx) = match args[..] {
+        [p, t] => (p, t, 150),
+        [p, t, n] => (p, t, n),
+        _ => panic!("usage: scaling <particles> <threads> [cells along x]"),
     };
+    let ny = nx * 4 / 5;
     // 30 x 24 km of rolling valley at 200 m: about the size of a city domain.
-    let (nx, ny) = (150, 120);
     let height = (0..nx * ny)
         .map(|k| {
             let (i, j) = ((k % nx) as f32, (k / nx) as f32);
-            100.0 + 0.04 * (i - 75.0) * (i - 75.0) + 0.3 * j
+            100.0 + 0.04 * (i - nx as f32 / 2.0) * (i - nx as f32 / 2.0) + 0.3 * j
         })
         .collect();
     let night = HourlyMet {
@@ -43,10 +46,14 @@ fn main() {
         shortwave_w_m2: 0.0,
         mixing_height_m: 40.0,
     };
-    let sources: Vec<Source> = (0..400)
+    // The built-up area is the middle third of the domain on each side, one
+    // source every 500 m, so the number of sources grows with the area.
+    let (w, h) = (nx as f32 * 200.0, ny as f32 * 200.0);
+    let (cols, rows) = ((w / 3.0 / 500.0) as usize, (h / 3.0 / 500.0) as usize);
+    let sources: Vec<Source> = (0..cols * rows)
         .map(|k| Source {
-            x_m: 10_000.0 + 500.0 * (k % 20) as f32,
-            y_m: 7_000.0 + 500.0 * (k / 20) as f32,
+            x_m: w / 3.0 + 500.0 * (k % cols) as f32,
+            y_m: h / 3.0 + 500.0 * (k / cols) as f32,
             z_m: 8.0,
             rate_g_s: 0.2,
             release_spread_m: 400.0,
@@ -63,7 +70,10 @@ fn main() {
     model.hour(&night, &sources).expect("complete input");
     let seconds = start.elapsed().as_secs_f64();
     println!(
-        "| {particles} | {threads} | {seconds:.2} | {:.0} |",
+        "| {nx} x {ny} | {:.0} x {:.0} | {} | {particles} | {threads} | {seconds:.2} | {:.0} |",
+        w / 1000.0,
+        h / 1000.0,
+        sources.len(),
         peak_mb()
     );
 }

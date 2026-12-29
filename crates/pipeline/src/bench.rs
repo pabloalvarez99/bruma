@@ -16,15 +16,50 @@ pub const NIGHT: std::ops::RangeInclusive<i64> = 18..=34;
 /// which Chile's daily norm declares an alert, applied to a single hour.
 pub const BAD_UGM3: f64 = 80.0;
 
-/// The settings for calm air that `motor` fixed before any was scored here:
-/// name, least friction velocity (m/s), least mixing height (m), largest
-/// inverse Obukhov length (1/m). A is the model as it was.
-pub const CANDIDATES: [(char, f32, f32, f32); 5] = [
-    ('A', 0.05, 0.0, f32::INFINITY),
-    ('B', 0.05, 100.0, f32::INFINITY),
-    ('C', 0.10, 100.0, 0.033),
-    ('D', 0.15, 100.0, 0.01),
-    ('E', 0.20, 150.0, 0.01),
+/// One run of `docs/bench-protocol.md`: the settings of the model that change.
+#[derive(Clone, Copy)]
+pub struct Candidate {
+    pub name: char,
+    /// Least friction velocity, m/s.
+    pub min_ustar: f32,
+    /// Least mixing height, m.
+    pub min_mixing_m: f32,
+    /// Largest inverse Obukhov length, 1/m.
+    pub max_inv_l: f32,
+    /// Least Lagrangian time scale in stable air, s.
+    pub min_tl_h: f32,
+    pub stable_tw_factor: f32,
+}
+
+const fn calm(name: char, min_ustar: f32, min_mixing_m: f32, max_inv_l: f32) -> Candidate {
+    Candidate {
+        name,
+        min_ustar,
+        min_mixing_m,
+        max_inv_l,
+        min_tl_h: 0.0,
+        stable_tw_factor: 1.0,
+    }
+}
+
+/// A to E are the settings for calm air that `motor` fixed before any was scored
+/// here (A is the model as it was). B had the lowest error on the choosing weeks;
+/// F adds the 30 s floor to it and G the vertical factor as well.
+pub const CANDIDATES: [Candidate; 7] = [
+    calm('A', 0.05, 0.0, f32::INFINITY),
+    calm('B', 0.05, 100.0, f32::INFINITY),
+    calm('C', 0.10, 100.0, 0.033),
+    calm('D', 0.15, 100.0, 0.01),
+    calm('E', 0.20, 150.0, 0.01),
+    Candidate {
+        min_tl_h: 30.0,
+        ..calm('F', 0.05, 100.0, f32::INFINITY)
+    },
+    Candidate {
+        min_tl_h: 30.0,
+        stable_tw_factor: 1.5,
+        ..calm('G', 0.05, 100.0, f32::INFINITY)
+    },
 ];
 
 /// Whether a night is one that choices are made on: every other week, so that
