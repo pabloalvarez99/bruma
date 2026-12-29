@@ -14,8 +14,12 @@ commit message of every branch:
     same column.
 
 2026 files are never opened. The files are looked for in CACHE_SINCA_DIR, or in
-`$BRUMA_CACHE/sinca`. With neither, only the self-test runs, and it says so; a
-directory that was named and holds no file is a failure.
+`$BRUMA_CACHE/sinca`. Every station file of 2021 to 2025 must be there with
+values in it, or the check fails: the machine that decides what gets published
+must not pass without having looked. Where the readings cannot be (a
+contributor's machine), BRUMA_WITHOUT_READINGS=1 runs the self-test alone and
+says the scan was skipped; so does a GitHub-hosted runner, but not a self-hosted
+one. A directory that was named and is incomplete fails everywhere.
 
     scripts/no_real_readings.py [CACHE_SINCA_DIR]
     scripts/no_real_readings.py --history           # also every line any commit ever added
@@ -32,6 +36,7 @@ from collections import Counter
 
 BITS = 18.0
 WINDOWS = (3, 4)
+REFERENCE = [f"{station}_pm25_{year}w.csv" for station in (901, 902, 905) for year in range(2021, 2026)]
 NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)?")
 GLUE = re.compile(r"[\s,;|\[\]()]*")
 ROW = re.compile(r"(?<!\d)(\d{6});(\d{4});([^;\n]*);([^;\n]*);([^;\n]*)")
@@ -66,6 +71,24 @@ def load(directory):
                 preferred.append(first)
         series.append(preferred)
     return series, rows
+
+
+def missing(directory):
+    """Reference files that are absent or hold no reading."""
+    absent = []
+    for name in REFERENCE:
+        try:
+            lines = open(os.path.join(directory, name), encoding="latin-1").read().splitlines()[1:]
+        except OSError:
+            lines = []
+        if not any(c.strip() for line in lines if line.count(";") >= 4 for c in line.split(";")[2:5]):
+            absent.append(name)
+    return absent
+
+
+def may_skip(environ):
+    """Only where nothing is published from, and only when no directory was named."""
+    return environ.get("BRUMA_WITHOUT_READINGS") == "1" or environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
 
 
 def index(series):
@@ -179,6 +202,21 @@ def self_test():
             mistakes.append("two small numbers were reported")
         if any(t == 999.0 for s in series for t in s):
             mistakes.append("a 2026 file was read")
+        if len(missing(tmp)) != len(REFERENCE) - 1:
+            mistakes.append("an incomplete set of reference files was accepted")
+        for name in REFERENCE:
+            with open(os.path.join(tmp, name), "w", encoding="latin-1") as f:
+                f.write("header\n250101;0100;7;;\n")
+        if missing(tmp):
+            mistakes.append("a complete set of reference files was refused")
+        with open(os.path.join(tmp, REFERENCE[0]), "w", encoding="latin-1") as f:
+            f.write("<html>error</html>\n")
+        if missing(tmp) != REFERENCE[:1]:
+            mistakes.append("a reference file without readings was accepted")
+        if may_skip({}) or may_skip({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "self-hosted"}):
+            mistakes.append("the scan could be skipped where it must run")
+        if not may_skip({"RUNNER_ENVIRONMENT": "github-hosted"}):
+            mistakes.append("a GitHub-hosted runner could not skip the scan")
         return mistakes
 
 
@@ -194,13 +232,20 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
     cache = os.environ.get("BRUMA_CACHE")
     directory = args[0] if args else cache and os.path.join(cache, "sinca")
-    if not directory:
-        print("no_real_readings: self-test ok; SKIPPED the scan, set BRUMA_CACHE to run it")
+    if not directory and may_skip(os.environ):
+        print("no_real_readings: self-test ok; SKIPPED the scan, there are no readings here")
         return 0
-    series, rows = load(directory)
-    if not series:
-        print(f"no_real_readings: no SINCA files in {directory}")
+    if not directory:
+        print(
+            "no_real_readings: FAILED, the scan did not run. Set BRUMA_CACHE to the cache of "
+            "scripts/fetch-data.sh, or BRUMA_WITHOUT_READINGS=1 on a machine that publishes nothing."
+        )
         return 1
+    absent = missing(directory)
+    if absent:
+        print(f"no_real_readings: FAILED, missing or empty in {directory}: {', '.join(absent)}")
+        return 1
+    series, rows = load(directory)
     count = index(series)
     source = history() if "--history" in sys.argv else texts()
     found = [f for label, text in source for f in look(label, text, count, rows)]

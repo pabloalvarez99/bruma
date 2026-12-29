@@ -26,7 +26,7 @@ This guide covers everything required to build, verify, and run what currently w
 It runs, in order:
 
 1. `cargo fmt --all --check`
-2. `python3 -I scripts/third_party.py --check` (`THIRD_PARTY.md` is current and every committed data file has a row in `DATA.md`) and `python3 -I scripts/no_real_readings.py` (fails if a copy of real SINCA readings is in the tree; it scans only when the SINCA cache is found, so set `BRUMA_CACHE` where the cache is, or it says it skipped)
+2. `python3 -I scripts/third_party.py --check` (`THIRD_PARTY.md` is current and every committed data file has a row in `DATA.md`) and `python3 -I scripts/no_real_readings.py` (fails if a copy of real SINCA readings is in the tree; it fails if it cannot find the SINCA station files of 2021 to 2025, so set `BRUMA_CACHE` to the cache of `scripts/fetch-data.sh`, or `BRUMA_WITHOUT_READINGS=1` on a machine that publishes nothing, which skips the scan and says so)
 3. `cargo clippy --locked --workspace --all-targets -- -D warnings` (enforcing `#![deny(unsafe_code)]` and `clippy.toml` rules forbidding platform `f32`/`f64` transcendental methods in favour of `libm`)
 4. `cargo test --locked --workspace`
 5. `cargo build --locked --workspace --lib --target wasm32-unknown-unknown`

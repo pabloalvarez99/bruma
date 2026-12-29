@@ -14,8 +14,10 @@ You need:
 From the repository root, run the exact check suite used by continuous integration:
 
 ```sh
-./ci.sh
+BRUMA_WITHOUT_READINGS=1 ./ci.sh
 ```
+
+The variable skips the search for copied SINCA readings, which needs files you may not have; without it that step fails. Do not set it on a machine that publishes: there, set `BRUMA_CACHE` instead (see [`docs/guide.md`](docs/guide.md)).
 
 To open the web page locally while editing:
 
@@ -53,7 +55,7 @@ See [`docs/first-tasks.md`](docs/first-tasks.md) for five concrete, self-contain
 ## Proposing a change
 
 1. Work on a branch with small, focused commits written in plain English.
-2. Run `./ci.sh` and confirm every check passes.
+2. Run `./ci.sh` (as above) and confirm every check passes.
 3. Open a pull request stating **who the change helps and to do what**, what you measured or tested, and any limitation left open.
 
 By contributing code to this repository, you agree that your code contributions are licensed under the [MIT License](LICENSE).
