@@ -9,6 +9,17 @@ export function series(frames: Uint8Array, manifest: Manifest, lon: number, lat:
   return manifest.times.map((_, t) => decodeSmoke(frames[(t * s.ny + y) * s.nx + x]!, s.max_ugm3));
 }
 
+/** As typed on a phone: without accents, capitals or stray spaces. */
+const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** The place of that name, or else the names that hold what was typed. None is chosen by guessing. */
+export function findPlace<T extends { name: string }>(places: T[], typed: string): { place: T | null; like: string[] } {
+  const q = plain(typed);
+  const place = places.find((p) => p.name === typed) ?? places.find((p) => plain(p.name) === q) ?? null;
+  const like = place || q.length < 3 ? [] : [...new Set(places.filter((p) => plain(p.name).includes(q)).map((p) => p.name))];
+  return { place, like: like.sort((a, b) => a.localeCompare(b, "es")) };
+}
+
 /** Alphabetical, one row per name. Some are mapped as two points: the worse one is shown, and none if either lacks a figure. */
 export function byName(places: { name: string }[], values: (number | null)[], lang: string) {
   const worst = new Map<string, number | null>();

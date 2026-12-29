@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Manifest } from "../src/data.ts";
-import { byName, series } from "../src/places-list.ts";
+import { byName, findPlace, series } from "../src/places-list.ts";
 
 // Two cells wide, two high, two hours. Rows run north to south, as the map draws them.
 const manifest = { bbox: [0, 0, 2, 2], times: ["a", "b"], smoke: { nx: 2, ny: 2, max_ugm3: 800 } } as unknown as Manifest;
@@ -23,4 +23,13 @@ test("a name mapped twice gets one row, with the worse value", () => {
   // The other point of B has no figure: the worse one is not known.
   assert.equal(byName(places, [30, 1, null, 5], "es")[1]!.v, null);
   assert.equal(byName(places, [null, 1, 30, 5], "es")[1]!.v, null);
+});
+
+test("a neighbourhood is found as typed on a phone, and never guessed", () => {
+  const places = [{ name: "Ñielol" }, { name: "Villa Los Ríos" }, { name: "Villa Santa Lucía" }, { name: "Santa Rosa" }];
+  assert.equal(findPlace(places, "  nielol ").place, places[0]);
+  assert.equal(findPlace(places, "VILLA  LOS RIOS").place, places[1]);
+  assert.deepEqual(findPlace(places, "santa"), { place: null, like: ["Santa Rosa", "Villa Santa Lucía"] });
+  assert.deepEqual(findPlace(places, "Coyhaique"), { place: null, like: [] });
+  assert.deepEqual(findPlace(places, "  "), { place: null, like: [] });
 });
