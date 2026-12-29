@@ -282,7 +282,7 @@ fn interval(samples: &[Sample], statistic: &dyn Fn(&[&Sample]) -> f64) -> (f64, 
         return (f64::NAN, f64::NAN);
     }
     let mut state = SEED;
-    let mut draws: Vec<f64> = (0..DRAWS)
+    let draws: Vec<f64> = (0..DRAWS)
         .map(|_| {
             let mut drawn = Vec::new();
             for _ in 0..weeks.len() {
@@ -292,8 +292,14 @@ fn interval(samples: &[Sample], statistic: &dyn Fn(&[&Sample]) -> f64) -> (f64, 
             statistic(&drawn)
         })
         .collect();
+    middle_95(draws)
+}
+
+/// The values that leave 2.5 % of the draws below and 2.5 % above.
+fn middle_95(mut draws: Vec<f64>) -> (f64, f64) {
     draws.sort_by(f64::total_cmp);
-    (draws[DRAWS / 40], draws[DRAWS - 1 - DRAWS / 40])
+    let tail = draws.len() / 40;
+    (draws[tail], draws[draws.len() - 1 - tail])
 }
 
 /// RMSE of forecast `a` minus that of `b` on the report nights that pass `keep`:
@@ -573,6 +579,13 @@ mod tests {
         let x = warnings(&s, 0, 50.0, &|_| true);
         assert_eq!((x.right, x.missed, x.false_alarms), (63, 0, 0));
         assert_eq!(warnings(&s, 0, 80.0, &|_| true), Warnings::default());
+    }
+
+    #[test]
+    fn the_interval_leaves_a_fortieth_on_each_side() {
+        // 0 to 999, out of order: 25 values below the low end, 25 above the high.
+        let draws = (0..1000).map(|i| f64::from((i * 7) % 1000)).collect();
+        assert_eq!(middle_95(draws), (25.0, 974.0));
     }
 
     #[test]
