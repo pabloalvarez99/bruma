@@ -17,5 +17,6 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "smoke.gz"), packSmoke(frames, max));
 manifest.smoke = { file: "smoke.gz", nx: NX, ny: NY, max_ugm3: max, encoding: "delta-gzip" };
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest));
-for (const file of [manifest.terrain.file, "whatif.json"]) copyFileSync(join(from, file), join(out, file));
+// The smoke and the stoves come from the census and keep its share-alike licence.
+for (const file of [manifest.terrain.file, "whatif.json", "LICENSE-smoke.txt"]) copyFileSync(join(from, file), join(out, file));
 writeFileSync(join(out, "places.json"), JSON.stringify(placesFrom(cache)));

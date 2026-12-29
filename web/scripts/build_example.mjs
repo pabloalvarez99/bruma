@@ -61,7 +61,7 @@ writeFileSync(join(out, "smoke.gz"), packSmoke(frames, MAX));
 writeFileSync(join(out, "whatif.json"), JSON.stringify({
   invented: true, sources,
   hourly_factor: times.map((_, i) => BURN[hourOfDay(i)]),
-  met: times.map((_, i) => { const { u10, v10, u_top, v_top, ...rest } = weather(hourOfDay(i)); return rest; }),
+  met: times.map((_, i) => weather(hourOfDay(i))),
 }));
 writeFileSync(join(out, "manifest.json"), JSON.stringify({
   version: 1, city: "temuco", episode: "example", kind: "example", generated_at: new Date().toISOString(),
