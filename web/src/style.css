@@ -17,8 +17,9 @@ body {
   font: 1rem/1.45 system-ui, sans-serif;
 }
 header, main { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }
-header { display: grid; grid-template-columns: 1fr auto; align-items: center; padding-top: .75rem; }
-header p { grid-column: 1 / -1; margin: 0 0 .25rem; }
+/* Wraps, so that large text on a narrow phone never pushes the page sideways. */
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; padding-top: .75rem; }
+header p { flex-basis: 100%; margin: 0 0 .25rem; }
 h1 { font: 400 1.6rem/1.2 Georgia, serif; letter-spacing: .04em; margin: 0; }
 h2 { font-size: 1rem; margin: 0 0 .5rem; }
 a { color: inherit; }
@@ -28,7 +29,7 @@ button {
 }
 :focus-visible { outline: 3px solid var(--open); outline-offset: 2px; }
 #past { color: var(--soft); font-size: .85rem; }
-main { display: grid; gap: .75rem; padding-top: .5rem; padding-bottom: 2rem; }
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-top: .5rem; padding-bottom: 2rem; }
 #advice p, #why p { margin: 0; }
 #advice h2 { font-weight: 400; margin: 0; font-size: .9rem; }
 .open, .close { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .6rem; }
