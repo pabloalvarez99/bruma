@@ -30,6 +30,7 @@ fails if a committed data file has no row.
 | `data/LICENSE-smoke.txt` | This project; licence note for census-derived smoke | 2026-12-28 | MIT | Yes | None |
 | `crates/emissions/src/inventory.rs` | 21 district totals quoted from table 35 of the emission inventory | base year 2020 | No licence stated | Only these figures are quoted | SICAM for Ministerio del Medio Ambiente |
 | `crates/pipeline/src/scene.rs` | Names and positions of three SINCA stations (no readings) | retrieved 2026-12-28 | No licence stated | Only names and positions are quoted | SINCA, Ministerio del Medio Ambiente |
+| `web/src/barrios.ts` | Names, positions and SINCA page numbers of the same three stations (no readings) | retrieved 2026-12-29 | No licence stated | Only names and positions are quoted | SINCA, Ministerio del Medio Ambiente |
 
 ## External sources (downloaded, not committed)
 

@@ -6,7 +6,16 @@ export const hasStation = (km: number) => km <= NEAR_KM;
 // the wind and stove exercises included. Test 1 of docs/where-it-helps-protocol.md
 // has to pass, and its error be shown, before this is turned on.
 export const MODEL_BETWEEN_STATIONS: boolean = false;
+/** The official stations of Temuco and Padre Las Casas, as in crates/pipeline/src/scene.rs.
+ *  Only where they are and their page at SINCA: none of their readings reaches ours.
+ *  Museo Ferroviario is listed there too, with PM2.5 only up to January 2017. */
+export const OFFICIAL = [
+  { name: "Las Encinas", lon: -72.619012, lat: -38.748651, page: 186 },
+  { name: "Padre Las Casas II", lon: -72.598796, lat: -38.764768, page: 263 },
+  { name: "Ñielol", lon: -72.580002, lat: -38.727003, page: 237 },
+];
+export const stationPage = (page: number) => `https://sinca.mma.gob.cl/index.php/estacion/index/id/${page}`;
 export const UNKNOWN = {
-  es: { here: "En este barrio no hay estación: no se sabe.", short: "no se sabe" },
-  en: { here: "There is no station in this neighbourhood: nobody knows.", short: "not known" },
+  es: (km: string) => `no se sabe; la estación oficial más cercana está a ${km} km`,
+  en: (km: string) => `not known; the nearest official station is ${km} km away`,
 };

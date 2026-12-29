@@ -1,7 +1,7 @@
 import { mayAlarm, sendAlarm, thisPhone } from "./alarm.ts";
 import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
-import { hasStation, MODEL_BETWEEN_STATIONS, NEAR_KM, UNKNOWN } from "./barrios.ts";
+import { hasStation, MODEL_BETWEEN_STATIONS, NEAR_KM, OFFICIAL, stationPage, UNKNOWN } from "./barrios.ts";
 import { card } from "./card.ts";
 import { DAY, fill, HATCH, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, unusable, type Manifest, type Place } from "./data.ts";
@@ -364,6 +364,15 @@ function aimByDragging() {
     };
 }
 
+/** What is said of a place that no reading reaches. */
+function unknown(lon: number, lat: number): (string | Node)[] {
+  const { item, km } = nearest(OFFICIAL, lon, lat)!;
+  const text = UNKNOWN[lang](km.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+  return [`${text}. `, Object.assign(document.createElement("a"), { href: stationPage(item.page), textContent: `${item.name} (SINCA)` })];
+}
+
+const paragraph = (text: string) => Object.assign(document.createElement("p"), { textContent: text });
+
 function drawPlace() {
   const tx = words(), el = $("#place");
   if (!picked) { el.textContent = tx.pick; return; }
@@ -373,17 +382,21 @@ function drawPlace() {
   const v = station.item.pm25[t];
   const h2 = document.createElement("h2");
   h2.textContent = barrio && barrio.km < 0.6 ? `${tx.barrio} ${barrio.item.name}` : tx.here;
-  // Beside a station, its reading; anywhere else nobody knows, and no figure is given.
-  const figures = !hasStation(station.km) ? [UNKNOWN[lang].here] : [
+  // Beside a station, its reading. Elsewhere nobody knows: how far the official one is, and where to read it.
+  const near = hasStation(station.km);
+  const figures = near ? [
     v == null ? tx.missing(hhmm(t)) : tx.measured(Math.round(v), hhmm(t)),
     showModel() ? tx.atStation(Math.round(modelled![manifest.stations.indexOf(station.item)]![t]!)) : "",
-  ];
-  const lines = [
-    manifest.advice_allowed ? "" : tx.noAdvice,
-    ...figures,
     tx.near(tx.stationName(station.item.name), station.km.toLocaleString(lang, { maximumFractionDigits: 1 })),
-  ];
-  el.replaceChildren(h2, ...lines.filter(Boolean).map((text) => Object.assign(document.createElement("p"), { textContent: text })));
+  ] : [];
+  const lines = [manifest.advice_allowed ? "" : tx.noAdvice, ...figures].filter(Boolean).map(paragraph);
+  if (!near) {
+    const line = document.createElement("p");
+    line.append(...unknown(picked.lon, picked.lat));
+    line.firstChild!.textContent = line.firstChild!.textContent!.replace(/^./, (c) => c.toUpperCase());
+    lines.push(line);
+  }
+  el.replaceChildren(h2, ...lines);
 }
 
 const DASH = ["solid", "dashed", "dotted"], SVG_DASH = ["", "7 4", "2 3"];
@@ -453,11 +466,13 @@ function drawList() {
   el.querySelector("tbody")!.replaceChildren(...rows.map(({ name, v }) => {
     const row = document.createElement("tr");
     const th = Object.assign(document.createElement("th"), { scope: "row", textContent: name });
-    let text = tx.noData;
+    let said: (string | Node)[] = [tx.noData];
     const at = places.find((p) => p.name === name)!;
-    if (!hasStation(nearest(manifest.stations, at.lon, at.lat)!.km)) text = UNKNOWN[lang].short;
-    else if (v != null) text = `${Math.round(v)}${mark()}`;
-    row.append(th, Object.assign(document.createElement("td"), { textContent: text }));
+    if (!hasStation(nearest(manifest.stations, at.lon, at.lat)!.km)) said = unknown(at.lon, at.lat);
+    else if (v != null) said = [`${Math.round(v)}${mark()}`];
+    const td = document.createElement("td");
+    td.append(...said);
+    row.append(th, td);
     return row;
   }));
 }
@@ -488,7 +503,8 @@ function setPlaying(on: boolean) {
 function tonight() {
   const tx = TEXT[lang];
   $("#tonight").textContent = tx.officialTitle;
-  $("#official li:nth-child(2) span").textContent = tx.mask;
+  $("#official li:nth-child(2) span:not([lang])").textContent = tx.mask;
+  $("#official li:nth-child(2) span[lang]").textContent = tx.quote;
   $("#fire").textContent = tx.fire;
   $("#look").textContent = tx.official;
   $("#today").textContent = tx.today;

@@ -34,7 +34,9 @@ slowed CPU; only with the exercises on).
 Chromium's accessibility tree only: it has not been tried with TalkBack or VoiceOver, nor on a real phone.
 A forecast made more than six hours ago, or that does not say when, is not shown.
 The map is coloured only within 1 km of a station (of an example point, in the example), with that
-reading; everywhere else it is hatched grey and the neighbourhood is told "not known".
+reading; everywhere else it is hatched grey and the neighbourhood is told "not known", how far the
+nearest official station is, with a link to that station's page at SINCA (positions only, none of
+its readings).
 `scripts/cover.mjs` fails if the map and the words disagree on any neighbourhood.
 Nothing the model computes between stations is drawn: the smoke layer and the wind and stove
 exercises stay off (`MODEL_BETWEEN_STATIONS` in `src/barrios.ts`) until the hide-one-station test of
