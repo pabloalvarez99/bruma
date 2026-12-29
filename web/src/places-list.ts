@@ -9,12 +9,13 @@ export function series(frames: Uint8Array, manifest: Manifest, lon: number, lat:
   return manifest.times.map((_, t) => decodeSmoke(frames[(t * s.ny + y) * s.nx + x]!, s.max_ugm3));
 }
 
-/** Alphabetical, one row per name. Some are mapped as two points: the worse one is shown. */
+/** Alphabetical, one row per name. Some are mapped as two points: the worse one is shown, and none if either lacks a figure. */
 export function byName(places: { name: string }[], values: (number | null)[], lang: string) {
   const worst = new Map<string, number | null>();
   places.forEach(({ name }, i) => {
     const v = values[i] ?? null, old = worst.get(name);
-    worst.set(name, old == null ? v : v == null ? old : Math.max(old, v));
+    // A point with no figure could be the worse one.
+    worst.set(name, old === undefined ? v : old == null || v == null ? null : Math.max(old, v));
   });
   return [...worst].map(([name, v]) => ({ name, v })).sort((a, b) => a.name.localeCompare(b.name, lang));
 }

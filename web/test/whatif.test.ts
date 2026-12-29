@@ -26,7 +26,7 @@ test("the changed stoves are the nearest ones, and exactly a tenth of the smoke 
 
 test("a value the model lacks is marked, never encoded or drawn as clean air", () => {
   const frame = encodeFrame(new Float32Array([NaN, 0, Infinity, -0.5]), 4, 1);
-  assert.deepEqual([...frame], [NO_DATA, 0, NO_DATA, 0]);
+  assert.deepEqual([...frame], [NO_DATA, 0, NO_DATA, NO_DATA]);
   assert.equal(decodeSmoke(NO_DATA, 800), null);
   const none = new Uint8Array(4).fill(NO_DATA);
   const pixels = smoke(none, none, 0, 2, 2, 800, 8, 8, 0, [1, 2, 3]);

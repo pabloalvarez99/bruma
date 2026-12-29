@@ -64,7 +64,7 @@ export function encodeFrame(c: Float32Array, nx: number, ny: number): Uint8Array
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {
       const v = c[j * nx + i]!;
-      out[(ny - 1 - j) * nx + i] = Number.isFinite(v) ? Math.min(Math.round(k * Math.log1p(Math.max(v, 0))), NO_DATA - 1) : NO_DATA;
+      out[(ny - 1 - j) * nx + i] = Number.isFinite(v) && v >= 0 ? Math.min(Math.round(k * Math.log1p(v)), NO_DATA - 1) : NO_DATA;
     }
   return out;
 }

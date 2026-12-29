@@ -22,8 +22,11 @@ export interface Place { name: string; lon: number; lat: number }
 
 export function checkManifest(m: Manifest): Manifest {
   if (m.version !== 1) throw new Error(`unsupported data version ${m.version}`);
-  for (const s of m.stations)
+  for (const s of m.stations) {
     if (s.pm25.length !== m.times.length) throw new Error(`station ${s.id}: wrong series length`);
+    // A negative or non-numeric reading is a gap, never clean air.
+    s.pm25 = s.pm25.map((v) => (Number.isFinite(v) && v! >= 0 ? v : null));
+  }
   if (m.uncertainty && m.uncertainty.length !== m.times.length) throw new Error("wrong uncertainty length");
   return m;
 }

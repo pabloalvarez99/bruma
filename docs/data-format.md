@@ -94,7 +94,7 @@ Unlike the internal Rust physics grids (`bruma-wind` and `bruma-dispersion`, whi
 
   $$c = \exp\!\left(\frac{b}{255}\ln(1 + c_{\max})\right) - 1.$$
 
-  At $c_{\max} = 500\ \mu\text{g/m}^3$, quantisation error stays within $2\% + 0.01\ \mu\text{g/m}^3$ across $[0, 480]$ (`web/test/core.test.ts`). Saturation is byte `254`, which decodes about 2 % under $c_{\max}$. Byte `255` means there is no figure for that cell (the value was not finite): the page draws it hatched grey, never as clean air. The error bound holds for `smoke.bin` only; `smoke.gz` truncates (below).
+  At $c_{\max} = 500\ \mu\text{g/m}^3$, quantisation error stays within $2\% + 0.01\ \mu\text{g/m}^3$ across $[0, 480]$ (`web/test/core.test.ts`). Saturation is byte `254`, which decodes about 2 % under $c_{\max}$. Byte `255` means there is no figure for that cell (the value was negative or not finite): the page draws it hatched grey, never as clean air. The error bound holds for `smoke.bin` only; `smoke.gz` truncates (below).
 
 ### `smoke.gz` (`"delta-gzip"`)
 

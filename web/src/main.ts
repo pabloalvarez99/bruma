@@ -536,9 +536,9 @@ function render() {
   // Said beside the big words themselves: a ten-second look reads nothing else.
   for (const mark of document.querySelectorAll("#advice em")) mark.textContent = manifest.kind === "example" ? tx.invented : "";
   $(".open span").textContent = a ? `${hhmm(a.open)}–${hhmm(a.open + 2)}` : "–";
-  $(".close span").textContent = a?.close != null ? tx.from(hhmm(a.close)) : tx.noClose;
+  $(".close span").textContent = a?.close != null ? tx.from(hhmm(a.close)) : a && !a.closeUnknown ? tx.noClose : tx.notKnown;
   $("#dirty").textContent = a?.dirty ? (a.dirty === "day" ? tx.dirty : tx.dirtyWindow)(NORM_UGM3) : "";
-  $("#basis").textContent = a ? tx.basis(...a.openRange, `${hhmm(a.open)}–${hhmm(a.open + 2)}`, a.full, manifest.stations.length) : "";
+  $("#basis").textContent = a ? tx.basis(...a.openRange, `${hhmm(a.open)}–${hhmm(a.open + 2)}`, manifest.stations.length) : tx.noWindow;
   const share = $<HTMLButtonElement>("#share");
   share.hidden = !a || a.close == null;
   share.textContent = tx.share;

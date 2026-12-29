@@ -48,12 +48,12 @@ pub const NO_DATA: u8 = 255;
 
 /// `round(255 ln(1 + c) / ln(1 + max))`, saturating at 255, then rounded down
 /// to a multiple of 4 so that the field compresses: figures end at 252.
-/// A value that is not finite is [`NO_DATA`], never clean air.
+/// A value that is negative or not finite is [`NO_DATA`], never clean air.
 pub fn smoke_byte(c: f32, max: f32) -> u8 {
-    if !c.is_finite() {
+    if !c.is_finite() || c < 0.0 {
         return NO_DATA;
     }
-    (255.0 * libm::log1pf(c.max(0.0)) / libm::log1pf(max))
+    (255.0 * libm::log1pf(c) / libm::log1pf(max))
         .round()
         .min(255.0) as u8
         & !3
@@ -92,7 +92,14 @@ mod tests {
 
     #[test]
     fn a_missing_value_is_never_encoded_as_clean_air() {
-        for c in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        for c in [
+            f32::NAN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            -0.5,
+            -1.0,
+            -999.0,
+        ] {
             assert_eq!(smoke_byte(c, 800.0), NO_DATA);
         }
     }

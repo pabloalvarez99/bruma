@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { advise, cityMean } from "../src/advice.ts";
-import { clock, decodeSmoke, km, type Station, peak, undelta, NO_DATA } from "../src/data.ts";
+import { checkManifest, clock, decodeSmoke, km, type Manifest, type Station, peak, undelta, NO_DATA } from "../src/data.ts";
 import { opacity, smoke } from "../src/draw.ts";
-import { TEXT } from "../src/i18n.ts";
+// @ts-expect-error a plain script without types
+import { packSmoke, unpackSmoke } from "../scripts/smoke.mjs";
 
 const times = Array.from({ length: 25 }, (_, i) => new Date(Date.UTC(2025, 6, 3, 16 + i)).toISOString());
 const station = (pm25: (number | null)[]): Station => ({ id: "x", name: "x", lon: 0, lat: 0, pm25 });
@@ -41,19 +42,36 @@ test("a reading that is not a number does not decide the window", () => {
   assert.deepEqual(a.openRange, [10, 10]);
 });
 
-test("stations missing from the window are counted out, and the page says so", () => {
-  const a = advise([day(() => 40), day(() => null), day((i) => (i === 0 ? 40 : null))], times, -240)!;
-  assert.equal(a.full, 1);
-  for (const lang of ["es", "en"] as const) {
-    assert.match(TEXT[lang].basis(40, 40, "w", a.full, 3), /1 (de|of) 3/);
-    assert.doesNotMatch(TEXT[lang].basis(40, 40, "w", a.full, 3), /tres|three/);
-  }
+test("no window is chosen in hours a station did not read", () => {
+  // The dirty station is silent at 15:00 and 16:00, where the other one alone looks cleanest.
+  const a = advise([day((i) => (i === 3 || i === 4 ? 5 : 40)), day((i) => (i === 3 || i === 4 ? null : 200))], times, -240)!;
+  assert.ok(a.open + 1 < 3 || a.open > 4);
+  assert.equal(advise([day(() => 40), day(() => null)], times, -240), null);
+});
+
+test("with no readings after the window, the closing hour is not known", () => {
+  const a = advise([day((i) => (i <= 6 ? 20 : null))], times, -240)!;
+  assert.equal(a.close, null);
+  assert.equal(a.closeUnknown, true);
+  // A gap before a later rise could hide an earlier one.
+  const b = advise([day((i) => (i === 8 ? null : i >= 10 ? 300 : 20))], times, -240)!;
+  assert.deepEqual([b.close, b.closeUnknown], [null, true]);
+});
+
+test("a negative reading is a gap, never clean air or a window", () => {
+  const a = advise([day((i) => (i === 3 || i === 4 ? -999 : i === 5 ? -1 : 40))], times, -240)!;
+  assert.deepEqual(a.openRange, [40, 40]);
+  const m = { version: 1, times, uncertainty: null, stations: [day((i) => (i === 0 ? -999 : i === 1 ? -1 : i === 2 ? -0.5 : 0))] };
+  assert.deepEqual(checkManifest(m as unknown as Manifest).stations[0]!.pm25.slice(0, 4), [null, null, null, 0]);
+  const packed = unpackSmoke(packSmoke([new Float32Array([-999, -1, -0.5, 0])], 800), 4, 800)[0]!;
+  assert.deepEqual([...packed], [NaN, NaN, NaN, 0]);
 });
 
 test("a dirty day is never called clean, and a flat one has no closing hour", () => {
   const a = advise([day(() => 80)], times, -240)!;
   assert.equal(a.everClean, false);
   assert.equal(a.close, null);
+  assert.equal(a.closeUnknown, false);
 });
 
 test("missing readings are skipped, not read as zero", () => {

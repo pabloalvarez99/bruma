@@ -20,4 +20,7 @@ test("a name mapped twice gets one row, with the worse value", () => {
   const places = [{ name: "B" }, { name: "A" }, { name: "B" }, { name: "C" }];
   assert.deepEqual(byName(places, [30, null, 10, 5], "es"),
     [{ name: "A", v: null }, { name: "B", v: 30 }, { name: "C", v: 5 }]);
+  // The other point of B has no figure: the worse one is not known.
+  assert.equal(byName(places, [30, 1, null, 5], "es")[1]!.v, null);
+  assert.equal(byName(places, [null, 1, 30, 5], "es")[1]!.v, null);
 });
