@@ -1,17 +1,25 @@
 name: ci
 on:
   push:
-    branches: [main]
+    branches: [main, 'cola/**']
   pull_request:
 permissions:
   contents: read
 jobs:
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
+      # The version, components and target come from rust-toolchain.toml.
+      - run: rustup toolchain install
+      # The browser checks need it; fail here rather than halfway through.
+      - run: |
+          google-chrome --version
+          echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      # The reference files of the real-readings scan are not on this runner:
+      # ci.sh runs its self-test only and logs "SKIPPED the scan".
       - run: ./ci.sh
