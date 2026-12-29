@@ -16,7 +16,7 @@ const small = await page.value(`[...document.querySelectorAll("h1, .steps li, .c
 const big = await page.value(`document.querySelectorAll("h1, .steps li, .call").length`);
 if (small !== 0 || !(big >= 6)) wrong.push(`${small} of ${big} main lines under 22 pt`);
 // The margins of sheet.css, in inches, do not count as room to spare.
-const margins = 28 / 25.4;
+const margins = 20 / 25.4;
 for (const [name, paperWidth, paperHeight] of [["carta", 8.5, 11], ["oficio", 8.5, 12.99], ["A4", 8.27, 11.69]]) {
   const shorter = paperHeight - 0.08 * (paperHeight - margins);
   const { data } = await page.send("Page.printToPDF", { paperWidth, paperHeight: shorter, preferCSSPageSize: false });

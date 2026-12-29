@@ -1,19 +1,20 @@
-/* One page on the wall, black on white in every theme. */
-@page { margin: 14mm; }
+/* One page on the wall, black on white in every theme. Spacing is tight so that a
+   wider font still fits; no notice is shortened for it. */
+@page { margin: 10mm; }
 :root { color-scheme: light; }
-body { margin: 0 auto; max-width: 182mm; padding: 1rem; background: #fff; color: #000; font: 13pt/1.35 system-ui, sans-serif; overflow-wrap: break-word; }
+body { margin: 0 auto; max-width: 190mm; padding: 1rem; background: #fff; color: #000; font: 13pt/1.2 system-ui, sans-serif; overflow-wrap: break-word; }
 a { color: inherit; }
 /* Read from a metre away: title and steps at 22 pt or more, the rest small and below. */
-h1 { font-size: 40pt; line-height: 1.1; margin: 0; border-bottom: 3pt solid #000; }
-h2 { font-size: 22pt; margin: 4pt 0 2pt; }
-p { margin: 4pt 0; }
-ul { margin: 0; padding-left: 22pt; }
-.steps li { font-size: 22pt; line-height: 1.15; margin-bottom: 3pt; }
-.call { font-size: 24pt; line-height: 1.2; border: 3pt solid #000; padding: 4pt 8pt; margin: 6pt 0; }
+h1 { font-size: 40pt; line-height: 1; margin: 0; border-bottom: 3pt solid #000; }
+h2 { font-size: 22pt; margin: 2pt 0 0; }
+p { margin: 2pt 0; }
+ul { margin: 0; padding-left: 18pt; }
+.steps li { font-size: 22pt; line-height: 1.08; margin-bottom: 1pt; }
+.call { font-size: 24pt; line-height: 1.2; border: 3pt solid #000; padding: 2pt 8pt; margin: 3pt 0; }
 .today { font-size: 22pt; }
 .from, footer { font-size: 8pt; }
 .rest { font-size: 9.5pt; border-top: 1pt solid #000; }
 /* Carbon monoxide kills: larger than the rest of the small print. */
-.rest .co { font-size: 13pt; line-height: 1.2; }
+.rest .co { font-size: 13pt; line-height: 1.15; }
 cite { font-style: normal; font-size: 9pt; }
 @media print { body { padding: 0; } .screen { display: none; } a { text-decoration: none; } }
