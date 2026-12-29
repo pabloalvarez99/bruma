@@ -1,3 +1,5 @@
+import { opacity } from "./draw.ts";
+
 // The map shows the light of its own hour, whatever theme the phone uses.
 
 /** Sun elevation in degrees, to within about a degree (no equation of time). */
@@ -14,6 +16,15 @@ export const nightness = (elevation: number): number => Math.min(Math.max((8 - e
 
 export const DAY = { low: [195, 207, 214], high: [238, 241, 242], line: [102, 117, 127], smoke: [93, 80, 73], ink: "#1c2630", halo: "#dde3e8" };
 export const NIGHT = { low: [23, 34, 44], high: [52, 69, 79], line: [109, 129, 143], smoke: [205, 191, 178], ink: "#e3e9ee", halo: "#121a22" };
+
+/** Ground between stations: a neutral grey, striped, so it is no shade of clean or dirty air. */
+export const HATCH = { ground: "#a8a8a8", stripe: "#5a5a5a" };
+
+/** The colour of a reading: pale when clean, dark brown when thick. Never a neutral grey. */
+export function fill(ugm3: number): string {
+  const f = opacity(ugm3) / 0.9;
+  return `rgb(${[238, 241, 242].map((c, i) => Math.round(c + ([93, 80, 73][i]! - c) * f)).join(", ")})`;
+}
 
 /** Smoke and lettering turn pale over a short stretch of dusk, so neither sinks into a mid grey. */
 export const paleness = (night: number): number => Math.min(Math.max((night - 0.3) / 0.1, 0), 1);

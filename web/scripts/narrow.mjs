@@ -5,8 +5,6 @@ import { open, sleep } from "./browser.mjs";
 const STATES = [
   ["on load", ""],
   ["playing", `document.querySelector("#play").click()`],
-  ["moving the wind", `document.querySelector("#mode").click()`],
-  ["what if", `document.querySelector("#swap").click()`],
   ["'how' open", `document.querySelector("#about").open = true`],
   ["list open", `document.querySelector("#list").open = true`],
 ];

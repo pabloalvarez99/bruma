@@ -52,7 +52,6 @@ export default defineConfig(({ command }) => ({
   appType: "mpa", base: "./", plugins: [publish()], worker: { format: "es" },
   build: { rolldownOptions: { input: ["index.html", "humo.html", "confianza.html", "hoja.html"] } },
   define: {
-    __BARRIOS__: String(process.env.BRUMA_BARRIOS === "1"),
     __MEASURED__: String((command === "serve" || process.env.BRUMA_MEASURED === "1") && existsSync("public/data/temuco/2025-07-03/manifest.json")),
   },
 }));

@@ -1,4 +1,4 @@
-// The map's smoke as numbers, one per neighbourhood, for those who cannot read the picture.
+// The map as figures, one per neighbourhood, for those who cannot read the picture.
 import { decodeSmoke, type Manifest } from "./data.ts";
 
 /** Model smoke at a point, hour by hour; null outside the field. */
@@ -7,15 +7,6 @@ export function series(frames: Uint8Array, manifest: Manifest, lon: number, lat:
   const x = Math.floor(((lon - west) / (east - west)) * s.nx), y = Math.floor(((north - lat) / (north - south)) * s.ny);
   if (x < 0 || y < 0 || x >= s.nx || y >= s.ny) return null;
   return manifest.times.map((_, t) => decodeSmoke(frames[(t * s.ny + y) * s.nx + x]!, s.max_ugm3));
-}
-
-export type Amount = { below: number } | { atLeast: number } | { about: number };
-
-/** Tens, no finer: the model is not validated. The field saturates at its maximum. */
-export function amount(ugm3: number, max: number): Amount {
-  if (ugm3 >= max) return { atLeast: max };
-  if (ugm3 < 10) return { below: 10 };
-  return { about: Math.round(ugm3 / 10) * 10 };
 }
 
 /** Alphabetical, one row per name. Some are mapped as two points: the worse one is shown. */
