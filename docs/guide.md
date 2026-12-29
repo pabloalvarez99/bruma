@@ -69,7 +69,7 @@ npm ci
 npm run dev
 ```
 
-Opening `http://127.0.0.1:5173/` shows the **example night** from `public/data/temuco/example`: real terrain and neighbourhood names, invented stoves, weather and three points, smoke computed by our model. Every figure on it is marked "example, not today's air". This is also what the published page shows. If neither the example nor a measured night is found, the page says so and links to the official Ministry of the Environment portal (<https://airechile.mma.gob.cl/>).
+Opening `http://127.0.0.1:5173/` shows the **example night** from `public/data/temuco/example`: real terrain and neighbourhood names, invented stoves, weather and three points, three example points whose figures our model computes from the inventions. The page draws no smoke layer and no wind or stove exercises (they are switched off: `MODEL_BETWEEN_STATIONS = false` in `web/src/barrios.ts`). Every figure on it is marked "example, not today's air". This is also what the published page shows. If neither the example nor a measured night is found, the page says so and links to the official Ministry of the Environment portal (<https://airechile.mma.gob.cl/>).
 
 ### With the measured night (private build only)
 
