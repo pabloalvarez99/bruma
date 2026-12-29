@@ -85,3 +85,9 @@ Also:
 - SENAPRED (smoke page above): «Si presentas una enfermedad respiratoria crónica, sigue las recomendaciones de tu médico o consulta a un médico.»
 - https://www.minsal.cl/pichilemu-seremi-de-salud-visualiza-condiciones-sanitarias-de-albergue/ (news, 2017), the only one found naming infants: «Las personas más vulnerables, como los lactantes, niños, adultos mayores, embarazadas, personas con enfermedades crónicas, no salir al exterior, si lo hacen usar mascarillas. Si no la tienen utilizar un pañuelo húmedo en la boca para prevenir los daños a las vías respiratorias.»
 - The degreyd wildfire page also says surgical masks filter enough for smoke particles, which differs from SENAPRED's N95 or KN95 first.
+
+## Weekly check of the quotes
+
+`python3 scripts/check_quotes.py` looks for every quote of `docs/quoted-pages.json` in the text of its page, and for every «quote» of web/ in that list. `.github/workflows/quotes.yml` runs it on Mondays, outside the gate, one request per second at most. A new quote goes into the list in the same commit that shows it.
+
+GitHub stops scheduled workflows after 60 days without activity in the repository, and a run from GitHub's machines has not been tried: a site may refuse them, which reads «COULD NOT READ», not «CHANGED».

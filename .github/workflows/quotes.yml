@@ -1,0 +1,16 @@
+name: quotes
+# Weekly, outside the gate: do the official pages still say what we quote? A failed run sends the usual
+# GitHub notice; its log has the old text and the new one.
+on:
+  schedule:
+    - cron: "17 11 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quotes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: python3 scripts/check_quotes.py
