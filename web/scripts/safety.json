@@ -1,5 +1,6 @@
 {
   "comment": "The words that protect people. A copy on purpose: the page keeps its own, so deleting a warning there fails scripts/safety.mjs. `over` is what the words warn about: they may not sit lower than it.",
+  "reading": { "es": "esta cifra no dice nada de la noche que viene", "en": "this figure says nothing about the coming night" },
   "texts": [
     { "kind": "example", "page": "", "over": "#map canvas", "es": "Noche de ejemplo, inventada: no es un día real ni un pronóstico.", "en": "A made-up example night: not a real day and not a forecast." },
     { "kind": "example", "page": "", "over": "#advice .open", "es": "Ejemplo inventado, no es para hoy. Esa noche convendría:", "en": "Made-up example, not for today. That night it would be best to:" },

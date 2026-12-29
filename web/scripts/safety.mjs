@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { open, sleep } from "./browser.mjs";
 
-const { texts } = JSON.parse(readFileSync(new URL("safety.json", import.meta.url), "utf8"));
+const { texts, reading } = JSON.parse(readFileSync(new URL("safety.json", import.meta.url), "utf8"));
 const SCREENS = { phone: [360, 740, true], desktop: [1280, 800, false] };
 // What has to be done before the text is due.
 const STATES = {
@@ -25,6 +25,14 @@ const look = ({ es, en, over, href }, lang) => `(() => {
   return top <= target.getBoundingClientRect().top + 1 ? "" : "sits below what it warns about";
 })()`;
 
+// docs/current-reading-rule.md: whatever shows a reading of the present moment is marked
+// data-reading, and says in that same block that it tells nothing about the coming night.
+const bare = (lang) => `[...document.querySelectorAll("[data-reading]")]
+  .filter((e) => e.checkVisibility() && !e.innerText.toLowerCase().includes(${JSON.stringify(reading[lang])}))
+  .map((e) => e.innerText.slice(0, 60))`;
+// The rule is tried on a made-up reading, without the sentence and with it: it must tell them apart.
+const probe = (words) => `document.body.insertAdjacentHTML("beforeend", ${JSON.stringify(`<p data-reading id="probe">99 µg/m³ ${words}</p>`)})`;
+
 const failures = new Set();
 // Deleting a line from the list must not pass quietly either.
 for (const [kind, least] of Object.entries({ example: 5, unvalidated: 2, limit: 6, authority: 9, "carbon-monoxide": 5 }))
@@ -42,6 +50,12 @@ for (const lang of ["es", "en"]) {
       await page.until(path ? `!!document.querySelector("h1")?.textContent` : `!!document.querySelector("#map.loaded")`);
       if (state) await page.value(STATES[state]);
       await sleep(700);
+      for (const figure of await page.value(bare(lang))) failures.add(`${lang}, ${screen}, ${path || "index"}: a reading without "${reading[lang]}": ${figure}`);
+      for (const [words, found] of [["", 1], [reading[lang], 0]]) {
+        await page.value(probe(words));
+        if ((await page.value(bare(lang))).length !== found) failures.add(`${lang}: the current-reading rule does not work`);
+        await page.value(`document.querySelector("#probe").remove()`);
+      }
       for (const text of group) {
         const wrong = await page.value(look(text, lang));
         if (wrong !== "") failures.add(`${lang}, ${screen}, ${path || "index"}: "${text[lang]}" ${wrong ?? "could not be checked"}`);
