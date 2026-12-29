@@ -47,6 +47,8 @@ button {
 :focus-visible { outline: 3px solid var(--open); outline-offset: 2px; }
 #past { color: var(--soft); font-size: .85rem; margin: 0; }
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-top: .5rem; padding-bottom: 2rem; }
+/* At 200 % on a narrow phone a long word can be wider than its line, depending on the font: it breaks, the page does not scroll sideways. */
+main { overflow-wrap: break-word; }
 #advice p, #why p, #official p { margin: 0; }
 #official { font-size: .95rem; }
 #official ol { margin: 0; padding-left: 1.4rem; }
