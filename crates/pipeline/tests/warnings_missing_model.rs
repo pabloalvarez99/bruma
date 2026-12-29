@@ -29,7 +29,12 @@ fn cache(name: &str, years: &[i64], with_model: &[i64]) -> PathBuf {
         for t in hours {
             cams_time.push(format!("\"{}T{:02}:00\"", date(t), (t % 86_400) / 3600));
             cams_value.push(format!("{:.1}", invented(t, 3)));
-            model.push_str(&format!("{t},{:.2},{:.2},{:.2}\n", invented(t, 5), invented(t, 7), invented(t, 11)));
+            model.push_str(&format!(
+                "{t},{:.2},{:.2},{:.2}\n",
+                invented(t, 5),
+                invented(t, 7),
+                invented(t, 11)
+            ));
             let local = t + UTC_OFFSET_S;
             let day = date(local).replace('-', "");
             for (k, text) in stations.iter_mut().enumerate() {
@@ -46,7 +51,11 @@ fn cache(name: &str, years: &[i64], with_model: &[i64]) -> PathBuf {
             cams_time.join(","),
             cams_value.join(",")
         );
-        fs::write(root.join(format!("openmeteo/cams_winter_{year}.json")), cams).unwrap();
+        fs::write(
+            root.join(format!("openmeteo/cams_winter_{year}.json")),
+            cams,
+        )
+        .unwrap();
         for (text, station) in stations.iter().zip(["901", "902", "905"]) {
             fs::write(root.join(format!("sinca/{station}_pm25_{year}w.csv")), text).unwrap();
         }
@@ -72,8 +81,14 @@ fn a_winter_with_data_and_no_model_run_fails_and_says_which() {
     let root = cache("no-model", &[2024, 2025], &[2025]);
     let (ok, text) = warnings(&root, "2024");
     let _ = fs::remove_dir_all(&root);
-    assert!(!ok, "a winter without a model run was scored or skipped: {text}");
-    assert!(text.contains("no ERA5 run of 2024"), "failed for another reason: {text}");
+    assert!(
+        !ok,
+        "a winter without a model run was scored or skipped: {text}"
+    );
+    assert!(
+        text.contains("no ERA5 run of 2024"),
+        "failed for another reason: {text}"
+    );
 }
 
 #[test]
