@@ -13,7 +13,9 @@ use bruma_pipeline::bench::{
     BAD_UGM3, CANDIDATES, NIGHT, Sample, Series, Winter, chooses, emission_factor, names, samples,
     score,
 };
-use bruma_pipeline::episode::{date, meteorology, series, unix};
+use bruma_pipeline::episode::{
+    date, era5_series, meteorology, replace_mixing_height, series, unix,
+};
 use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, measurements, read_json};
 use bruma_pipeline::scores::scores;
 use bruma_pipeline::seal::{Key, unseal};
@@ -154,10 +156,14 @@ fn model_series(csv: &str) -> Result<Series, Box<dyn Error>> {
 /// error (`docs/more-winters-protocol.md`, rule 2). Never the sealed winter.
 fn coverage(cache: &Path, year: i64) -> Result<(), Box<dyn Error>> {
     let w = winter(cache, year, None)?;
-    let weather = meteorology(&read_json(
-        &cache.join(format!("openmeteo/winter_{year}.json")),
-        None,
-    )?);
+    let mut json = read_json(&cache.join(format!("openmeteo/winter_{year}.json")), None)?;
+    let mut blh = std::collections::BTreeMap::new();
+    for month in 4..=9 {
+        let path = cache.join(format!("era5/blh_{year}{month:02}.csv"));
+        blh.extend(era5_series(&fs::read_to_string(&path)?));
+    }
+    replace_mixing_height(&mut json, &blh);
+    let weather = meteorology(&json);
     let nights = w.nights;
     let time = |night: i64, h: i64| w.first + night * 86_400 + h * 3600;
     let hours = (nights * NIGHT.count() as i64) as f64;
@@ -172,11 +178,14 @@ fn coverage(cache: &Path, year: i64) -> Result<(), Box<dyn Error>> {
             .count()
             >= background::NIGHT_HOURS
     };
+    // The minimum of `docs/more-winters-protocol.md`, amendment point 3.
+    let mut meets = true;
     for (s, station) in STATIONS.iter().enumerate() {
         let seen = (0..nights)
             .flat_map(|n| NIGHT.map(move |h| (n, h)))
             .filter(|&(n, h)| w.observed[s].contains_key(&time(n, h)))
             .count();
+        meets &= missing(seen) <= 20.0;
         println!(
             "  station {}: {:.1} % of night hours missing; {} nights with {}+ hours.",
             station.0,
@@ -185,25 +194,23 @@ fn coverage(cache: &Path, year: i64) -> Result<(), Box<dyn Error>> {
             background::NIGHT_HOURS
         );
     }
-    let floors = |n: i64| background::floor(&w, n).is_some();
-    let complete = |n: i64| floors(n) && (0..w.observed.len()).all(|s| enough(s, n));
-    let any = |n: i64| floors(n) && (0..w.observed.len()).any(|s| enough(s, n));
+    let without = missing(
+        (0..nights)
+            .flat_map(|n| NIGHT.map(move |h| (n, h)))
+            .filter(|&(n, h)| weather.contains_key(&time(n, h)))
+            .count(),
+    );
+    meets &= without <= 20.0;
     let count = |f: &dyn Fn(i64) -> bool| (0..nights).filter(|&n| f(n)).count();
+    let all = |n: i64| (0..w.observed.len()).all(|s| enough(s, n));
+    let floors = |n: i64| background::floor(&w, n).is_some();
+    println!("  Weather with ERA5 mixing height: {without:.1} % of night hours missing.");
     println!(
-        "  CAMS floor (24 h before noon): {} nights. Weather: {:.1} % of night hours missing.",
-        count(&floors),
-        missing(
-            (0..nights)
-                .flat_map(|n| NIGHT.map(move |h| (n, h)))
-                .filter(|&(n, h)| weather.contains_key(&time(n, h)))
-                .count()
-        )
+        "  Nights with enough hours at all three stations: {}; with the CAMS floor too: {}.",
+        count(&all),
+        count(&|n| all(n) && floors(n))
     );
-    println!(
-        "  Nights with floor and enough hours: {} at all three stations, {} at one or more.",
-        count(&complete),
-        count(&any)
-    );
+    println!("  Meets the minimum: {}.", if meets { "yes" } else { "no" });
     Ok(())
 }
 
