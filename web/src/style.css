@@ -43,6 +43,14 @@ canvas { display: block; width: 100%; height: auto; touch-action: manipulation; 
 #controls { display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; align-items: center; padding: .5rem 1rem 0; }
 #now { font-size: 1.35rem; font-variant-numeric: tabular-nums; justify-self: end; }
 #time { grid-column: 1 / -1; width: 100%; min-height: 2.75rem; accent-color: var(--ink); }
+[hidden] { display: none !important; }
+#blow { padding: .25rem 1rem 0; }
+#mode { width: 100%; }
+#mode[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+#windnow { display: block; font-size: 1.1rem; margin: .5rem 0 0; }
+#wind label { display: grid; grid-template-columns: 6rem 1fr; align-items: center; font-size: .9rem; }
+#wind input { width: 100%; min-height: 2.75rem; accent-color: var(--ink); }
+canvas.aim { touch-action: none; cursor: grab; }
 #barrio { border-block: 1px solid var(--rule); padding: .75rem 0; }
 #barrio label { display: block; font-weight: 600; }
 #find {

@@ -29,6 +29,14 @@
       <output id="now"></output>
       <input id="time" type="range" min="0" step="0.25" value="0">
     </div>
+    <div id="blow" hidden>
+      <button id="mode" type="button" aria-pressed="false"></button>
+      <div id="wind" hidden>
+        <output id="windnow"></output>
+        <label><span></span><input id="from" type="range" min="0" max="345" step="15" value="270"></label>
+        <label><span></span><input id="speed" type="range" min="0" max="5" step="0.5" value="1"></label>
+      </div>
+    </div>
   </section>
   <section id="why">
     <p id="dirty"></p>

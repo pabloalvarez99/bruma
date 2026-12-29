@@ -90,3 +90,10 @@ manifest = {
         {"name": "© OpenStreetMap contributors", "url": "https://www.openstreetmap.org/copyright",
          "license": "ODbL 1.0", "retrieved": "2026-12-28"}]}
 json.dump(manifest, open(out / "manifest.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
+# Inputs of the "move the wind" exercise: made-up stoves at each neighbourhood and one cold, calm night.
+inside = [p for p in places if WEST < p["lon"] < EAST and SOUTH < p["lat"] < NORTH]
+night = {"z_top_m": 800, "t2m_c": 3, "t_top_c": 5, "cloud_cover": 0.2, "shortwave_w_m2": 0, "mixing_height_m": 40}
+json.dump({"invented": True, "sources": [[p["lon"], p["lat"], 6, round(90 / len(inside), 4), 400] for p in inside],
+           "hourly_factor": [1] * len(HOURS), "met": [night] * len(HOURS)},
+          open(out / "whatif.json", "w", encoding="utf-8"), separators=(",", ":"))

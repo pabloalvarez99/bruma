@@ -2,6 +2,7 @@ import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, type Manifest, type Place } from "./data.ts";
 import { TEXT, type Lang } from "./i18n.ts";
+import { comesFrom, fromDegrees, HOURS, wind, type WhatIf, type Wind } from "./whatif.ts";
 import type { Reply, Request } from "./worker.ts";
 
 class Missing extends Error {}
@@ -20,11 +21,15 @@ let picked: { lon: number; lat: number } | null = null;
 let time = 0;
 let playing = false;
 let drift = 0;
+let exercise: WhatIf | null = null;
+/** Set while the reader is playing with the wind instead of watching the night. */
+let aim: Wind | null = null;
+let computed = 0;
 
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 const ask = (r: Request) => worker.postMessage(r);
 const layer = () => Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
-const reliefLayer = layer(), smokeLayer = layer();
+const reliefLayer = layer(), smokeLayer = layer(), windLayer = layer();
 let ready = false, busy = false, dirty = false;
 
 const color = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -42,7 +47,7 @@ function askRelief() {
 }
 
 function askSmoke() {
-  if (!manifest.smoke || !ready) return;
+  if (!manifest.smoke || !ready || aim) return;
   if (busy) { dirty = true; return; }
   busy = true;
   ask({ type: "smoke", w: 240, h: 196, time, drift, color: rgb("--smoke") });
@@ -63,13 +68,16 @@ function drawMap() {
   ctx.lineJoin = "round";
   ctx.textAlign = "center";
   ctx.drawImage(reliefLayer, 0, 0, canvas.width, canvas.height);
-  if (manifest.smoke) ctx.drawImage(smokeLayer, 0, 0, canvas.width, canvas.height);
+  if (aim) { if (computed) ctx.drawImage(windLayer, 0, 0, canvas.width, canvas.height); }
+  else if (manifest.smoke) ctx.drawImage(smokeLayer, 0, 0, canvas.width, canvas.height);
   for (const [name, lon, lat] of [["Temuco", -72.6, -38.731], ["Padre Las Casas", -72.586, -38.778], ["Cerro Ñielol", -72.583, -38.718]] as const) {
     const [x, y] = project(lon, lat);
     label(name, x, y, 13 * k);
   }
+  // Measurements belong to what happened, not to the exercise.
   const t = Math.round(time);
-  for (const s of manifest.stations) {
+  if (aim) drawArrow(aim, k);
+  for (const s of aim ? [] : manifest.stations) {
     const [x, y] = project(s.lon, s.lat);
     const v = s.pm25[t];
     ctx.beginPath();
@@ -89,6 +97,91 @@ function drawMap() {
     ctx.strokeStyle = color("--ink");
     ctx.strokeRect(x - 7 * k, y - 7 * k, 14 * k, 14 * k);
   }
+}
+
+function drawArrow({ u, v }: Wind, k: number) {
+  const speed = Math.hypot(u, v), x = 48 * k, y = canvas.height - 48 * k;
+  ctx.beginPath();
+  ctx.arc(x, y, 34 * k, 0, 2 * Math.PI);
+  ctx.fillStyle = color("--paper");
+  ctx.fill();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(-v, u));
+  const half = (8 + 4 * speed) * k;
+  ctx.beginPath();
+  if (speed === 0) ctx.arc(0, 0, 3 * k, 0, 2 * Math.PI);
+  else {
+    ctx.moveTo(-half, 0);
+    ctx.lineTo(half, 0);
+    ctx.moveTo(half - 8 * k, -6 * k);
+    ctx.lineTo(half, 0);
+    ctx.lineTo(half - 8 * k, 6 * k);
+  }
+  ctx.lineWidth = 3 * k;
+  ctx.strokeStyle = color("--ink");
+  ctx.stroke();
+  ctx.restore();
+}
+
+function describeWind() {
+  if (!aim) return;
+  const tx = TEXT[lang], degrees = comesFrom(aim);
+  $("#windnow").textContent = tx.windNow(tx.compass[Math.round(degrees / 45) % 8]!,
+    Math.hypot(aim.u, aim.v).toLocaleString(lang, { maximumFractionDigits: 1 }));
+  $<HTMLInputElement>("#from").value = String((Math.round(degrees / 15) * 15) % 360);
+  $<HTMLInputElement>("#speed").value = String(Math.round(Math.hypot(aim.u, aim.v) * 2) / 2);
+}
+
+function simulate() {
+  if (!exercise || !aim || !ready) return;
+  computed = 0;
+  $("#flag").textContent = `${TEXT[lang].computing(1, HOURS)} ${TEXT[lang].exercise(exercise.invented)}`;
+  ask({ type: "wind", wasm: new URL("bruma.wasm", location.href).href, exercise, wind: aim, hour: Math.round(time), w: 240, h: 196, color: rgb("--smoke") });
+  drawMap();
+}
+
+function setMode(on: boolean) {
+  setPlaying(false);
+  aim = on ? fromDegrees(Number($<HTMLInputElement>("#from").value), Number($<HTMLInputElement>("#speed").value)) : null;
+  $("#mode").setAttribute("aria-pressed", String(on));
+  $("#mode").textContent = on ? TEXT[lang].back : TEXT[lang].blow;
+  $("#wind").hidden = !on;
+  $("#controls").hidden = on;
+  canvas.classList.toggle("aim", on);
+  if (on) { describeWind(); simulate(); return; }
+  ask({ type: "wind", wasm: "", exercise: exercise!, wind: null, hour: 0, w: 0, h: 0, color: [] });
+  $("#flag").textContent = smokeFlag(TEXT[lang]);
+  setTime(time);
+}
+
+/** A drag across the map is the wind: its direction, and its length for strength. */
+function aimByDragging() {
+  let start: [number, number] | null = null;
+  canvas.onpointerdown = (e) => {
+    if (!aim) return;
+    start = [e.clientX, e.clientY];
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove = (e) => {
+    if (!start || !aim) return;
+    const dx = e.clientX - start[0], dy = start[1] - e.clientY;
+    if (Math.hypot(dx, dy) < 8) return;
+    // Half the width of the map is the strongest wind.
+    aim = wind(dx, dy, (Math.hypot(dx, dy) / canvas.clientWidth) * 10);
+    describeWind();
+    drawMap();
+  };
+  canvas.onpointerup = canvas.onpointercancel = () => {
+    if (start && aim) simulate();
+    start = null;
+  };
+  for (const id of ["#from", "#speed"])
+    $<HTMLInputElement>(id).onchange = () => {
+      aim = fromDegrees(Number($<HTMLInputElement>("#from").value), Number($<HTMLInputElement>("#speed").value));
+      describeWind();
+      simulate();
+    };
 }
 
 function drawPlace() {
@@ -184,6 +277,10 @@ function render() {
   $("#dirty").textContent = a && !a.everClean ? tx.dirty(NORM_UGM3) : "";
   $("#basis").textContent = a ? tx.basis(...a.openRange) : "";
   $("#flag").textContent = smokeFlag(tx);
+  $("#mode").textContent = aim ? tx.back : tx.blow;
+  $("#from").previousElementSibling!.textContent = tx.from_;
+  $("#speed").previousElementSibling!.textContent = tx.speed;
+  describeWind();
   canvas.setAttribute("aria-label", tx.mapLabel);
   slider.setAttribute("aria-label", tx.hour);
   $("#barrio label").textContent = tx.find;
@@ -208,6 +305,9 @@ async function start() {
   };
   [manifest, places] = await Promise.all([json("manifest.json").then(checkManifest), json("places.json")]);
   slider.max = String(manifest.times.length - 1);
+  // The wind exercise is optional: without its inputs the button stays hidden.
+  exercise = await json("whatif.json").catch(() => null);
+  $("#blow").hidden = !exercise;
   // The animation starts in the afternoon and runs into the night. Without motion, show the night itself.
   const from = still.matches ? 22 : 16;
   time = Math.max(0, manifest.times.findIndex((s) => clock(s, manifest.utc_offset_minutes).hour === from));
@@ -216,10 +316,16 @@ async function start() {
     const r = e.data;
     if (r.type === "error") { fail(r.message); return; }
     if (r.type === "ready") { ready = true; askRelief(); askSmoke(); return; }
-    const target = r.type === "relief" ? reliefLayer : smokeLayer;
+    if (r.type === "wind" && !aim) return;
+    const target = r.type === "relief" ? reliefLayer : r.type === "wind" ? windLayer : smokeLayer;
     target.width = r.w;
     target.height = r.h;
     target.getContext("2d")!.putImageData(new ImageData(r.pixels, r.w, r.h), 0, 0);
+    if (r.type === "wind") {
+      computed = r.done;
+      const tx = TEXT[lang];
+      $("#flag").textContent = `${r.done < r.of ? tx.computing(r.done + 1, r.of) + " " : ""}${tx.exercise(exercise!.invented)}`;
+    }
     drawMap();
     if (r.type === "smoke") {
       busy = false;
@@ -247,7 +353,10 @@ async function start() {
   slider.oninput = () => { setPlaying(false); setTime(Number(slider.value)); };
   $("#play").onclick = () => setPlaying(!playing);
   $("#lang").onclick = () => { lang = lang === "es" ? "en" : "es"; render(); };
+  $("#mode").onclick = () => setMode(!aim);
+  aimByDragging();
   canvas.onclick = (e) => {
+    if (aim) return;
     const box = canvas.getBoundingClientRect(), [w, s, east, n] = manifest.bbox;
     picked = { lon: w + ((e.clientX - box.left) / box.width) * (east - w), lat: n - ((e.clientY - box.top) / box.height) * (n - s) };
     find.value = "";

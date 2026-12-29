@@ -9,6 +9,9 @@ version = "0.1.0"
 [[package]]
 name = "bruma-bindings"
 version = "0.1.0"
+dependencies = [
+ "bruma-dispersion",
+]
 
 [[package]]
 name = "bruma-dispersion"
