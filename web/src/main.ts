@@ -1,11 +1,15 @@
 import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
-import { checkManifest, clock, decodeSmoke, nearest, type Manifest, type Place } from "./data.ts";
-import { TEXT, type Lang } from "./i18n.ts";
+import { checkManifest, clock, decodeSmoke, nearest, peak, type Manifest, type Place } from "./data.ts";
+import { EXAMPLE, TEXT, type Lang } from "./i18n.ts";
+import { comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
+import type { Answer, Job } from "./model.worker.ts";
 import type { Reply, Request } from "./worker.ts";
 
 class Missing extends Error {}
-const BASE = "data/temuco/2025-07-03/";
+// The measured night is only in private builds; the public one falls back to the made-up example.
+const EPISODES = ["data/temuco/2025-07-03/", "data/temuco/example/"];
+let BASE = EPISODES[0]!;
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as unknown as T;
 const canvas = $<HTMLCanvasElement>("#canvas");
 const ctx = canvas.getContext("2d")!;
@@ -20,15 +24,26 @@ let picked: { lon: number; lat: number } | null = null;
 let time = 0;
 let playing = false;
 let drift = 0;
+let exercise: WhatIf | null = null;
+/** Set while the reader is playing with the wind instead of watching the night. */
+let aim: Wind | null = null;
+let computed = false;
+let progress = "";
+let model: Worker | null = null;
+let modelBusy = false;
+let modelled: number[][] | null = null;
 
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 const ask = (r: Request) => worker.postMessage(r);
 const layer = () => Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
-const reliefLayer = layer(), smokeLayer = layer();
+const reliefLayer = layer(), smokeLayer = layer(), windLayer = layer();
 let ready = false, busy = false, dirty = false;
 
 const color = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const rgb = (name: string) => [1, 3, 5].map((i) => parseInt(color(name).slice(i, i + 2), 16));
+
+/** The words for this episode: the made-up night has its own. */
+const words = () => (manifest.kind === "example" ? { ...TEXT[lang], ...EXAMPLE[lang] } : TEXT[lang]);
 
 const hhmm = (t: number) => `${String(clock(manifest.times[t]!, manifest.utc_offset_minutes).hour).padStart(2, "0")}:00`;
 
@@ -42,7 +57,7 @@ function askRelief() {
 }
 
 function askSmoke() {
-  if (!manifest.smoke || !ready) return;
+  if (!manifest.smoke || !ready || aim) return;
   if (busy) { dirty = true; return; }
   busy = true;
   ask({ type: "smoke", w: 240, h: 196, time, drift, color: rgb("--smoke") });
@@ -63,13 +78,16 @@ function drawMap() {
   ctx.lineJoin = "round";
   ctx.textAlign = "center";
   ctx.drawImage(reliefLayer, 0, 0, canvas.width, canvas.height);
-  if (manifest.smoke) ctx.drawImage(smokeLayer, 0, 0, canvas.width, canvas.height);
+  if (aim) { if (computed) ctx.drawImage(windLayer, 0, 0, canvas.width, canvas.height); }
+  else if (manifest.smoke) ctx.drawImage(smokeLayer, 0, 0, canvas.width, canvas.height);
   for (const [name, lon, lat] of [["Temuco", -72.6, -38.731], ["Padre Las Casas", -72.586, -38.778], ["Cerro Ñielol", -72.583, -38.718]] as const) {
     const [x, y] = project(lon, lat);
     label(name, x, y, 13 * k);
   }
+  // Measurements belong to what happened, not to the exercise.
   const t = Math.round(time);
-  for (const s of manifest.stations) {
+  if (aim) drawArrow(aim, k);
+  for (const s of aim ? [] : manifest.stations) {
     const [x, y] = project(s.lon, s.lat);
     const v = s.pm25[t];
     ctx.beginPath();
@@ -91,8 +109,141 @@ function drawMap() {
   }
 }
 
+function drawArrow({ u, v }: Wind, k: number) {
+  const speed = Math.hypot(u, v), x = 48 * k, y = canvas.height - 48 * k;
+  ctx.beginPath();
+  ctx.arc(x, y, 34 * k, 0, 2 * Math.PI);
+  ctx.fillStyle = color("--paper");
+  ctx.fill();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(-v, u));
+  const half = (8 + 4 * speed) * k;
+  ctx.beginPath();
+  if (speed === 0) ctx.arc(0, 0, 3 * k, 0, 2 * Math.PI);
+  else {
+    ctx.moveTo(-half, 0);
+    ctx.lineTo(half, 0);
+    ctx.moveTo(half - 8 * k, -6 * k);
+    ctx.lineTo(half, 0);
+    ctx.lineTo(half - 8 * k, 6 * k);
+  }
+  ctx.lineWidth = 3 * k;
+  ctx.strokeStyle = color("--ink");
+  ctx.stroke();
+  ctx.restore();
+}
+
+function describeWind() {
+  if (!aim) return;
+  const tx = words(), degrees = comesFrom(aim);
+  $("#windnow").textContent = tx.windNow(tx.compass[Math.round(degrees / 45) % 8]!,
+    Math.hypot(aim.u, aim.v).toLocaleString(lang, { maximumFractionDigits: 1 }));
+  $<HTMLInputElement>("#from").value = String((Math.round(degrees / 15) * 15) % 360);
+  $<HTMLInputElement>("#speed").value = String(Math.round(Math.hypot(aim.u, aim.v) * 2) / 2);
+}
+
+function showFlag() {
+  const tx = words();
+  $("#flag").textContent = aim ? `${progress} ${tx.exercise(exercise!.invented)}`.trim() : smokeFlag(tx);
+}
+
+function stopModel() {
+  model?.terminate();
+  model = null;
+  modelBusy = false;
+}
+
+/** `preview` is the quick look while the finger still moves; it is skipped if one is running. */
+function simulate(preview = false) {
+  if (!exercise || !aim) return;
+  if (modelBusy) {
+    if (preview) return;
+    stopModel();
+  }
+  if (!model) {
+    model = new Worker(new URL("./model.worker.ts", import.meta.url), { type: "module" });
+    model.onmessage = (e: MessageEvent<Answer>) => {
+      const r = e.data;
+      if (!aim) return;
+      if ("error" in r) {
+        // The exercise is optional: its failure must not take the page down.
+        console.error(r.error);
+        stopModel();
+        progress = words().failed;
+        showFlag();
+        return;
+      }
+      windLayer.width = r.w;
+      windLayer.height = r.h;
+      windLayer.getContext("2d")!.putImageData(new ImageData(r.pixels, r.w, r.h), 0, 0);
+      computed = true;
+      canvas.dataset.fine = String(r.fine); // read by scripts/drag.mjs
+      modelBusy = !r.last;
+      progress = r.last ? "" : words().computing(Math.min(r.fine + 1, r.of), r.of);
+      showFlag();
+      drawMap();
+    };
+  }
+  modelBusy = true;
+  progress = words().computing(1, PASSES.fine.hours);
+  showFlag();
+  const job: Job = {
+    wasm: new URL("bruma.wasm", location.href).href,
+    terrain: { url: new URL(BASE + manifest.terrain.file, location.href).href, nx: manifest.terrain.nx, ny: manifest.terrain.ny },
+    bbox: manifest.bbox, exercise, wind: aim, hour: Math.round(time), preview, w: 240, h: 196, color: rgb("--smoke"),
+  };
+  model.postMessage(job);
+}
+
+function setMode(on: boolean) {
+  setPlaying(false);
+  aim = on ? fromDegrees(Number($<HTMLInputElement>("#from").value), Number($<HTMLInputElement>("#speed").value)) : null;
+  computed = false;
+  progress = "";
+  $("#mode").setAttribute("aria-pressed", String(on));
+  $("#mode").textContent = on ? words().back : words().blow;
+  $("#wind").hidden = !on;
+  $("#controls").hidden = on;
+  canvas.classList.toggle("aim", on);
+  if (on) { describeWind(); simulate(); drawMap(); return; }
+  stopModel();
+  showFlag();
+  setTime(time);
+}
+
+/** A drag across the map is the wind: its direction, and its length for strength. */
+function aimByDragging() {
+  let start: [number, number] | null = null;
+  canvas.onpointerdown = (e) => {
+    if (!aim) return;
+    start = [e.clientX, e.clientY];
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove = (e) => {
+    if (!start || !aim) return;
+    const dx = e.clientX - start[0], dy = start[1] - e.clientY;
+    if (Math.hypot(dx, dy) < 8) return;
+    // Half the width of the map is the strongest wind.
+    aim = wind(dx, dy, (Math.hypot(dx, dy) / canvas.clientWidth) * 10);
+    describeWind();
+    simulate(true);
+    drawMap();
+  };
+  canvas.onpointerup = canvas.onpointercancel = () => {
+    if (start && aim) simulate();
+    start = null;
+  };
+  for (const id of ["#from", "#speed"])
+    $<HTMLInputElement>(id).onchange = () => {
+      aim = fromDegrees(Number($<HTMLInputElement>("#from").value), Number($<HTMLInputElement>("#speed").value));
+      describeWind();
+      simulate();
+    };
+}
+
 function drawPlace() {
-  const tx = TEXT[lang], el = $("#place");
+  const tx = words(), el = $("#place");
   if (!picked) { el.textContent = tx.pick; return; }
   const t = Math.round(time);
   const barrio = nearest(places, picked.lon, picked.lat);
@@ -101,8 +252,9 @@ function drawPlace() {
   const h2 = document.createElement("h2");
   h2.textContent = barrio && barrio.km < 0.6 ? `${tx.barrio} ${barrio.item.name}` : tx.here;
   const lines = [
-    tx.near(station.item.name, station.km.toLocaleString(lang, { maximumFractionDigits: 1 })),
+    tx.near(tx.stationName(station.item.name), station.km.toLocaleString(lang, { maximumFractionDigits: 1 })),
     v == null ? tx.missing(hhmm(t)) : tx.measured(Math.round(v), hhmm(t)),
+    showModel() ? tx.atStation(Math.round(modelled![manifest.stations.indexOf(station.item)]![t]!)) : "",
     manifest.advice_allowed ? "" : tx.noAdvice,
   ];
   el.replaceChildren(h2, ...lines.filter(Boolean).map((text) => Object.assign(document.createElement("p"), { textContent: text })));
@@ -110,15 +262,21 @@ function drawPlace() {
 
 const DASH = ["solid", "dashed", "dotted"], SVG_DASH = ["", "7 4", "2 3"];
 
+/** Model against measurement is only a comparison when there is a measurement. */
+const showModel = () => modelled != null && manifest.kind !== "example" && manifest.kind !== "illustration";
+
 function drawChart() {
-  const tx = TEXT[lang], n = manifest.times.length;
-  const max = Math.ceil(Math.max(...manifest.stations.flatMap((s) => s.pm25.map((v) => v ?? 0))) / 100) * 100 || 100;
-  const x = (t: number) => 26 + (t / (n - 1)) * 332, y = (v: number) => 140 - (v / max) * 130;
+  const tx = words(), n = manifest.times.length;
+  const mean = showModel() ? manifest.times.map((_, t) => modelled!.reduce((a, s) => a + s[t]!, 0) / modelled!.length) : [];
+  const max = Math.ceil(Math.max(...mean, ...manifest.stations.flatMap((s) => s.pm25.map((v) => v ?? 0))) / 100) * 100 || 100;
+  const x = (t: number) => 26 + (t / (n - 1)) * 332, y = (v: number) => 200 - (v / max) * 170;
   let svg = "";
   for (let v = 0; v <= max; v += max > 300 ? 200 : 100)
     svg += `<line x1="26" x2="358" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)" stroke-width=".5"/><text x="22" y="${y(v) + 3}" text-anchor="end">${v}</text>`;
   svg += `<line x1="26" x2="358" y1="${y(NORM_UGM3)}" y2="${y(NORM_UGM3)}" stroke="var(--close)" stroke-width="1"/>`;
-  for (let t = 0; t < n; t += 6) svg += `<text x="${x(t)}" y="154" text-anchor="middle">${hhmm(t)}</text>`;
+  for (let t = 0; t < n; t += 6) svg += `<text x="${x(t)}" y="214" text-anchor="middle">${hhmm(t)}</text>`;
+  if (mean.length)
+    svg += `<path d="${mean.map((v, t) => `${t ? "L" : "M"}${x(t).toFixed(1)} ${y(v).toFixed(1)}`).join("")}" fill="none" stroke="var(--smoke)" stroke-width="6" stroke-opacity=".45"/>`;
   manifest.stations.forEach((s, i) => {
     let d = "", pen = false;
     s.pm25.forEach((v, t) => {
@@ -126,18 +284,23 @@ function drawChart() {
       d += `${pen ? "L" : "M"}${x(t).toFixed(1)} ${y(v).toFixed(1)}`;
       pen = true;
     });
-    svg += `<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="${SVG_DASH[i % 3]}"/>`;
+    svg += `<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-dasharray="${SVG_DASH[i % 3]}"/>`;
   });
-  svg += `<line id="cursor" x1="${x(time)}" x2="${x(time)}" y1="10" y2="140" stroke="var(--open)" stroke-width="1.5"/>`;
+  const p = peak(manifest.stations);
+  if (p) {
+    svg += `<circle cx="${x(p.t)}" cy="${y(p.value)}" r="3.5" fill="var(--close)"/><text class="peak" x="${Math.min(Math.max(x(p.t), 70), 290)}" y="14" text-anchor="middle">${tx.peak(Math.round(p.value), hhmm(p.t))}</text>`;
+  }
+  svg += `<line id="cursor" x1="${x(time)}" x2="${x(time)}" y1="24" y2="200" stroke="var(--open)" stroke-width="1.5"/>`;
   $("#series svg").innerHTML = svg;
   $("#series svg").setAttribute("aria-label", tx.chart);
   $("#series h2").textContent = tx.chart;
   $("#series ul").replaceChildren(
     ...manifest.stations.map((s, i) => {
-      const li = Object.assign(document.createElement("li"), { textContent: s.name });
+      const li = Object.assign(document.createElement("li"), { textContent: tx.stationName(s.name) });
       li.style.setProperty("--dash", DASH[i % 3]!);
       return li;
     }),
+    ...(mean.length ? [Object.assign(document.createElement("li"), { textContent: tx.modelLine, className: "model" })] : []),
     Object.assign(document.createElement("li"), { textContent: tx.norm(NORM_UGM3), className: "norm" }));
 }
 
@@ -145,7 +308,7 @@ function setTime(t: number) {
   time = t;
   slider.value = String(t);
   const i = Math.round(t), c = clock(manifest.times[i]!, manifest.utc_offset_minutes);
-  const text = `${c.day}/${c.month} ${hhmm(i)}`;
+  const text = manifest.kind === "example" ? hhmm(i) : `${c.day}/${c.month} ${hhmm(i)}`;
   $("#now").textContent = text;
   slider.setAttribute("aria-valuetext", text);
   const x = 26 + (t / (manifest.times.length - 1)) * 332;
@@ -162,7 +325,7 @@ function setPlaying(on: boolean) {
 }
 
 function render() {
-  const tx = TEXT[lang];
+  const tx = words();
   document.documentElement.lang = lang === "es" ? "es-CL" : "en";
   $("#lang").textContent = tx.other;
   $("#lead").textContent = tx.lead;
@@ -178,7 +341,11 @@ function render() {
   $(".close span").textContent = a?.close != null ? tx.from(hhmm(a.close)) : tx.noClose;
   $("#dirty").textContent = a && !a.everClean ? tx.dirty(NORM_UGM3) : "";
   $("#basis").textContent = a ? tx.basis(...a.openRange) : "";
-  $("#flag").textContent = smokeFlag(tx);
+  showFlag();
+  $("#mode").textContent = aim ? tx.back : tx.blow;
+  $("#from").previousElementSibling!.textContent = tx.from_;
+  $("#speed").previousElementSibling!.textContent = tx.speed;
+  describeWind();
   canvas.setAttribute("aria-label", tx.mapLabel);
   slider.setAttribute("aria-label", tx.hour);
   $("#barrio label").textContent = tx.find;
@@ -195,6 +362,9 @@ function render() {
 }
 
 async function start() {
+  // Offline, a file that was never published fails to fetch instead of answering 404.
+  const probe = await fetch(BASE + "manifest.json").catch(() => null);
+  if (!probe || probe.status === 404) BASE = EPISODES[1]!;
   const json = async (name: string) => {
     const res = await fetch(BASE + name);
     if (res.status === 404) throw new Missing(name);
@@ -203,13 +373,25 @@ async function start() {
   };
   [manifest, places] = await Promise.all([json("manifest.json").then(checkManifest), json("places.json")]);
   slider.max = String(manifest.times.length - 1);
-  // Open on the evening of the first day, when the smoke is building.
-  time = Math.max(0, manifest.times.findIndex((s) => clock(s, manifest.utc_offset_minutes).hour === 22));
+  // The wind exercise is optional: without its inputs the button stays hidden.
+  exercise = await json("whatif.json").catch(() => null);
+  $("#blow").hidden = !exercise;
+  // The animation starts in the afternoon and runs into the night. Without motion, show the night itself.
+  const from = still.matches ? 22 : 16;
+  time = Math.max(0, manifest.times.findIndex((s) => clock(s, manifest.utc_offset_minutes).hour === from));
 
   worker.onmessage = (e: MessageEvent<Reply>) => {
     const r = e.data;
     if (r.type === "error") { fail(r.message); return; }
-    if (r.type === "ready") { ready = true; askRelief(); askSmoke(); return; }
+    if (r.type === "ready") {
+      ready = true;
+      modelled = r.modelled;
+      drawChart();
+      drawPlace();
+      askRelief();
+      askSmoke();
+      return;
+    }
     const target = r.type === "relief" ? reliefLayer : smokeLayer;
     target.width = r.w;
     target.height = r.h;
@@ -241,7 +423,10 @@ async function start() {
   slider.oninput = () => { setPlaying(false); setTime(Number(slider.value)); };
   $("#play").onclick = () => setPlaying(!playing);
   $("#lang").onclick = () => { lang = lang === "es" ? "en" : "es"; render(); };
+  $("#mode").onclick = () => setMode(!aim);
+  aimByDragging();
   canvas.onclick = (e) => {
+    if (aim) return;
     const box = canvas.getBoundingClientRect(), [w, s, east, n] = manifest.bbox;
     picked = { lon: w + ((e.clientX - box.left) / box.width) * (east - w), lat: n - ((e.clientY - box.top) / box.height) * (n - s) };
     find.value = "";
@@ -261,7 +446,8 @@ async function start() {
   setPlaying(!still.matches);
 }
 
-function smokeFlag(tx: (typeof TEXT)[keyof typeof TEXT]): string {
+function smokeFlag(tx: ReturnType<typeof words>): string {
+  if (manifest.kind === "example") return tx.modelled;
   if (manifest.kind === "illustration") return tx.illustration;
   if (!manifest.smoke) return tx.noSmoke;
   // A validated model with a stated range needs no warning.

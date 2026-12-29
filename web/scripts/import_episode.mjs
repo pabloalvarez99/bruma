@@ -1,0 +1,21 @@
+// Turns pipeline's output into the page's copy of an episode:
+//   node scripts/import_episode.mjs CACHE_DIR EPISODE OUT_DIR
+// The smoke is averaged onto a coarser grid to stay under 30 kB.
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { placesFrom } from "./places.mjs";
+import { packSmoke, resample, unpackSmoke } from "./smoke.mjs";
+
+const [cache, episode, out] = process.argv.slice(2);
+const from = join(cache, "out", episode);
+const manifest = JSON.parse(readFileSync(join(from, "manifest.json"), "utf8"));
+const { nx, ny, max_ugm3: max } = manifest.smoke, NX = 48, NY = 39;
+const frames = unpackSmoke(readFileSync(join(from, manifest.smoke.file)), nx * ny, max)
+  .map((c) => resample(c, nx, ny, NX, NY));
+
+mkdirSync(out, { recursive: true });
+writeFileSync(join(out, "smoke.gz"), packSmoke(frames, max));
+manifest.smoke = { file: "smoke.gz", nx: NX, ny: NY, max_ugm3: max, encoding: "delta-gzip" };
+writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest));
+for (const file of [manifest.terrain.file, "whatif.json"]) copyFileSync(join(from, file), join(out, file));
+writeFileSync(join(out, "places.json"), JSON.stringify(placesFrom(cache)));
