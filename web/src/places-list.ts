@@ -1,8 +1,8 @@
 // The map as figures, one per neighbourhood, for those who cannot read the picture.
 import { decodeSmoke, type Manifest } from "./data.ts";
 
-/** Model smoke at a point, hour by hour; null outside the field. */
-export function series(frames: Uint8Array, manifest: Manifest, lon: number, lat: number): number[] | null {
+/** Model smoke at a point, hour by hour; null outside the field, and in any hour with no figure. */
+export function series(frames: Uint8Array, manifest: Manifest, lon: number, lat: number): (number | null)[] | null {
   const s = manifest.smoke!, [west, south, east, north] = manifest.bbox;
   const x = Math.floor(((lon - west) / (east - west)) * s.nx), y = Math.floor(((north - lat) / (north - south)) * s.ny);
   if (x < 0 || y < 0 || x >= s.nx || y >= s.ny) return null;

@@ -5,12 +5,12 @@ export function unpackSmoke(file, cells, max) {
   const q = new Uint8Array(gunzipSync(file));
   for (let i = cells; i < q.length; i++) q[i] = (q[i] + q[i - cells]) & 255;
   return Array.from({ length: q.length / cells }, (_, t) =>
-    Float32Array.from(q.subarray(t * cells, (t + 1) * cells), (b) => Math.expm1((b / 255) * Math.log1p(max))));
+    Float32Array.from(q.subarray(t * cells, (t + 1) * cells), (b) => (b === 255 ? NaN : Math.expm1((b / 255) * Math.log1p(max)))));
 }
 
 export function packSmoke(frames, max) {
   const cells = frames[0].length, q = new Uint8Array(frames.length * cells), k = 255 / Math.log1p(max);
-  frames.forEach((c, t) => c.forEach((v, i) => (q[t * cells + i] = Math.min(Math.round(k * Math.log1p(v)), 255) & 0xfc)));
+  frames.forEach((c, t) => c.forEach((v, i) => (q[t * cells + i] = Number.isFinite(v) ? Math.min(Math.round(k * Math.log1p(v)), 255) & 0xfc : 255)));
   return gzipSync(Uint8Array.from(q, (v, i) => (i < cells ? v : (v - q[i - cells]) & 255)), { level: 9 });
 }
 

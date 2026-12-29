@@ -88,14 +88,14 @@ Unlike the internal Rust physics grids (`bruma-wind` and `bruma-dispersion`, whi
 - **Layout:** time-major `(t * smoke.ny + j) * smoke.nx + i`.
 - **Encoding:** a ground-level concentration $c \ge 0$ ($\mu\text{g/m}^3$ from modelled sources) is stored with logarithmic compression up to `max_ugm3` ($c_{\max}$):
 
-  $$b = \min\!\left(255,\ \operatorname{round}\!\left(255 \frac{\ln(1 + c)}{\ln(1 + c_{\max})}\right)\right).$$
+  $$b = \min\!\left(254,\ \operatorname{round}\!\left(255 \frac{\ln(1 + c)}{\ln(1 + c_{\max})}\right)\right).$$
 
   `decodeSmoke(b, max_ugm3)` in `web/src/data.ts` recovers $c$ via:
 
   $$c = \exp\!\left(\frac{b}{255}\ln(1 + c_{\max})\right) - 1.$$
 
-  At $c_{\max} = 500\ \mu\text{g/m}^3$, quantisation error stays within $2\% + 0.01\ \mu\text{g/m}^3$ across $[0, 500]$ (`web/test/core.test.ts`). Byte `255` indicates saturation ($c \ge c_{\max}$). Both statements hold for `smoke.bin` only; `smoke.gz` truncates (below).
+  At $c_{\max} = 500\ \mu\text{g/m}^3$, quantisation error stays within $2\% + 0.01\ \mu\text{g/m}^3$ across $[0, 500]$ (`web/test/core.test.ts`). Saturation is byte `254`. Byte `255` means there is no figure for that cell (the value was not finite): the page draws it hatched grey, never as clean air. The error bound holds for `smoke.bin` only; `smoke.gz` truncates (below).
 
 ### `smoke.gz` (`"delta-gzip"`)
 
-What the example and `import_episode.mjs` write (`web/scripts/smoke.mjs`, read back by `undelta` in `web/src/data.ts` and `web/src/worker.ts`). The bytes `q` are the log encoding above, truncated down to a multiple of 4 (`& 0xfc`), so the largest byte is 252, not 255, and nothing saturates: with `max_ugm3` 800 a decoded value can be up to about 9 % below the true one, and the "2 % + 0.01" bound above does not apply. Per cell, frame 0 is stored as is and each later frame as `(q[t] - q[t-1]) mod 256`; the whole array is then gzipped (level 9). Decoding: gunzip, then `q[i] += q[i - nx*ny]` (mod 256) for every `i >= nx*ny`. A server may already have undone the gzip; the first two bytes (`0x1f 0x8b`) tell. The page's grid is 48 x 39 and stays under 30 kB.
+What the example and `import_episode.mjs` write (`web/scripts/smoke.mjs`, read back by `undelta` in `web/src/data.ts` and `web/src/worker.ts`). The bytes `q` are the log encoding above, truncated down to a multiple of 4 (`& 0xfc`), so the largest figure is 252, not 254, and nothing saturates (`255`, no figure, is kept as is): with `max_ugm3` 800 a decoded value can be up to about 9 % below the true one, and the "2 % + 0.01" bound above does not apply. Per cell, frame 0 is stored as is and each later frame as `(q[t] - q[t-1]) mod 256`; the whole array is then gzipped (level 9). Decoding: gunzip, then `q[i] += q[i - nx*ny]` (mod 256) for every `i >= nx*ny`. A server may already have undone the gzip; the first two bytes (`0x1f 0x8b`) tell. The page's grid is 48 x 39 and stays under 30 kB.

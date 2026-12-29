@@ -43,8 +43,12 @@ export function unusable(m: Manifest, city: string, now: number): "city" | "stal
   return current ? null : "stale";
 }
 
-/** Inverse of round(255 * ln(1 + c) / ln(1 + max)). */
-export const decodeSmoke = (byte: number, max: number): number => Math.expm1((byte / 255) * Math.log1p(max));
+/** Smoke byte of a cell the model has no figure for; no concentration is encoded as it. */
+export const NO_DATA = 255;
+
+/** Inverse of round(255 * ln(1 + c) / ln(1 + max)); null where there is no figure. */
+export const decodeSmoke = (byte: number, max: number): number | null =>
+  byte === NO_DATA ? null : Math.expm1((byte / 255) * Math.log1p(max));
 
 /** Distance in km, flat-earth; fine inside one city. */
 export function km(lon1: number, lat1: number, lon2: number, lat2: number): number {

@@ -43,9 +43,16 @@ impl Local<'_> {
     }
 }
 
+/// Smoke byte of a cell with no figure; the page draws it as unknown.
+pub const NO_DATA: u8 = 255;
+
 /// `round(255 ln(1 + c) / ln(1 + max))`, saturating at 255, then rounded down
-/// to a multiple of 4 so that the field compresses.
+/// to a multiple of 4 so that the field compresses: figures end at 252.
+/// A value that is not finite is [`NO_DATA`], never clean air.
 pub fn smoke_byte(c: f32, max: f32) -> u8 {
+    if !c.is_finite() {
+        return NO_DATA;
+    }
     (255.0 * libm::log1pf(c.max(0.0)) / libm::log1pf(max))
         .round()
         .min(255.0) as u8
@@ -81,5 +88,12 @@ mod tests {
         assert_eq!(smoke_byte(1e9, 800.0), 252);
         let back = libm::expm1f(f32::from(smoke_byte(100.0, 800.0)) / 255.0 * libm::log1pf(800.0));
         assert!(back <= 101.0 && back > 90.0, "{back}");
+    }
+
+    #[test]
+    fn a_missing_value_is_never_encoded_as_clean_air() {
+        for c in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            assert_eq!(smoke_byte(c, 800.0), NO_DATA);
+        }
     }
 }

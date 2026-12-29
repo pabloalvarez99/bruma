@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { advise, cityMean } from "../src/advice.ts";
 import { clock, decodeSmoke, km, type Station, peak, undelta } from "../src/data.ts";
 import { opacity, smoke } from "../src/draw.ts";
+import { TEXT } from "../src/i18n.ts";
 
 const times = Array.from({ length: 25 }, (_, i) => new Date(Date.UTC(2025, 6, 3, 16 + i)).toISOString());
 const station = (pm25: (number | null)[]): Station => ({ id: "x", name: "x", lon: 0, lat: 0, pm25 });
@@ -26,6 +27,29 @@ test("tomorrow morning is not offered as tonight's window", () => {
   assert.ok(a.open < 7);
 });
 
+test("a dirty window is warned about, even if a later hour was clean", () => {
+  const a = advise([day((i) => (i === 20 ? 40 : 300))], times, -240)!;
+  assert.equal(a.everClean, true);
+  assert.equal(a.dirty, "window");
+  assert.equal(advise([day(() => 80)], times, -240)!.dirty, "day");
+  assert.equal(advise([day(() => 40)], times, -240)!.dirty, null);
+});
+
+test("a reading that is not a number does not decide the window", () => {
+  const a = advise([day((i) => (i === 0 ? NaN : i === 3 || i === 4 ? 10 : 300))], times, -240)!;
+  assert.equal(a.open, 3);
+  assert.deepEqual(a.openRange, [10, 10]);
+});
+
+test("stations missing from the window are counted out, and the page says so", () => {
+  const a = advise([day(() => 40), day(() => null), day((i) => (i === 0 ? 40 : null))], times, -240)!;
+  assert.equal(a.full, 1);
+  for (const lang of ["es", "en"] as const) {
+    assert.match(TEXT[lang].basis(40, 40, "w", a.full, 3), /1 (de|of) 3/);
+    assert.doesNotMatch(TEXT[lang].basis(40, 40, "w", a.full, 3), /tres|three/);
+  }
+});
+
 test("a dirty day is never called clean, and a flat one has no closing hour", () => {
   const a = advise([day(() => 80)], times, -240)!;
   assert.equal(a.everClean, false);
@@ -40,7 +64,7 @@ test("missing readings are skipped, not read as zero", () => {
 
 test("smoke bytes decode to the values the contract encodes", () => {
   for (const c of [0, 10, 50, 500])
-    assert.ok(Math.abs(decodeSmoke(Math.round((255 * Math.log1p(c)) / Math.log1p(500)), 500) - c) <= c * 0.02 + 0.01);
+    assert.ok(Math.abs(decodeSmoke(Math.round((255 * Math.log1p(c)) / Math.log1p(500)), 500)! - c) <= c * 0.02 + 0.01);
 });
 
 test("no smoke is drawn for clean air, and texture does not erase dense smoke", () => {
@@ -48,7 +72,7 @@ test("no smoke is drawn for clean air, and texture does not erase dense smoke", 
   assert.ok(opacity(100) < opacity(300));
   const clear = smoke(new Uint8Array(4), new Uint8Array(4), 0, 2, 2, 500, 8, 8, 0, [1, 2, 3]);
   assert.ok(clear.every((v) => v === 0));
-  const thick = new Uint8Array(4).fill(255);
+  const thick = new Uint8Array(4).fill(254);
   const dense = smoke(thick, thick, 0, 2, 2, 500, 8, 8, 3, [1, 2, 3]);
   for (let i = 3; i < dense.length; i += 4) assert.ok(dense[i]! > 100);
 });

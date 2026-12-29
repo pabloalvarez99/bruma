@@ -7,7 +7,7 @@ export type Request =
   | { type: "relief"; w: number; h: number; theme: Theme; night: boolean }
   | { type: "smoke"; w: number; h: number; time: number; drift: number; color: number[] };
 /** The smoke field's value at each station, hour by hour. */
-export type Reply = { type: "ready"; modelled: number[][] | null } | { type: "error"; message: string }
+export type Reply = { type: "ready"; modelled: (number | null)[][] | null } | { type: "error"; message: string }
   | { type: "relief" | "smoke"; w: number; h: number; pixels: Uint8ClampedArray<ArrayBuffer>; night?: boolean };
 
 let manifest: Manifest;

@@ -1,4 +1,6 @@
 // Pure pixel code, run inside the worker.
+import { NO_DATA } from "./data.ts";
+
 export interface Theme { low: number[]; high: number[]; line: number[]; smoke: number[] }
 
 function sample(grid: ArrayLike<number>, nx: number, ny: number, u: number, v: number): number {
@@ -81,9 +83,17 @@ export function smoke(a: Uint8Array, b: Uint8Array, mix: number, nx: number, ny:
   w: number, h: number, drift: number, color: number[]): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(w * h * 4);
   const log = Math.log1p(max) / 255;
-  const field = upsample(Float32Array.from(a, (p, i) => p + (b[i]! - p) * mix), nx, ny, w, h);
+  const missing = Float32Array.from(a, (p, i) => Number((mix < 1 && p === NO_DATA) || (mix > 0 && b[i] === NO_DATA)));
+  const unknown = missing.includes(1) ? upsample(missing, nx, ny, w, h) : null;
+  const field = upsample(Float32Array.from(a, (p, i) => (missing[i] ? 0 : p + (b[i]! - p) * mix)), nx, ny, w, h);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
+      // Grey hatching, as between stations: an unknown cell must not look like clean air.
+      if (unknown && unknown[y * w + x]! > 0) {
+        const grey = (x + y) % 8 < 3 ? 0x5a : 0xa8;
+        out.set([grey, grey, grey, 255], (y * w + x) * 4);
+        continue;
+      }
       const alpha = opacity(Math.expm1(field[y * w + x]! * log));
       if (alpha === 0) continue;
       const texture = 0.65 * noise(x / 22 - drift, y / 16) + 0.35 * noise(x / 9 - drift * 1.7, y / 8 + drift * 0.4);

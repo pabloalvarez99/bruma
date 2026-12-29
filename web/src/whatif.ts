@@ -1,5 +1,5 @@
 // Inputs and outputs of the "move the wind" exercise. The model itself is WASM.
-import { km } from "./data.ts";
+import { km, NO_DATA } from "./data.ts";
 
 export interface Met {
   u10: number; v10: number; u_top: number; v_top: number;
@@ -62,7 +62,10 @@ export function modelSources(sources: WhatIf["sources"], [west, south]: number[]
 export function encodeFrame(c: Float32Array, nx: number, ny: number): Uint8Array {
   const out = new Uint8Array(nx * ny), k = 255 / Math.log1p(MAX_UGM3);
   for (let j = 0; j < ny; j++)
-    for (let i = 0; i < nx; i++) out[(ny - 1 - j) * nx + i] = Math.min(Math.round(k * Math.log1p(c[j * nx + i]!)), 255);
+    for (let i = 0; i < nx; i++) {
+      const v = c[j * nx + i]!;
+      out[(ny - 1 - j) * nx + i] = Number.isFinite(v) ? Math.min(Math.round(k * Math.log1p(Math.max(v, 0))), NO_DATA - 1) : NO_DATA;
+    }
   return out;
 }
 

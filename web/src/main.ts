@@ -57,7 +57,7 @@ let computed = false;
 let progress = "";
 let model: Worker | null = null;
 let modelBusy = false;
-let modelled: number[][] | null = null;
+let modelled: (number | null)[][] | null = null;
 
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 const ask = (r: Request) => worker.postMessage(r);
@@ -384,9 +384,10 @@ function drawPlace() {
   h2.textContent = barrio && barrio.km < 0.6 ? `${tx.barrio} ${barrio.item.name}` : tx.here;
   // Beside a station, its reading. Elsewhere nobody knows: how far the official one is, and where to read it.
   const near = hasStation(station.km);
+  const model = showModel() ? modelled![manifest.stations.indexOf(station.item)]![t]! : undefined;
   const figures = near ? [
     v == null ? tx.missing(hhmm(t)) : tx.measured(Math.round(v), hhmm(t)),
-    showModel() ? tx.atStation(Math.round(modelled![manifest.stations.indexOf(station.item)]![t]!)) : "",
+    model === undefined ? "" : model === null ? tx.modelMissing : tx.atStation(Math.round(model)),
     tx.near(tx.stationName(station.item.name), station.km.toLocaleString(lang, { maximumFractionDigits: 1 })),
   ] : [];
   const lines = [manifest.advice_allowed ? "" : tx.noAdvice, ...figures].filter(Boolean).map(paragraph);
@@ -406,8 +407,10 @@ const showModel = () => modelled != null && manifest.kind !== "example" && manif
 
 function drawChart() {
   const tx = words(), n = manifest.times.length;
-  const mean = showModel() ? manifest.times.map((_, t) => modelled!.reduce((a, s) => a + s[t]!, 0) / modelled!.length) : [];
-  const max = Math.ceil(Math.max(...mean, ...manifest.stations.flatMap((s) => s.pm25.map((v) => v ?? 0))) / 100) * 100 || 100;
+  // An hour the model lacks at any station is a gap in its line, not a lower mean.
+  const mean = showModel() ? manifest.times.map((_, t) =>
+    modelled!.some((s) => s[t] == null) ? null : modelled!.reduce((a, s) => a + s[t]!, 0) / modelled!.length) : [];
+  const max = Math.ceil(Math.max(...mean.map((v) => v ?? 0), ...manifest.stations.flatMap((s) => s.pm25.map((v) => v ?? 0))) / 100) * 100 || 100;
   const x = (t: number) => 26 + (t / (n - 1)) * 332, y = (v: number) => 200 - (v / max) * 170;
   let svg = "";
   for (let v = 0; v <= max; v += max > 300 ? 200 : 100)
@@ -415,7 +418,7 @@ function drawChart() {
   svg += `<line x1="26" x2="358" y1="${y(NORM_UGM3)}" y2="${y(NORM_UGM3)}" stroke="var(--close)" stroke-width="1"/>`;
   for (let t = 0; t < n; t += 6) svg += `<text x="${x(t)}" y="214" text-anchor="middle">${hhmm(t)}</text>`;
   if (mean.length)
-    svg += `<path d="${mean.map((v, t) => `${t ? "L" : "M"}${x(t).toFixed(1)} ${y(v).toFixed(1)}`).join("")}" fill="none" stroke="var(--smoke)" stroke-width="6" stroke-opacity=".45"/>`;
+    svg += `<path d="${mean.map((v, t) => v == null ? "" : `${mean[t - 1] != null ? "L" : "M"}${x(t).toFixed(1)} ${y(v).toFixed(1)}`).join("")}" fill="none" stroke="var(--smoke)" stroke-width="6" stroke-opacity=".45"/>`;
   manifest.stations.forEach((s, i) => {
     let d = "", pen = false;
     s.pm25.forEach((v, t) => {
@@ -534,8 +537,8 @@ function render() {
   for (const mark of document.querySelectorAll("#advice em")) mark.textContent = manifest.kind === "example" ? tx.invented : "";
   $(".open span").textContent = a ? `${hhmm(a.open)}–${hhmm(a.open + 2)}` : "–";
   $(".close span").textContent = a?.close != null ? tx.from(hhmm(a.close)) : tx.noClose;
-  $("#dirty").textContent = a && !a.everClean ? tx.dirty(NORM_UGM3) : "";
-  $("#basis").textContent = a ? tx.basis(...a.openRange, `${hhmm(a.open)}–${hhmm(a.open + 2)}`) : "";
+  $("#dirty").textContent = a?.dirty ? (a.dirty === "day" ? tx.dirty : tx.dirtyWindow)(NORM_UGM3) : "";
+  $("#basis").textContent = a ? tx.basis(...a.openRange, `${hhmm(a.open)}–${hhmm(a.open + 2)}`, a.full, manifest.stations.length) : "";
   const share = $<HTMLButtonElement>("#share");
   share.hidden = !a || a.close == null;
   share.textContent = tx.share;
