@@ -43,13 +43,35 @@ fn hindcast(cache: &Path, name: &str) -> Result<Option<Series>, Box<dyn Error>> 
     }
 }
 
-/// Each candidate on the nights that choose and on the others, with the one
-/// emission factor fitted on the former.
+/// Each candidate next to the rivals, on the nights that choose and on the
+/// others, all on the same station-hours. "x" is the one factor of that row,
+/// fitted on the choosing weeks, rivals included. No factor is printed: with
+/// the forecast it would give an average of the readings away.
 fn candidates(cache: &Path) -> Result<(), Box<dyn Error>> {
     const MODEL: usize = 4;
     let choosing = |s: &Sample| chooses(s.night);
     let held_out = |s: &Sample| !chooses(s.night);
-    let mut header = false;
+    let count = |s: &[Sample], keep: &dyn Fn(&Sample) -> bool| {
+        let mut nights: Vec<i64> = s.iter().filter(|s| keep(s)).map(|s| s.night).collect();
+        let hours = nights.len();
+        nights.dedup();
+        (nights.len(), hours)
+    };
+    let row = |name: &str, s: &[Sample], k: usize| {
+        let factor = emission_factor(s, k, &choosing);
+        let cell = |scale, keep: &dyn Fn(&Sample) -> bool| {
+            let x = score(s, k, scale, keep);
+            format!("{:.1} ({:.2})", x.rmse, x.csi)
+        };
+        println!(
+            "{name:<20} {:>14} {:>14} {:>14} {:>14}",
+            cell(1.0, &choosing),
+            cell(factor, &choosing),
+            cell(1.0, &held_out),
+            cell(factor, &held_out)
+        );
+    };
+    let mut first: Option<usize> = None;
     for name in CANDIDATES.map(|c| c.name) {
         let mut w = winter(cache, 2025, None)?;
         let Some(series) = hindcast(cache, &format!("2025-{name}"))? else {
@@ -57,25 +79,21 @@ fn candidates(cache: &Path) -> Result<(), Box<dyn Error>> {
         };
         w.model = Some(series);
         let s = samples(&w, &w);
-        let k = emission_factor(&s, MODEL, &choosing);
-        if !header {
+        let size = (count(&s, &choosing), count(&s, &held_out));
+        if first.is_none() {
+            let ((a, b), (c, d)) = size;
             println!(
-                "\nCalm-air candidates, whole night, RMSE (CSI). Factor fitted on the choosing weeks.\n{:<10} {:>6} {:>14} {:>14} {:>14} {:>14}",
-                "candidate", "factor", "choose, as is", "choose, x", "other, as is", "other, x"
+                "\nCalm-air candidates, whole night, RMSE µg/m³ (CSI of bad hours).\nChoosing weeks: {a} nights, {b} station-hours. Other weeks: {c} nights, {d} station-hours.\n{:<20} {:>14} {:>14} {:>14} {:>14}",
+                "", "choose, as is", "choose, x", "other, as is", "other, x"
             );
-            header = true;
+            for (k, rival) in names(false).iter().enumerate() {
+                row(rival, &s, k);
+            }
         }
-        let cell = |scale, keep: &dyn Fn(&Sample) -> bool| {
-            let x = score(&s, MODEL, scale, keep);
-            format!("{:.1} ({:.2})", x.rmse, x.csi)
-        };
-        println!(
-            "{name:<10} {k:>6.2} {:>14} {:>14} {:>14} {:>14}",
-            cell(1.0, &choosing),
-            cell(k, &choosing),
-            cell(1.0, &held_out),
-            cell(k, &held_out)
-        );
+        if *first.get_or_insert(s.len()) != s.len() {
+            return Err(format!("candidate {name} is scored on other station-hours").into());
+        }
+        row(&format!("model {name}"), &s, MODEL);
     }
     Ok(())
 }
