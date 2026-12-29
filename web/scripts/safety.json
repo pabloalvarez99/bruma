@@ -15,11 +15,19 @@
     { "kind": "authority", "page": "", "over": "#advice .open", "href": "https://airechile.mma.gob.cl/recomendaciones", "es": "MMA", "en": "MMA" },
     { "kind": "authority", "page": "", "over": "#advice .open", "href": "tel:6003607777", "es": "600 360 7777", "en": "600 360 7777" },
     { "kind": "authority", "page": "", "over": "#advice .open", "es": "el uso de mascarillas en adultos mayores, niños, embarazadas y enfermos crónicos", "en": "el uso de mascarillas en adultos mayores, niños, embarazadas y enfermos crónicos" },
-    { "kind": "carbon-monoxide", "page": "humo.html", "over": "#stoves", "es": "El monóxido de carbono se genera durante la combustión y es un gas venenoso", "en": "Carbon monoxide from burning is a poisonous gas you cannot see or smell." },
+    { "kind": "carbon-monoxide", "page": "humo.html", "over": "#stoves", "es": "El monóxido de carbono se genera durante la combustión y es un gas venenoso", "en": "The carbon monoxide quote below comes from SEC's page on gas and paraffin heaters only." },
+    { "kind": "carbon-monoxide", "page": "humo.html", "over": "#stoves", "es": "estufas a gas y parafina", "en": "gas and paraffin heaters only" },
+    { "kind": "carbon-monoxide", "page": "humo.html", "over": "#stoves", "href": "https://www.minsal.cl/", "es": "minsal.cl", "en": "minsal.cl" },
     { "kind": "carbon-monoxide", "page": "humo.html", "over": "#stoves", "href": "https://www.sec.cl/consejos-calefaccion/", "es": "SEC, consejos de calefacción", "en": "SEC, consejos de calefacción" },
     { "kind": "limit", "page": "humo.html", "over": "#fire", "es": "no para el de las estufas", "en": "for wildfire smoke, not stove smoke" },
     { "kind": "limit", "page": "humo.html", "over": "#guide ul", "es": "bruma no agrega consejos propios", "en": "bruma adds no advice of its own" },
     { "kind": "authority", "page": "humo.html", "over": "#fire", "href": "tel:6003607777", "es": "600 360 7777", "en": "600 360 7777" },
+    { "kind": "authority", "page": "", "over": "#advice .open", "href": "https://sinca.mma.gob.cl/index.php/region/index/id/IX", "es": "Medición de hoy (SINCA)", "en": "Today's readings (SINCA)" },
+    { "kind": "authority", "page": "confianza.html", "over": "#guide h2", "href": "https://sinca.mma.gob.cl/index.php/region/index/id/IX", "es": "Medición de hoy en SINCA", "en": "Today's readings at SINCA" },
+    { "kind": "authority", "page": "confianza.html", "over": "#guide h2", "href": "https://airechile.mma.gob.cl/recomendaciones", "es": "Recomendaciones oficiales", "en": "Official recommendations" },
+    { "kind": "carbon-monoxide", "page": "hoja.html", "over": "footer", "es": "Estufas a gas y parafina", "en": "Estufas a gas y parafina" },
+    { "kind": "authority", "page": "hoja.html", "over": "#smoke", "href": "tel:6003607777", "es": "600 360 7777", "en": "600 360 7777" },
+    { "kind": "limit", "page": "hoja.html", "over": "#smoke", "es": "no es un documento del MINSAL ni del Ministerio del Medio Ambiente", "en": "no es un documento del MINSAL ni del Ministerio del Medio Ambiente" },
     { "kind": "unvalidated", "page": "confianza.html", "over": "#guide h2", "es": "Hasta que gane, bruma no da consejos por barrio.", "en": "Until it wins, bruma gives no neighbourhood advice." }
   ]
 }

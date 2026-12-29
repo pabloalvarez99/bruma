@@ -71,3 +71,10 @@ export function beatenBy(s: Extract<Scores, { rows: Row[] }>): string[] {
   const ours = s.rows.find((r) => r.name === s.ours)!;
   return s.rows.filter((r) => !r.name.startsWith("bruma") && r.rmse <= ours.rmse).map((r) => r.name);
 }
+
+/** What to say in large type when a rival does as well as us or better; null otherwise. */
+export function lostTo(s: Scores): "persistence" | "other" | null {
+  if (s.status === "pending") return null;
+  const worse = beatenBy(s);
+  return worse.includes("persistence") ? "persistence" : worse.length ? "other" : null;
+}

@@ -1,5 +1,5 @@
-import { startLang } from "./i18n.ts";
-import { beatenBy, checkScores, type Scores } from "./scores.ts";
+import { LOST, startLang } from "./i18n.ts";
+import { beatenBy, checkScores, lostTo, type Scores } from "./scores.ts";
 
 const es = startLang() === "es";
 const NAMES: Record<string, [string, string]> = {
@@ -15,6 +15,10 @@ const ABOUT: [string, string, string, string][] = [
   ["hourly mean", "El promedio de lo medido a esa hora durante el invierno.", "Average for the hour", "The average measured at that hour over the winter."],
   ["CAMS", "El pronóstico mundial del servicio europeo Copernicus, sin ajustes.", "CAMS", "The global forecast of Europe's Copernicus service, as it comes."],
 ];
+// What still serves someone deciding tonight, whatever the result: same order as the links.
+const INSTEAD = es
+  ? ["Lo que sí sirve para decidir esta noche:", "Recomendaciones oficiales (MMA)", "Medición de hoy en SINCA", "Aviso oficial de hoy (Aire Chile)", "Salud Responde: 600 360 7777", "Qué hacer con humo"]
+  : ["What does help you decide tonight:", "Official recommendations (MMA, in Spanish)", "Today's readings at SINCA", "Today's official notice (Aire Chile)", "Salud Responde: 600 360 7777", "What to do when there is smoke"];
 const T = es
   ? { back: "← bruma, el mapa", title: "Qué tan confiable es", rivals: "Los tres métodos simples",
       intro: "Un modelo solo vale si se equivoca menos que métodos que cualquiera puede hacer. Aquí se muestran los resultados, gane o pierda.",
@@ -51,11 +55,19 @@ $("#back").textContent = T.back;
 $("h1").textContent = T.title;
 $("#intro").textContent = T.intro;
 $("h2").textContent = T.rivals;
+$("#instead p").textContent = INSTEAD[0]!;
+document.querySelectorAll("#instead a").forEach((a, i) => (a.textContent = INSTEAD[i + 1]!));
 $("dl").replaceChildren(...ABOUT.flatMap(([id, esText, , enText]) => [el("dt", name(id)), el("dd", es ? esText : enText)]));
 
 function show(s: Scores) {
   if (s.status === "pending") { $("#verdict").textContent = T.pending; return; }
   const worse = beatenBy(s);
+  const lost = lostTo(s);
+  if (lost) {
+    $("#lost").textContent = LOST[es ? "es" : "en"][lost];
+    $("#lost").hidden = false;
+    $("#intro").hidden = true;
+  }
   $("#verdict").textContent = [worse.length ? T.lose(worse.map(name).join(", ")) : T.win,
     s.status === "calibration" ? T.calibration : ""].filter(Boolean).join(" ");
   const number = (v: number) => v.toLocaleString(es ? "es-CL" : "en", { maximumFractionDigits: 0 });

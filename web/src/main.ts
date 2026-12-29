@@ -4,7 +4,9 @@ import { advise, NORM_UGM3 } from "./advice.ts";
 import { card } from "./card.ts";
 import { DAY, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, unusable, type Manifest, type Place } from "./data.ts";
-import { EXAMPLE, startLang, TEXT, type Lang } from "./i18n.ts";
+import { checkScores, lostTo } from "./scores.ts";
+import { keep, stored } from "./store.ts";
+import { EXAMPLE, LOST, startLang, TEXT, type Lang } from "./i18n.ts";
 import { amount, byName } from "./places-list.ts";
 import { chooseStoves, comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
 import type { Answer, Job } from "./model.worker.ts";
@@ -30,6 +32,16 @@ const dark = matchMedia("(prefers-color-scheme: dark)");
 declare const __MEASURED__: boolean;
 
 let lang: Lang = startLang();
+// A result that cannot be read says nothing here; the results page reports that.
+let lost: ReturnType<typeof lostTo> = null;
+const sayLost = () => {
+  if (!lost) return;
+  const line = document.querySelector<HTMLElement>("#lost")!;
+  line.querySelector("a")!.textContent = LOST[lang][lost];
+  line.hidden = false;
+};
+fetch("data/temuco/scores.json").then((r) => r.json()).then(checkScores)
+  .then((s) => { lost = lostTo(s); sayLost(); }).catch(() => {});
 let manifest: Manifest;
 let places: Place[] = [];
 let picked: { lon: number; lat: number } | null = null;
@@ -443,6 +455,8 @@ function render() {
   $("#official h2").textContent = tx.officialTitle;
   $("#official .more").textContent = tx.guide;
   $("#trustlink").textContent = tx.trust;
+  $("#today").textContent = tx.today;
+  sayLost();
   const a = advise(manifest.stations, manifest.times, manifest.utc_offset_minutes);
   $("#hindsight").textContent = tx.hindsight;
   $(".open b").textContent = tx.open;
@@ -556,7 +570,7 @@ async function start() {
     if (!place) return;
     picked = { lon: place.lon, lat: place.lat };
     find.value = place.name;
-    localStorage.setItem("barrio", place.name);
+    keep("barrio", place.name);
     drawPlace();
     drawMap();
   };
@@ -564,14 +578,14 @@ async function start() {
     .map((value) => Object.assign(document.createElement("option"), { value })));
   find.onchange = () => choose(find.value);
   render();
-  choose(localStorage.getItem("barrio") ?? "");
+  choose(stored("barrio") ?? "");
 
   slider.oninput = () => { setPlaying(false); setTime(Number(slider.value)); };
   $("#list").ontoggle = drawList;
   $("#play").onclick = () => setPlaying(!playing);
   $("#lang").onclick = () => {
     lang = lang === "es" ? "en" : "es";
-    localStorage.setItem("idioma", lang);
+    keep("idioma", lang);
     render();
   };
   $("#mode").onclick = () => setMode(!aim);
@@ -626,4 +640,4 @@ function fail(error: unknown) {
 }
 
 start().catch(fail);
-if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
