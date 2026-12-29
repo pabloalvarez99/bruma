@@ -63,3 +63,15 @@ See [`docs/first-tasks.md`](docs/first-tasks.md) for five concrete, self-contain
 3. Open a pull request stating **who the change helps and to do what**, what you measured or tested, and any limitation left open.
 
 By contributing code to this repository, you agree that your code contributions are licensed under the [MIT License](LICENSE).
+
+## How-tos
+
+Short guides, for people and for coding assistants:
+
+- [A linear branch](.agents/skills/linear-branch/SKILL.md)
+- [Test on GitHub](.agents/skills/test-on-github/SKILL.md)
+- [Add a test without leaving a hole](.agents/skills/add-a-test/SKILL.md)
+- [A wait that runs out is a failure](.agents/skills/timeouts-fail/SKILL.md)
+- [What protects people](.agents/skills/protective-warning/SKILL.md)
+- [Not knowing is not clean air](.agents/skills/not-found-is-a-claim/SKILL.md)
+- [Blind review](.agents/skills/blind-review/SKILL.md)
