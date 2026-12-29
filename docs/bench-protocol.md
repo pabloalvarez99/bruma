@@ -22,7 +22,8 @@ without the factor, next to the rivals. If a rival does better, we say so.
 to the candidates were all seen on winter 2025, including 3 July. The rival
 "CAMS x hour factor" and the hourly mean use every other night of the winter,
 more than the model's factor gets. The bench runs 5,000 particles per hour,
-fewer than the page.
+fewer than the page. Both halves come from the same winter and neighbouring
+nights look alike, so the reported half is not an independent test.
 
 **Added on 2026-12-28, before any score was seen.** `motor` proposed a minimum
 Lagrangian time scale of 30 s (meander in stable air; see their notes). A to E

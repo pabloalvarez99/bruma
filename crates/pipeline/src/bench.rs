@@ -296,6 +296,12 @@ mod tests {
     }
 
     #[test]
+    fn weeks_alternate_from_the_first_night() {
+        // Night 0 is 2 April (`bruma-eval`), night 7 is 9 April.
+        assert!(chooses(0) && chooses(6) && !chooses(7) && !chooses(13) && chooses(14));
+    }
+
+    #[test]
     fn a_night_is_left_out_of_its_own_fit() {
         let w = winter(0, 3, |night| {
             [40.0, 100.0, 10.0, 70.0][(night + 1) as usize]
