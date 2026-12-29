@@ -61,8 +61,9 @@ main { overflow-wrap: break-word; }
 #official h2 { font-size: 1.35rem; margin: 0; }
 #advice h2 { font-weight: 400; margin: 0; font-size: .9rem; }
 .open, .close { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .6rem; }
-.open b, .close b { font: 400 clamp(2.4rem, 11vw, 4rem)/1 Georgia, serif; }
-.open span, .close span { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+/* An invented night: never larger than the answer for the real one. */
+.open b, .close b { font-size: .95rem; }
+.open span, .close span { font-size: .95rem; font-variant-numeric: tabular-nums; }
 .open { color: var(--open); }
 .close { color: var(--close); }
 .fine { font-size: .85rem; color: var(--soft); }
@@ -115,5 +116,4 @@ summary { min-height: 2.75rem; cursor: pointer; }
   #about { grid-column: 1; grid-row: 7; }
   #lead, #past { padding: 0; }
   #map { grid-column: 2; grid-row: 1 / -1; margin: 0; align-self: start; position: sticky; top: .5rem; }
-  .open b, .close b { font-size: 3.6rem; }
 }
