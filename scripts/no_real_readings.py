@@ -9,7 +9,7 @@ commit message of every branch:
  1. a run of 3 or 4 values that appears in one station's series and says enough
     to point at a single moment (it occurs once and its values add up to at
     least BITS bits). The numbers of a file are read in the order they appear,
-    and also every 2nd, 3rd ... 6th one, so that units, hour labels, table
+    and also every 2nd to 12th one (the comma read as decimal and as separator, the series also newest first), so that units, hour labels, table
     columns, keys, JSON objects and timestamps between the values do not hide
     them;
  2. a row in the SINCA layout, `YYMMDD;HHMM;validated;preliminary;unvalidated`,
@@ -55,15 +55,17 @@ import sys
 import tempfile
 from collections import Counter
 
-BITS = 18.0
+BITS = {3: 18.0, 4: 20.0}  # per window length; short, round values say too little
 WINDOWS = (3, 4)
-STRIDES = (1, 2, 3, 4, 5, 6)
+STRIDES = tuple(range(1, 13))
 ALLOWED = "scripts/allowed-binaries.txt"
+COINCIDENCES = "scripts/readings-coincidences.txt"
 # The name is built so that this file does not carry it.
 NETWORK = "cea" + "za"
 EXPLAINS = ("scripts/no_real_readings.py", "docs/before-main.md")
 REFERENCE = [f"{station}_pm25_{year}w.csv" for station in (901, 902, 905) for year in range(2021, 2026)]
 NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)?")
+NUMBER_DOT = re.compile(r"(?<![\w.\-])\d+(?:\.\d+)?")  # the comma only separates; a minus is no reading (coordinates, offsets)
 ROW = re.compile(r"(?<!\d)(\d{6});(\d{4});([^;\n]*);([^;\n]*);([^;\n]*)")
 
 
@@ -124,7 +126,9 @@ def index(series):
     for values in series:
         for k in WINDOWS:
             for i in range(len(values) - k + 1):
-                count[k][tuple(values[i : i + k])] += 1
+                window = tuple(values[i : i + k])
+                count[k][window] += 1
+                count[k][window[::-1]] += 1  # newest first
     return count
 
 
@@ -140,23 +144,25 @@ def look(label, text, count, rows):
             if re.fullmatch(r"\d+(?:[.,]\d+)?", cell.strip()) and number(cell) in rows.get((m.group(1), m.group(2), column), ()):
                 found.append(f"{label}: a row in the SINCA layout for {m.group(1)} {m.group(2)}")
                 break
-    kept = NUMBER.sub(lambda m: " " if dropped(m.group()) else m.group(), text)
-    values = [number(m.group()) for m in NUMBER.finditer(kept)]
-    for stride in STRIDES:
-        for first in range(stride):
-            picked = values[first::stride]
-            for k in WINDOWS:
-                for i in range(len(picked) - k + 1):
-                    window = tuple(picked[i : i + k])
-                    if (
-                        count[k].get(window) == 1
-                        and bits(window) >= BITS
-                        and len(set(window)) >= 3
-                        and len({b - a for a, b in zip(window, window[1:])}) > 1
-                    ):
-                        where = "consecutive" if stride == 1 else f"every {stride}th number"
-                        found.append(f"{label}: {k} values ({where}) that occur once in a station series")
-                        break
+    text = text.replace("_", " ")  # a name or a key may glue values with underscores
+    for pattern, how in ((NUMBER, "comma as decimal"), (NUMBER_DOT, "comma as separator")):
+        kept = pattern.sub(lambda m: " " if dropped(m.group()) else m.group(), text)
+        values = [number(m.group()) for m in pattern.finditer(kept)]
+        for stride in STRIDES:
+            for first in range(stride):
+                picked = values[first::stride]
+                for k in WINDOWS:
+                    for i in range(len(picked) - k + 1):
+                        window = tuple(picked[i : i + k])
+                        if (
+                            count[k].get(window) == 1
+                            and bits(window) >= BITS[k]
+                            and len(set(window)) >= 3
+                            and len({b - a for a, b in zip(window, window[1:])}) > 1
+                        ):
+                            where = "consecutive" if stride == 1 else f"every {stride}th number"
+                            found.append(f"{label}: {k} values ({where}, {how}) that occur once in a station series")
+                            break
     return list(dict.fromkeys(found))
 
 
@@ -193,11 +199,18 @@ def texts():
     for entry in filter(None, log.split("\x01")):
         sha, _, body = entry.strip().partition("\x00")
         yield f"commit {sha[:10]}", body, None
+    for line in git("for-each-ref", "refs/tags", "--format=%(refname)%00%(contents)%01").decode(errors="replace").split("\x01"):
+        ref, _, body = line.strip().partition("\x00")
+        if ref:
+            yield f"tag {ref}", ref + "\n" + body, None
+    names = git("log", "--all", "-m", "--name-only", "--format=").decode(errors="replace").split("\n")
+    for name in dict.fromkeys(filter(None, names)):
+        yield f"file name {name[:60]}", name, None
 
 
 def history():
     """Lines added by any commit of any branch, per commit and file."""
-    out = git("log", "--all", "-p", "--format=commit %h", "--no-color").decode(errors="replace")
+    out = git("log", "--all", "-m", "-p", "--format=commit %h", "--no-color").decode(errors="replace")
     chunks, commit, name = {}, "", ""
     for line in out.splitlines():
         if line.startswith("commit "):
@@ -212,7 +225,7 @@ def history():
 
 def history_blobs():
     """Every file version any commit of any branch added or changed: (label, path, bytes)."""
-    out = git("log", "--all", "--no-renames", "--diff-filter=AM", "--raw", "--no-abbrev", "--format=commit %h").decode(errors="replace")
+    out = git("log", "--all", "-m", "--no-renames", "--diff-filter=AM", "--raw", "--no-abbrev", "--format=commit %h").decode(errors="replace")
     commit, seen = "", {}
     for line in out.splitlines():
         if line.startswith("commit "):
@@ -238,6 +251,20 @@ def read_allowed():
         if len(part) == 2:
             allowed.add((part[1].strip(), part[0]))
     return allowed
+
+
+def read_coincidences():
+    """`sha256  path  # why`: a text (whole file, or what one commit added to it) that was looked
+    at by a person and holds numbers that match a series by chance."""
+    try:
+        lines = open(COINCIDENCES, encoding="utf-8").read().splitlines()
+    except OSError:
+        return set()
+    return {(p[0], p[1].strip()) for p in (l.split("#")[0].split(None, 1) for l in lines) if len(p) == 2}
+
+
+def chance(path, text, coincidences):
+    return (hashlib.sha256(text.encode()).hexdigest(), path.strip() if path else "") in coincidences
 
 
 def binary_problems(items, allowed):
@@ -277,7 +304,7 @@ def self_test():
     leave alone a text that is not."""
     with tempfile.TemporaryDirectory() as tmp:
         rows = [
-            f"2501{d:02d};{h:02d}00;{((d * 24 + h) ** 2 * 7 + (d * 24 + h) * 13) % 197 + 3};;"
+            f"2501{d:02d};{h:02d}00;{((d * 24 + h) ** 3 * 5 + (d * 24 + h) ** 2 * 7 + (d * 24 + h) * 13) % 197 + 3};;"
             for d in range(1, 8)
             for h in range(24)
         ]
@@ -310,6 +337,10 @@ def self_test():
             "a table": "\n".join(f"| 2025-01-01 | {h:02d}:00 | {v:g} |" for h, v in zip(range(1, 5), real)),
             "objects": ", ".join(f'{{"hour": {h}, "pm25": {v:g}}}' for h, v in zip(range(1, 5), real)),
             "key=value": " ".join(f"t={h} pm25={v:g}" for h, v in zip(range(1, 5), real)),
+            "commas without spaces": ",".join(f"{v:g}" for v in real),
+            "a wide row": "\n".join(f"2025,1,1,{h:02d}:00,-04:00,0,0,{v:g}" for h, v in zip(range(1, 5), real)),
+            "underscores": "_".join(f"{v:g}" for v in real),
+            "newest first": " ".join(f"{v:g}" for v in real[::-1]),
             "timestamps": "\n".join(f"2025-01-01T{h:02d}:00:00Z {v:g}" for h, v in zip(range(1, 5), real)),
         }
         for what, text in shapes.items():
@@ -350,6 +381,9 @@ def self_test():
             mistakes.append("the network name was reported where it is explained")
         if network_problems([("t", "docs/a.md", "the weather")]):
             mistakes.append("a text without the network name was reported")
+        known = {(hashlib.sha256(shapes["units"].encode()).hexdigest(), "docs/a.md")}
+        if not chance("docs/a.md", shapes["units"], known) or chance("docs/b.md", shapes["units"], known) or chance("docs/a.md", shapes["units"] + " ", known):
+            mistakes.append("the list of texts that match by chance does not work by path and content")
         if look("short", "it said 5 and then 9", count, table):
             mistakes.append("two small numbers were reported")
         if any(t == 999.0 for s in series for t in s):
@@ -419,7 +453,13 @@ def main():
     series, rows = load(directory)
     count = index(series)
     source = list(history() if deep else []) + list(texts())
-    found += [f for label, text, _ in source for f in look(label, text, count, rows)]
+    coincidences = read_coincidences()
+    found += [
+        f"{f} (text sha256 {hashlib.sha256(text.encode()).hexdigest()})"
+        for label, text, path in source
+        if not chance(path, text, coincidences)
+        for f in look(label, text, count, rows)
+    ]
     print("\n".join(found) if found else "no_real_readings: no copy of real readings found" + (" (before-main: history, binaries and network name checked)" if before else ""))
     return 1 if found else 0
 

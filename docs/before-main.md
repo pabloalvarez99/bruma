@@ -11,8 +11,9 @@ which commit.
 2. `BRUMA_CACHE=<cache> python3 -I scripts/no_real_readings.py --before-main`
    prints `no copy of real readings found`. It cannot be skipped, and it reads:
    - every tracked or new text file and every line any commit of any branch
-     ever added, and every commit message;
-   - the numbers of a file in order and also every 2nd to 6th one, so units,
+     ever added (merge commits included), every commit message, every tag
+     message and every file name;
+   - the numbers of a file in order and also every 2nd to 12th one, with the comma read both as decimal and as separator, newest first as well, so units,
      labels, tables, keys and timestamps between the values do not hide them;
    - every binary file version ever added, against `scripts/allowed-binaries.txt`
      (path and SHA-256);
@@ -21,6 +22,8 @@ which commit.
    saying what it is and where it comes from (`--list-binaries --history`
    prints the lines). Nothing derived from readings is ever listed.
 4. `./ci.sh` passes (through the shared quota on the shared machine).
+   A match that a person looked at and found to be chance goes to
+   `scripts/readings-coincidences.txt` (hash of the exact text, path, why).
 5. Then the change goes to the merge queue.
 
 What the GitHub self-test does: the binary list and the network-name rule, which

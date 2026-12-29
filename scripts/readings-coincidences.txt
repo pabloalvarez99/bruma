@@ -1,0 +1,5 @@
+# Texts that match a station series by chance, each looked at by a person: `sha256-of-the-text  path  # why`.
+# The text is a whole file, or what one commit added to it, so a change to it is looked at again.
+# Never list a text that holds readings; remove the readings from the history instead.
+2d1a2c3cbd47f04964655441a85e5b96f757d40b845209c43a72980285a1a8ee  web/public/data/temuco/example/manifest.json  # old example manifest: two runs of 3 invented station values (the example night is made up) equal 3 hours of a real series, with some 60 000 windows in the series, chance matches happen; current versions have none
+4be843e468e4154484b8c3782480df2803446104ad1faa269497d697e7bd9304  crates/pipeline/src/warn.rs  # one commit's added code: 3 numbers out of 8 constants (thresholds, weeks) equal 3 hours of a real series; chance with strides up to 12
