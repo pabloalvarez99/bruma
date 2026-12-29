@@ -16,6 +16,13 @@ test("the verdicts decide, not the errors: 56.7 against 56.8 is a tie", () => {
   assert.equal(outcome(made(40)), "win");
 });
 
+test("the 2025 result as published reads as a tie, and proves nothing", () => {
+  const s = checkScores(JSON.parse(readFileSync(new URL("scores-2025.json", import.meta.url), "utf8")));
+  assert.ok(s.status !== "pending");
+  assert.equal(outcome(s), "tie");
+  assert.equal(provenBetter(s), false);
+});
+
 test("only a win on unused nights proves anything", () => {
   assert.equal(provenBetter(made(40)), true);
   assert.equal(provenBetter(made(40, "tie")), false);

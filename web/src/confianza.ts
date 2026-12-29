@@ -13,7 +13,7 @@ const NAMES: Record<string, [string, string]> = {
 const ABOUT: [string, string, string, string][] = [
   ["persistence", "Se predice para cada hora lo que la estación midió ayer a esa hora.", "Repeat yesterday", "Each hour is forecast as what the station measured at that hour the day before."],
   ["hourly mean", "El promedio de lo medido a esa hora durante el invierno.", "Average for the hour", "The average measured at that hour over the winter."],
-  ["CAMS", "El pronóstico mundial del servicio europeo Copernicus, sin ajustes.", "CAMS", "The global forecast of Europe's Copernicus service, as it comes."],
+  ["CAMS", "El pronóstico mundial del servicio europeo Copernicus.", "CAMS", "The global forecast of Europe's Copernicus service."],
 ];
 // What still serves someone deciding tonight, whatever the result: same order as the links.
 const INSTEAD = es
@@ -22,11 +22,13 @@ const INSTEAD = es
 const T = es
   ? { back: "← bruma, el mapa", title: "Qué tan confiable es", rivals: "Los tres métodos simples",
       intro: "Un modelo solo vale si se equivoca menos que métodos que cualquiera puede hacer. Aquí se muestran los resultados, gane o pierda.",
+      fair: "En la tabla, cada método, bruma incluido, lleva la misma clase de corrección: un solo número que multiplica, ajustado con otras semanas. Donde dice «corregido por hora», hay uno por cada hora.",
       pending: "La tabla de resultados todavía no está publicada aquí. Las mediciones del invierno 2026 están apartadas para probar el modelo una sola vez. Hasta que gane, bruma no da consejos por barrio.",
       broken: "No se pudo leer el resultado, así que no mostramos ninguna cifra.",
-      lose: (who: string) => `Perdemos contra: ${who}. Por eso no damos consejos por barrio.`,
-      tie: (who: string) => `Empata. Frente a ${who}, la diferencia no se distingue del azar (noches completas remuestreadas, 95 %). Por eso no damos consejos por barrio.`,
+      lose: (who: string) => `Perdemos contra: ${who}.`,
+      tie: (who: string) => `Empata con: ${who}. La diferencia no se distingue del azar (noches completas remuestreadas, 95 %).`,
       win: "Ganamos: contra cada método simple la diferencia se sostiene al remuestrear noches completas (95 %).",
+      until: "Hasta que gane, bruma no da consejos por barrio.",
       calibration: "Ojo: son noches ya vistas, del invierno usado para ajustar el modelo, así que no sirven como prueba.",
       caption: (winter: number, n: number, date: string) => `Invierno ${winter}: ${n} noches, de 18:00 a 10:00. Comparado con las mediciones de SINCA (Ministerio del Medio Ambiente). Calculado el ${date}.`,
       lean: { over: "suele pasarse", under: "suele quedarse corto", mixed: "sin tendencia clara" },
@@ -35,11 +37,13 @@ const T = es
       legend: (bad: number) => `Error típico (RMSE): menos es mejor. Hora mala: ${bad} µg/m³ de MP2,5 o más. Falsas alarmas: parte de los avisos que no se cumplió.` }
   : { back: "← bruma, the map", title: "How far to trust it", rivals: "The three simple methods",
       intro: "A model is only worth something if it errs less than methods anyone can apply. The results are shown here, win or lose.",
+      fair: "In the table every method, bruma included, has the same kind of correction: one single multiplier, fitted on other weeks. Where it says “corrected by hour”, there is one for each hour.",
       pending: "The table of results is not published here yet. The 2026 winter's measurements are set aside to test the model once. Until it wins, bruma gives no neighbourhood advice.",
       broken: "The result could not be read, so no figure is shown.",
-      lose: (who: string) => `We lose to: ${who}. That is why we give no neighbourhood advice.`,
-      tie: (who: string) => `A tie. Against ${who}, the difference cannot be told from chance (whole nights resampled, 95 %). That is why we give no neighbourhood advice.`,
+      lose: (who: string) => `We lose to: ${who}.`,
+      tie: (who: string) => `A tie with: ${who}. The difference cannot be told from chance (whole nights resampled, 95 %).`,
       win: "We win: against every simple method the difference holds when whole nights are resampled (95 %).",
+      until: "Until it wins, bruma gives no neighbourhood advice.",
       calibration: "Note: these nights had already been seen, in the winter used to tune the model, so they are not a test.",
       caption: (winter: number, n: number, date: string) => `Winter ${winter}: ${n} nights, 18:00 to 10:00. Compared with the readings of SINCA (Chile's Environment Ministry). Computed on ${date}.`,
       lean: { over: "usually too high", under: "usually too low", mixed: "no clear tendency" },
@@ -75,7 +79,8 @@ function show(s: Scores) {
   const result = outcome(s);
   const against = s.rows.filter((r) => r.verdict === result).map((r) => name(r.name)).join(", ");
   $("#verdict").textContent = [result === "win" ? T.win : T[result](against),
-    s.status === "calibration" ? T.calibration : ""].filter(Boolean).join(" ");
+    s.status === "calibration" ? T.calibration : "",
+    provenBetter(s) ? "" : T.until].filter(Boolean).join(" ");
   const number = (v: number) => v.toLocaleString(es ? "es-CL" : "en", { maximumFractionDigits: 0 });
   const share = (v: number | null) => (v == null ? "—" : `${number(100 * v)} %`);
   $("caption").textContent = T.caption(s.winter, s.nights, s.generated_at.slice(0, 10));
@@ -87,7 +92,7 @@ function show(s: Scores) {
     return tr;
   }));
   $("#tendency").textContent = T.tendency(T.lean[s.tendency.night], T.lean[s.tendency.morning]);
-  $("#legend").textContent = T.legend(s.bad_ugm3);
+  $("#legend").textContent = `${T.legend(s.bad_ugm3)} ${T.fair}`;
   $("#scores").hidden = false;
 }
 

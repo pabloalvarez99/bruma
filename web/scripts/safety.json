@@ -25,7 +25,7 @@
     { "kind": "authority", "page": "", "over": "#advice .open", "href": "https://sinca.mma.gob.cl/index.php/region/index/id/IX", "es": "Medición de hoy (SINCA)", "en": "Today's readings (SINCA)" },
     { "kind": "authority", "page": "confianza.html", "over": "#guide h2", "href": "https://sinca.mma.gob.cl/index.php/region/index/id/IX", "es": "Medición de hoy en SINCA", "en": "Today's readings at SINCA" },
     { "kind": "authority", "page": "confianza.html", "over": "#guide h2", "href": "https://airechile.mma.gob.cl/recomendaciones", "es": "Recomendaciones oficiales", "en": "Official recommendations" },
-    { "kind": "carbon-monoxide", "page": "hoja.html", "over": "footer", "es": "Estufas a gas y parafina", "en": "Estufas a gas y parafina" },
+    { "kind": "carbon-monoxide", "page": "hoja.html", "over": "footer", "es": "estufas a gas y parafina", "en": "estufas a gas y parafina" },
     { "kind": "authority", "page": "hoja.html", "over": "#smoke", "href": "tel:6003607777", "es": "600 360 7777", "en": "600 360 7777" },
     { "kind": "limit", "page": "hoja.html", "over": "#smoke", "es": "no es un documento del MINSAL ni del Ministerio del Medio Ambiente", "en": "no es un documento del MINSAL ni del Ministerio del Medio Ambiente" },
     { "kind": "limit", "page": "", "over": "#advice .open", "es": "Hoy nuestro modelo no predice mejor que métodos simples. No lo uses para decidir.", "en": "Today our model does not forecast better than simple methods. Do not use it to decide." },
