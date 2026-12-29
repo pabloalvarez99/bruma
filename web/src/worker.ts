@@ -1,12 +1,13 @@
 import { relief, smoke, type Theme } from "./draw.ts";
-import { decodeSmoke, undelta, type Manifest } from "./data.ts";
+import { undelta, type Manifest } from "./data.ts";
+import { series } from "./places-list.ts";
 
 export type Request =
-  | { type: "load"; base: string; manifest: Manifest }
+  | { type: "load"; base: string; manifest: Manifest; places: { lon: number; lat: number }[] }
   | { type: "relief"; w: number; h: number; theme: Theme; night: boolean }
   | { type: "smoke"; w: number; h: number; time: number; drift: number; color: number[] };
-/** `modelled` holds the smoke field's value at each station, hour by hour. */
-export type Reply = { type: "ready"; modelled: number[][] | null } | { type: "error"; message: string }
+/** The smoke field's value at each station and each neighbourhood, hour by hour. */
+export type Reply = { type: "ready"; modelled: number[][] | null; atPlaces: (number[] | null)[] | null } | { type: "error"; message: string }
   | { type: "relief" | "smoke"; w: number; h: number; pixels: Uint8ClampedArray<ArrayBuffer>; night?: boolean };
 
 let manifest: Manifest;
@@ -40,12 +41,8 @@ self.onmessage = async (event: MessageEvent<Request>) => {
         if (s.encoding) undelta(frames, s.nx * s.ny);
         if (frames.length !== s.nx * s.ny * manifest.times.length) throw new Error("smoke size mismatch");
       }
-      const [west, south, east, north] = manifest.bbox;
-      const modelled = s && manifest.stations.map(({ lon, lat }) => {
-        const cell = Math.floor(((north - lat) / (north - south)) * s.ny) * s.nx + Math.floor(((lon - west) / (east - west)) * s.nx);
-        return manifest.times.map((_, t) => decodeSmoke(frames![t * s.nx * s.ny + cell]!, s.max_ugm3));
-      });
-      reply({ type: "ready", modelled });
+      const at = ({ lon, lat }: { lon: number; lat: number }) => series(frames!, manifest, lon, lat);
+      reply({ type: "ready", modelled: s ? manifest.stations.map((p) => at(p)!) : null, atPlaces: s ? m.places.map(at) : null });
     } else if (m.type === "relief") {
       const pixels = relief(height, manifest.terrain.nx, manifest.terrain.ny, m.w, m.h, m.theme);
       reply({ type: "relief", night: m.night, w: m.w, h: m.h, pixels }, [pixels.buffer]);

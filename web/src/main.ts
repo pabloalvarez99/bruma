@@ -5,6 +5,7 @@ import { card } from "./card.ts";
 import { DAY, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, type Manifest, type Place } from "./data.ts";
 import { EXAMPLE, TEXT, type Lang } from "./i18n.ts";
+import { amount, byName } from "./places-list.ts";
 import { chooseStoves, comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
 import type { Answer, Job } from "./model.worker.ts";
 import type { Reply, Request } from "./worker.ts";
@@ -37,6 +38,7 @@ let progress = "";
 let model: Worker | null = null;
 let modelBusy = false;
 let modelled: number[][] | null = null;
+let atPlaces: (number[] | null)[] | null = null;
 
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 const ask = (r: Request) => worker.postMessage(r);
@@ -359,6 +361,34 @@ function drawChart() {
     Object.assign(document.createElement("li"), { textContent: tx.norm(NORM_UGM3), className: "norm" }));
 }
 
+/** Written only while open: a few hundred rows that follow the hour. */
+function drawList() {
+  const el = $<HTMLDetailsElement>("#list"), tx = words();
+  el.hidden = !atPlaces;
+  el.querySelector("summary")!.textContent = tx.list;
+  if (!el.open || !atPlaces) return;
+  const t = Math.round(time), key = `${t} ${lang}`;
+  if (el.dataset.shown === key) return;
+  el.dataset.shown = key;
+  const note = [tx.listNote(hhmm(t)), manifest.kind === "example" ? tx.listInvented : ""];
+  el.querySelector("p")!.textContent = note.filter(Boolean).join(" ");
+  const head = el.querySelectorAll("th");
+  head[0]!.textContent = tx.listPlace;
+  head[1]!.textContent = tx.listValue;
+  const rows = byName(places, atPlaces.map((s) => s?.[t] ?? null), lang);
+  el.querySelector("tbody")!.replaceChildren(...rows.map(({ name, v }) => {
+    const row = document.createElement("tr");
+    const th = Object.assign(document.createElement("th"), { scope: "row", textContent: name });
+    let text = tx.noData;
+    if (v != null) {
+      const a = amount(v, manifest.smoke!.max_ugm3);
+      text = "below" in a ? tx.below(a.below) : "atLeast" in a ? tx.atLeast(a.atLeast) : tx.about(a.about);
+    }
+    row.append(th, Object.assign(document.createElement("td"), { textContent: text }));
+    return row;
+  }));
+}
+
 function setTime(t: number) {
   time = t;
   slider.value = String(t);
@@ -370,6 +400,7 @@ function setTime(t: number) {
   $("#cursor")?.setAttribute("x1", String(x));
   $("#cursor")?.setAttribute("x2", String(x));
   drawPlace();
+  drawList();
   showFlag();
   askSmoke();
   drawMap();
@@ -430,9 +461,9 @@ function render() {
   $("#credit span").textContent = tx.namesFrom;
   const sample = places.find((p) => p.name === "Pueblo Nuevo") ?? places[0];
   $<HTMLInputElement>("#find").placeholder = sample ? tx.example_(sample.name) : "";
-  $("summary").textContent = tx.how;
-  $("details p").textContent = `${tx.howText(NORM_UGM3)} ${tx.softened}`;
-  $("details ul").replaceChildren(...manifest.sources.map((s) => {
+  $("#about summary").textContent = tx.how;
+  $("#about p").textContent = `${tx.howText(NORM_UGM3)} ${tx.softened}`;
+  $("#about ul").replaceChildren(...manifest.sources.map((s) => {
     const li = document.createElement("li");
     li.append(Object.assign(document.createElement("a"), { href: s.url, textContent: s.name }), `. ${s.license}. ${s.retrieved}.`);
     return li;
@@ -440,7 +471,7 @@ function render() {
   if (manifest.kind === "reconstruction") {
     const li = document.createElement("li");
     li.append(Object.assign(document.createElement("a"), { href: `${BASE}LICENSE-smoke.txt`, textContent: tx.smokeLicence }), ".");
-    $("details ul").append(li);
+    $("#about ul").append(li);
   }
   setPlaying(playing);
   drawChart();
@@ -469,6 +500,8 @@ async function start() {
     if (r.type === "ready") {
       ready = true;
       modelled = r.modelled;
+      atPlaces = r.atPlaces;
+      drawList();
       drawChart();
       drawPlace();
       askRelief();
@@ -485,7 +518,7 @@ async function start() {
       if (dirty) { dirty = false; askSmoke(); }
     }
   };
-  ask({ type: "load", base: new URL(BASE, location.href).href, manifest });
+  ask({ type: "load", base: new URL(BASE, location.href).href, manifest, places });
   // The chosen neighbourhood is remembered on this phone only.
   const find = $<HTMLInputElement>("#find");
   const choose = (name: string) => {
@@ -504,6 +537,7 @@ async function start() {
   choose(localStorage.getItem("barrio") ?? "");
 
   slider.oninput = () => { setPlaying(false); setTime(Number(slider.value)); };
+  $("#list").ontoggle = drawList;
   $("#play").onclick = () => setPlaying(!playing);
   $("#lang").onclick = () => { lang = lang === "es" ? "en" : "es"; render(); };
   $("#mode").onclick = () => setMode(!aim);
