@@ -10,7 +10,7 @@ const { stations, bbox, times } = json("manifest.json");
 const places = json("places.json");
 const [west, south, east, north] = bbox;
 const HOURS = [0, 9, times.length - 1];
-const SAID = { es: { unknown: "no se sabe", here: "no se sabe" }, en: { unknown: "not known", here: "nobody knows" } };
+const SAID = { es: "no se sabe", en: "not known" };
 const failures = new Set();
 for (const lang of ["es", "en"]) {
   const page = await open({ lang: lang === "es" ? "es-CL" : "en-US" });
@@ -44,11 +44,11 @@ for (const lang of ["es", "en"]) {
       if (!rgb || row === undefined) { failures.add(`${lang}: ${name} is not on the map or not in the list`); continue; }
       const [r, g, b] = rgb;
       const hatched = Math.abs(r - g) <= 1 && Math.abs(g - b) <= 1 && r >= 0x58 && r <= 0xb4;
-      const figure = /\d/.test(row);
+      const figure = /^\d/.test(row);
       const at = `${lang}, hour ${t}, ${name}`;
       if (hatched === figure) failures.add(`${at}: the map is ${hatched ? "hatched" : `rgb(${rgb})`} and the list says "${row}"`);
       // The panel is of one of the points of that name; where the list is silent, so is it.
-      if (!figure && (/µg/.test(panel) || (row === SAID[lang].unknown && !panel.includes(SAID[lang].here))))
+      if (!figure && (/µg/.test(panel) || (row.startsWith(SAID[lang]) && !panel.toLowerCase().includes(row))))
         failures.add(`${at}: the list says "${row}" and the panel "${panel}"`);
       if (figure && !/µg/.test(panel)) failures.add(`${at}: the list says "${row}" and the panel has no figure`);
       // The colour is that of the figure, except under a station's own marker.

@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { open, sleep } from "./browser.mjs";
 
 const HEADING = { es: "Esta noche", en: "Tonight" };
-const UNKNOWN = { es: "no se sabe", en: "not known" };
+const UNKNOWN = { es: /^no se sabe; la estación oficial más cercana está a \d+,\d km$/, en: /^not known; the nearest official station is \d+\.\d km away$/ };
 const EXAMPLE = { es: "ejemplo, no es el aire de hoy", en: "example, not today's air" };
 const json = (name) => JSON.parse(readFileSync(`dist/data/temuco/example/${name}`, "utf8"));
 const { stations } = json("manifest.json");
@@ -32,7 +32,7 @@ for (const lang of ["es", "en"]) {
   const rows = await page.value(`[...document.querySelectorAll("#list tbody tr")].map((r) => [r.cells[0].textContent, r.cells[1].textContent])`);
   const far = rows.filter(([name]) => away[name] > 1), near = rows.filter(([name]) => away[name] <= 1);
   if (!far.length || !near.length) failures.push(`${lang}: the list has ${near.length} neighbourhoods beside a station and ${far.length} away`);
-  for (const [name, said] of far) if (said !== UNKNOWN[lang]) failures.push(`${lang}: ${name}, ${away[name].toFixed(1)} km from a station, is given "${said}"`);
+  for (const [name, said] of far) if (!UNKNOWN[lang].test(said)) failures.push(`${lang}: ${name}, ${away[name].toFixed(1)} km from a station, is given "${said}"`);
   for (const [name, said] of near) if (/\d/.test(said) && !said.includes(EXAMPLE[lang])) failures.push(`${lang}: ${name} has a bare figure "${said}"`);
   for (const [name] of [far[0], near[0]].filter(Boolean)) {
     const lines = await page.value(`(() => { const f = document.querySelector("#find"); f.value = ${JSON.stringify(name)}; f.onchange();
@@ -40,6 +40,9 @@ for (const lang of ["es", "en"]) {
     const bare = lines.filter((l) => /µg/.test(l) && !l.includes(EXAMPLE[lang]));
     if (bare.length) failures.push(`${lang}: ${name}: "${bare[0]}"`);
     if (away[name] > 1 && lines.some((l) => /µg/.test(l))) failures.push(`${lang}: ${name} is away from every station and has a figure`);
+    const sinca = await page.value(`!!document.querySelector('#place a[href*="sinca.mma.gob.cl"]')`);
+    if (away[name] > 1 && !(sinca && lines.some((l) => UNKNOWN[lang].test(l.split(/\. /)[0].replace(/^./, (c) => c.toLowerCase())))))
+      failures.push(`${lang}: ${name} is not told where to read the official station: ${lines.join(" | ")}`);
   }
   // What a screen reader is given, in order.
   const { nodes } = await page.send("Accessibility.getFullAXTree");
