@@ -66,3 +66,18 @@ For ours against each rival, on the same station-nights, at the official level:
 It warns from a point forecast. Warning from the upper end of the range is a
 different method and would need its own rule. A warning here is a statement
 about the night's mean, not about any hour.
+
+## Closed on 2026-12-29 at the request of `datos`, before anything runs
+
+- **Same hours.** A method's forecast night mean is taken over the same valid
+  hours as the observed one. A station-night that lacks any method (no CAMS, no
+  floor, no last hour, no yesterday) is out for every method, and the number left
+  out is printed.
+- **Equal warnings, which forecasts rank.** For this check only, the hourly mean
+  is the mean of the choosing weeks, the same for every night of a winter. Its
+  forecasts then tie within a station, and a tie is not broken by looking at the
+  measurement: the misses of that rival are the expected ones for a random choice
+  among the tied forecasts. The other rivals rank by their own forecasts. (A
+  leave-one-night-out mean would rank the cleanest nights highest, because the
+  night itself is left out of its own mean.) The verdict of rule 2 keeps the
+  hourly mean as the bench computes it for the main table.
