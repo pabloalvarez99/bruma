@@ -637,6 +637,27 @@ mod tests {
     }
 
     #[test]
+    fn the_model_ratio_stays_between_a_third_and_three() {
+        // The model says station 0 has ten times what stations 1 and 2 have.
+        let mut a = winter(|s, i| (20 + s as i64 * 10 + i % 7) as f32);
+        for value in a.model.as_mut().expect("a model")[0].values_mut() {
+            *value *= 10.0;
+        }
+        let x = patterned(&a, &AT);
+        let n = x.len() / 3;
+        assert!(n > 0);
+        let ratio = |s: &Sample| s.forecasts[2] / s.forecasts[0];
+        // Station 0 hidden, moved up from station 1: ten becomes three.
+        assert!(x[..n].iter().all(|s| (ratio(s) - 3.0).abs() < 1e-9));
+        // Station 1 hidden, moved down from station 0: a tenth becomes a third.
+        assert!(
+            x[n..2 * n]
+                .iter()
+                .all(|s| (ratio(s) - 1.0 / 3.0).abs() < 1e-9)
+        );
+    }
+
+    #[test]
     fn a_hidden_station_does_not_forecast_itself() {
         let a = hidden_station(&winter(|s, i| (20 + s as i64 * 10 + i % 7) as f32), &AT);
         let b = hidden_station(
