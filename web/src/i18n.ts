@@ -2,7 +2,7 @@ export const TEXT = {
   es: {
     lead: "El humo de leña en Temuco, hora por hora.",
     past: (d: string) => `Esto ya pasó: ${d}. No es el pronóstico de hoy.`,
-    official: "Aviso oficial de hoy (MMA)", guide: "Qué hacer con humo",
+    official: "Aviso oficial de hoy (MMA)", guide: "Qué hacer con humo", trust: "Qué tan confiable es",
     open: "Ventila", close: "Cierra",
     hindsight: "Ese día convenía (calculado después, con lo medido):",
     absent: "Los datos de este episodio no vienen en esta copia: falta autorización para redistribuir las mediciones.",
@@ -60,7 +60,7 @@ export const TEXT = {
   en: {
     lead: "Wood smoke in Temuco, Chile, hour by hour.",
     past: (d: string) => `This already happened: ${d}. It is not today's forecast.`,
-    official: "Today's official notice (Chile's Environment Ministry)", guide: "What to do about smoke (in Spanish)",
+    official: "Today's official notice (Chile's Environment Ministry)", guide: "What to do about smoke (in Spanish)", trust: "How far to trust it",
     open: "Open up", close: "Shut",
     hindsight: "What would have worked that day (worked out afterwards, from the readings):",
     absent: "This copy does not include the data for this episode: permission to redistribute the readings is pending.",

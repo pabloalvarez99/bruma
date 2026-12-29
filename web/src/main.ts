@@ -421,6 +421,7 @@ function render() {
   $("#past span").textContent = tx.past(day.formatRange(first, new Date(Date.parse(manifest.times.at(-1)!))));
   $("#past a").textContent = tx.official;
   $("#guidelink").textContent = tx.guide;
+  $("#trustlink").textContent = tx.trust;
   const a = advise(manifest.stations, manifest.times, manifest.utc_offset_minutes);
   $("#hindsight").textContent = tx.hindsight;
   $(".open b").textContent = tx.open;

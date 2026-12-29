@@ -16,6 +16,14 @@
 #guide h2 { margin-top: 1.5rem; }
 #guide ul { padding-left: 1.1rem; }
 #guide li { margin-bottom: .5rem; }
+#guide dt { font-weight: 600; }
+#guide dd { margin: 0 0 .5rem; }
+#verdict { font-size: 1.15rem; border-inline-start: 3px solid var(--ink); padding-inline-start: .75rem; }
+/* A wide table scrolls inside its box, not the page. */
+#scores { overflow-x: auto; }
+#scores table { border-collapse: collapse; font-size: .85rem; }
+#scores caption { text-align: left; }
+#scores th, #scores td { text-align: left; vertical-align: top; padding: .25rem .5rem .25rem 0; border-top: 1px solid var(--rule); }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
   font: 1rem/1.45 system-ui, sans-serif;

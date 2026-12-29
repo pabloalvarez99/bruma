@@ -25,11 +25,13 @@ for (const lang of ["es-CL", "en-US"]) {
     // Chromium rounds a range input up by a pixel.
     if (wide > screen + 1) failures.push(`${lang}, ${state}: ${wide} px in ${screen}`);
   }
-  await page.send("Page.navigate", { url: `${page.url}humo.html` });
-  await page.until(`!!document.querySelector("#guide")`);
-  await sleep(500);
-  const [wide, screen] = await page.value(`[document.documentElement.scrollWidth, document.documentElement.clientWidth]`);
-  if (wide > screen + 1) failures.push(`${lang}, guide: ${wide} px in ${screen}`);
+  for (const other of ["humo.html", "confianza.html"]) {
+    await page.send("Page.navigate", { url: page.url + other });
+    await page.until(`!!document.querySelector("#guide h1")?.textContent`);
+    await sleep(500);
+    const [wide, screen] = await page.value(`[document.documentElement.scrollWidth, document.documentElement.clientWidth]`);
+    if (wide > screen + 1) failures.push(`${lang}, ${other}: ${wide} px in ${screen}`);
+  }
   await page.close();
 }
 console.log(failures.length ? `narrow phone FAILED\n${failures.join("\n")}` : "narrow phone: no sideways scroll in any state");

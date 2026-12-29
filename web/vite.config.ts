@@ -42,7 +42,7 @@ addEventListener("fetch",e=>e.respondWith(caches.match(e.request,{ignoreSearch:t
 // Decided here so that a published page never asks for a file it was not given.
 export default defineConfig(({ command }) => ({
   appType: "mpa", base: "./", plugins: [publish()], worker: { format: "es" },
-  build: { rolldownOptions: { input: ["index.html", "humo.html"] } },
+  build: { rolldownOptions: { input: ["index.html", "humo.html", "confianza.html"] } },
   define: {
     __MEASURED__: String((command === "serve" || process.env.BRUMA_MEASURED === "1") && existsSync("public/data/temuco/2025-07-03/manifest.json")),
   },

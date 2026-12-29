@@ -24,3 +24,5 @@ text at 200 % scrolls sideways, if the page does not reload offline, or if the f
 3G passes 150 kB, 4 s to the advice or 9 s to the map. By hand, against a
 served build: `scripts/shot.mjs` (screenshots), `scripts/drag.mjs` (wind exercise timing with a
 slowed CPU).
+
+`confianza.html` shows `public/data/temuco/scores.json` (format in the contract). It refuses a result that lacks any of the three rivals, and says so when one of them beats the model.
