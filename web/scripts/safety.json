@@ -8,7 +8,7 @@
     { "kind": "example", "page": "", "over": "#why", "es": "ejemplo, no es el aire de hoy", "en": "example, not today's air" },
     { "kind": "unvalidated", "page": "", "over": "#map canvas", "es": "Color solo a 1 km o menos de un punto de ejemplo; gris achurado: no se sabe. Modelo sin validar, con estufas y clima inventados.", "en": "Colour only within 1 km of an example point; hatched grey: not known. The model is not validated; stoves and weather are made up." },
     { "kind": "limit", "page": "", "over": "#place p:nth-of-type(2)", "state": "place", "es": "Todavía no damos consejos por barrio: el modelo no está validado.", "en": "No neighbourhood advice yet: the model is not validated." },
-    { "kind": "authority", "page": "", "over": "#advice .open", "href": "https://airechile.mma.gob.cl/", "es": "Aviso oficial (MMA)", "en": "Today's official notice (Chile's Environment Ministry)" },
+    { "kind": "authority", "page": "", "over": "#advice .open", "href": "https://airechile.mma.gob.cl/", "es": "Aviso oficial (MMA)", "en": "Official notice (Chile's Environment Ministry)" },
     { "kind": "authority", "page": "", "over": "#advice .open", "href": "https://airechile.mma.gob.cl/recomendaciones", "es": "MMA", "en": "MMA" },
     { "kind": "authority", "page": "", "over": "#advice .open", "href": "tel:6003607777", "es": "600 360 7777", "en": "600 360 7777" },
     { "kind": "authority", "page": "", "over": "#advice .open", "es": "Se recomienda en días de preemergencia y emergencia ambiental el uso de mascarillas en adultos mayores, niños, embarazadas y enfermos crónicos", "en": "el uso de mascarillas en adultos mayores, niños, embarazadas y enfermos crónicos" },
