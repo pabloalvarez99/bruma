@@ -15,6 +15,8 @@ export const TEXT = {
     modelLine: "Modelo en esas estaciones, promedio (sin validar; se equivoca mucho)",
     peak: (v: number, h: string) => `máximo ${v} · ${h}`,
     stationName: (name: string) => name,
+    share: "Compartir tarjeta",
+    cardNotes: (day: string, a: number, b: number) => [`Pasó el ${day}: no es pronóstico.`, `Medido en la ventana: ${a}–${b} µg/m³ MP2,5.`, "Toda la ciudad. Fuente: SINCA.", "Vale el aviso oficial: airechile.mma.gob.cl"],
     blow: "Mover el viento", back: "Volver a lo que pasó",
     from_: "Viene de", speed: "Fuerza",
     compass: ["norte", "noreste", "este", "sureste", "sur", "suroeste", "oeste", "noroeste"],
@@ -55,6 +57,8 @@ export const TEXT = {
     modelLine: "Model at those stations, mean (not validated; it is often far off)",
     peak: (v: number, h: string) => `peak ${v} · ${h}`,
     stationName: (name: string) => name,
+    share: "Share card",
+    cardNotes: (day: string, a: number, b: number) => [`Happened on ${day}: not a forecast.`, `Measured in the window: ${a}–${b} µg/m³ PM2.5.`, "Whole city. Source: SINCA.", "Official notice prevails: airechile.mma.gob.cl"],
     blow: "Move the wind", back: "Back to what happened",
     from_: "Comes from", speed: "Strength",
     compass: ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"],
@@ -87,6 +91,7 @@ export const EXAMPLE: Record<Lang, Partial<(typeof TEXT)["es"]>> = {
   es: {
     back: "Volver a la noche de ejemplo",
     howText: (n: number) => `Nada aquí es una medición. El relieve y los nombres de barrio son reales; las estufas, el clima y los tres puntos son inventados, y el humo lo calcula nuestro modelo, que no está validado. «Ventila» son las dos horas seguidas con menor promedio en la tarde; «Cierra», la primera hora posterior que dobla ese nivel y llega al menos a ${n} µg/m³.`,
+    cardNotes: (_day: string, a: number, b: number) => ["EJEMPLO INVENTADO: no decidas con esto.", `Modelo sin validar: ${a}–${b} µg/m³ MP2,5.`, "No son mediciones ni pronóstico.", "Vale el aviso oficial: airechile.mma.gob.cl"],
     past: () => "Noche de ejemplo, inventada: no es un día real ni un pronóstico.",
     hindsight: "En esta noche inventada convendría:",
     dirty: (n: number) => `El promedio de los puntos nunca baja de ${n} µg/m³. La ventana es la menos mala: ventila corto.`,
@@ -100,6 +105,7 @@ export const EXAMPLE: Record<Lang, Partial<(typeof TEXT)["es"]>> = {
   en: {
     back: "Back to the example night",
     howText: (n: number) => `Nothing here is a measurement. The terrain and neighbourhood names are real; the stoves, the weather and the three points are made up, and our model, which is not validated, computes the smoke. "Open up" is the calmest two consecutive hours of the afternoon; "Shut" is the first later hour that doubles that level and reaches at least ${n} µg/m³.`,
+    cardNotes: (_day: string, a: number, b: number) => ["MADE-UP EXAMPLE: do not act on it.", `Unvalidated model: ${a}–${b} µg/m³ PM2.5.`, "Not measurements, not a forecast.", "Official notice prevails: airechile.mma.gob.cl"],
     past: () => "A made-up example night: not a real day and not a forecast.",
     hindsight: "On this made-up night it would be best to:",
     dirty: (n: number) => `The mean of the points never drops below ${n} µg/m³. The window is the least bad one: keep it short.`,

@@ -1,5 +1,6 @@
 import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
+import { card } from "./card.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, type Manifest, type Place } from "./data.ts";
 import { EXAMPLE, TEXT, type Lang } from "./i18n.ts";
 import { comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
@@ -141,6 +142,17 @@ function describeWind() {
     Math.hypot(aim.u, aim.v).toLocaleString(lang, { maximumFractionDigits: 1 }));
   $<HTMLInputElement>("#from").value = String((Math.round(degrees / 15) * 15) % 360);
   $<HTMLInputElement>("#speed").value = String(Math.round(Math.hypot(aim.u, aim.v) * 2) / 2);
+}
+
+/** The phone's share sheet where it takes files; a download otherwise. */
+async function pass(file: File) {
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file] }).catch(() => {}); // closing the sheet rejects
+    return;
+  }
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name });
+  link.click();
+  URL.revokeObjectURL(link.href);
 }
 
 function showFlag() {
@@ -341,6 +353,14 @@ function render() {
   $(".close span").textContent = a?.close != null ? tx.from(hhmm(a.close)) : tx.noClose;
   $("#dirty").textContent = a && !a.everClean ? tx.dirty(NORM_UGM3) : "";
   $("#basis").textContent = a ? tx.basis(...a.openRange) : "";
+  const share = $<HTMLButtonElement>("#share");
+  share.hidden = !a || a.close == null;
+  share.textContent = tx.share;
+  if (a && a.close != null) {
+    const svg = card({ open: tx.open, window: `${hhmm(a.open)}–${hhmm(a.open + 2)}`, close: tx.close, from: tx.from(hhmm(a.close)),
+      notes: tx.cardNotes(day.format(first), ...a.openRange) });
+    share.onclick = () => void pass(new File([svg], "bruma.svg", { type: "image/svg+xml" }));
+  }
   showFlag();
   $("#mode").textContent = aim ? tx.back : tx.blow;
   $("#from").previousElementSibling!.textContent = tx.from_;

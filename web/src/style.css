@@ -45,6 +45,7 @@ canvas { display: block; width: 100%; height: auto; touch-action: manipulation; 
 #time { grid-column: 1 / -1; width: 100%; min-height: 2.75rem; accent-color: var(--ink); }
 [hidden] { display: none !important; }
 #blow { padding: .25rem 1rem 0; }
+#share { margin-top: .5rem; }
 #mode { width: 100%; }
 #mode[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 #windnow { display: block; font-size: 1.1rem; margin: .5rem 0 0; }
