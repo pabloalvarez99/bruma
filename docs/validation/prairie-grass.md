@@ -2,7 +2,7 @@
 
 Written by `scripts/validate-prairie-grass.sh`; do not edit by hand.
 
-68 of 68 runs have a usable tracer and wind/temperature profile. Each arc of each run is one pair. FAC2 is the fraction within a factor of two (1 is best), FB the fractional bias (0 is best; positive means the model is low), NMSE the normalised mean square error (0 is best). Nothing is fitted to the tracer.
+68 runs have a usable tracer and wind/temperature profile. Each arc of each run is one pair. FAC2 is the fraction within a factor of two (1 is best), FB the fractional bias (0 is best; positive means the model is low), NMSE the normalised mean square error (0 is best). Nothing is fitted to the tracer.
 
 Read with care. This is not a blind test: after a first comparison the vertical time scale near the ground was changed from Hanna's to the one implied by Monin-Obukhov diffusivity (theory, no constant tuned to these data). The plain Gaussian plume is still as good or better on many scores, above all on stable nights, where the particle plume is too narrow across the wind: real light winds meander in ways this turbulence scheme does not have.
 
