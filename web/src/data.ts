@@ -28,10 +28,15 @@ export function checkManifest(m: Manifest): Manifest {
   return m;
 }
 
-/** Why data that reads well must still not be shown: another city's, or a forecast already past. */
+/** A forecast older than this is not shown, nor one that does not say when it was made. */
+export const MAX_AGE_HOURS = 6;
+
+/** Why data that reads well must still not be shown: another city's, or a forecast that is old or past. */
 export function unusable(m: Manifest, city: string, now: number): "city" | "stale" | null {
   if (m.city !== city) return "city";
-  return m.kind === "forecast" && !(now < Date.parse(m.times.at(-1)!) + 3_600_000) ? "stale" : null;
+  if (m.kind !== "forecast") return null;
+  const current = now - Date.parse(m.generated_at) <= MAX_AGE_HOURS * 3_600_000 && now < Date.parse(m.times.at(-1)!) + 3_600_000;
+  return current ? null : "stale";
 }
 
 /** Inverse of round(255 * ln(1 + c) / ln(1 + max)). */

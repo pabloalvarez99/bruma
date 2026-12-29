@@ -19,6 +19,12 @@ const manifest = (change) => (dir) => edit(dir, `${DATA}manifest.json`, (b) => {
 });
 const asset = (dir, start) => `assets/${readdirSync(join(dir, "assets")).find((f) => f.startsWith(start) && f.endsWith(".js"))}`;
 
+/** A forecast whose hours are still to come, made at `generated_at`. */
+const ahead = (m, generated_at) => {
+  const start = Math.floor(Date.now() / 3_600_000) * 3_600_000;
+  Object.assign(m, { kind: "forecast", generated_at, times: m.times.map((_, i) => new Date(start + i * 3_600_000).toISOString()) });
+};
+
 // `held` is a request that is never answered: a signal that drops half way.
 const CASES = {
   "smoke file missing": { harm: (d) => rmSync(join(d, `${DATA}smoke.gz`)) },
@@ -28,6 +34,8 @@ const CASES = {
   "smoke never arrives": { held: `${DATA}smoke.gz` },
   "another city": { harm: manifest((m) => (m.city = "osorno")) },
   "forecast already past": { harm: manifest((m) => (m.kind = "forecast")) },
+  "forecast seven hours old": { harm: manifest((m) => ahead(m, new Date(Date.now() - 7 * 3_600_000).toISOString())), says: /más de 6 horas/ },
+  "forecast of unknown age": { harm: manifest((m) => ahead(m, undefined)), says: /más de 6 horas/ },
   "manifest cut": { harm: (d) => edit(d, `${DATA}manifest.json`, (b) => b.subarray(0, 200)) },
   "terrain missing": { harm: (d) => rmSync(join(d, `${DATA}terrain.bin`)) },
   "worker script missing": { harm: (d) => rmSync(join(d, asset(d, "worker"))) },
@@ -66,10 +74,13 @@ const failures = [];
 // Without this, a page that never shows anything would pass every case below.
 const whole = await visit({});
 if (!whole.map) failures.push("the intact page shows no map");
+// And a forecast just made is shown, or the two cases about age would prove nothing.
+if (!(await visit({ harm: manifest((m) => ahead(m, new Date().toISOString())) })).map) failures.push("a fresh forecast shows no map");
 for (const [name, how] of Object.entries(CASES)) {
   const seen = await visit(how);
   if (seen.map) failures.push(`${name}: a map is on screen`);
   if (!/no significa que el aire esté limpio|no sabemos cómo está el aire/.test(seen.text)) failures.push(`${name}: does not say the air is unknown`);
+  if (how.says && !how.says.test(seen.text)) failures.push(`${name}: does not say it is old`);
   if (!seen.official) failures.push(`${name}: no link to the official source`);
 }
 console.log(failures.length ? failures.join("\n") : `broken on purpose ${Object.keys(CASES).length} ways: never a clean map`);
