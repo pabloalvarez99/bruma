@@ -2,15 +2,21 @@
 //! its rivals did on every winter night. Without the option only the
 //! calibration winter (2025) is read. With it, 2026 is scored; that is meant to
 //! be done once, at the end, and is written down (`docs/test-winter.md`).
+//! `--scores PATH` also writes what the page may show (`scores.rs`): of 2025,
+//! only the weeks that chose nothing, marked as calibration and not as a test.
+//! It writes that file and computes nothing else. `--model 2025-B` takes that
+//! run of 2025 while the chosen one is not yet in place.
 //! Calm-air candidates found in the cache are compared as
 //! `docs/bench-protocol.md` says.
 
 use bruma_pipeline::bench::{
     BAD_UGM3, CANDIDATES, Sample, Series, Winter, chooses, emission_factor, names, samples, score,
 };
-use bruma_pipeline::episode::{series, unix};
+use bruma_pipeline::episode::{date, series, unix};
 use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, measurements, read_json};
+use bruma_pipeline::scores::scores;
 use bruma_pipeline::seal::{Key, unseal};
+use bruma_pipeline::{helps, mixed};
 use std::error::Error;
 use std::fs;
 use std::path::Path;
@@ -40,41 +46,94 @@ fn hindcast(cache: &Path, name: &str) -> Result<Option<Series>, Box<dyn Error>> 
     }
 }
 
-/// Each candidate on the nights that choose and on the others, with the one
-/// emission factor fitted on the former.
+/// Each candidate next to the rivals, on the nights that choose and on the
+/// others, all on the same station-hours. "x" is the one factor of that row,
+/// fitted on the choosing weeks, rivals included. No factor is printed: with
+/// the forecast it would give an average of the readings away.
 fn candidates(cache: &Path) -> Result<(), Box<dyn Error>> {
     const MODEL: usize = 4;
     let choosing = |s: &Sample| chooses(s.night);
     let held_out = |s: &Sample| !chooses(s.night);
-    let mut header = false;
-    for (name, ..) in CANDIDATES {
+    let count = |s: &[Sample], keep: &dyn Fn(&Sample) -> bool| {
+        let mut nights: Vec<i64> = s.iter().filter(|s| keep(s)).map(|s| s.night).collect();
+        let hours = nights.len();
+        nights.dedup();
+        (nights.len(), hours)
+    };
+    let row = |name: &str, s: &[Sample], k: usize| {
+        let factor = emission_factor(s, k, &choosing);
+        let cell = |scale, keep: &dyn Fn(&Sample) -> bool| {
+            let x = score(s, k, scale, keep);
+            format!("{:.1} ({:.2})", x.rmse, x.csi)
+        };
+        println!(
+            "{name:<20} {:>14} {:>14} {:>14} {:>14}",
+            cell(1.0, &choosing),
+            cell(factor, &choosing),
+            cell(1.0, &held_out),
+            cell(factor, &held_out)
+        );
+    };
+    let mut first: Option<usize> = None;
+    for name in CANDIDATES.map(|c| c.name) {
         let mut w = winter(cache, 2025, None)?;
         let Some(series) = hindcast(cache, &format!("2025-{name}"))? else {
             continue;
         };
         w.model = Some(series);
         let s = samples(&w, &w);
-        let k = emission_factor(&s, MODEL, &choosing);
-        if !header {
+        let size = (count(&s, &choosing), count(&s, &held_out));
+        if first.is_none() {
+            let ((a, b), (c, d)) = size;
             println!(
-                "\nCalm-air candidates, whole night, RMSE (CSI). Factor fitted on the choosing weeks.\n{:<10} {:>6} {:>14} {:>14} {:>14} {:>14}",
-                "candidate", "factor", "choose, as is", "choose, x", "other, as is", "other, x"
+                "\nCalm-air candidates, whole night, RMSE µg/m³ (CSI of bad hours).\nChoosing weeks: {a} nights, {b} station-hours. Other weeks: {c} nights, {d} station-hours.\n{:<20} {:>14} {:>14} {:>14} {:>14}",
+                "", "choose, as is", "choose, x", "other, as is", "other, x"
             );
-            header = true;
+            for (k, rival) in names(false).iter().enumerate() {
+                row(rival, &s, k);
+            }
         }
-        let cell = |scale, keep: &dyn Fn(&Sample) -> bool| {
-            let x = score(&s, MODEL, scale, keep);
-            format!("{:.1} ({:.2})", x.rmse, x.csi)
-        };
-        println!(
-            "{name:<10} {k:>6.2} {:>14} {:>14} {:>14} {:>14}",
-            cell(1.0, &choosing),
-            cell(k, &choosing),
-            cell(1.0, &held_out),
-            cell(k, &held_out)
-        );
+        if *first.get_or_insert(s.len()) != s.len() {
+            return Err(format!("candidate {name} is scored on other station-hours").into());
+        }
+        row(&format!("model {name}"), &s, MODEL);
     }
     Ok(())
+}
+
+/// The model corrected with the station's last hours, and the two ranges:
+/// calibration winter only (`docs/mixed-forecast.md`, `docs/range-protocol.md`).
+fn with_station(w: &Winter, samples: &[Sample]) {
+    const MODEL: usize = 4;
+    let factor = emission_factor(samples, MODEL, &|s| chooses(s.night));
+    let hours = mixed::hours(w, factor);
+    println!("\nCorrected with the station, whole night. Model factor {factor:.2}.");
+    for (title, choosing) in [("other weeks", false), ("choosing weeks", true)] {
+        println!(
+            "\n{title:<20} {:>6} {:>6} {:>7} {:>13}",
+            "RMSE", "hits", "misses", "false alarms"
+        );
+        for (k, name) in mixed::NAMES.iter().enumerate() {
+            let x = mixed::alerts(&hours, k, choosing);
+            println!(
+                "{name:<20} {:>6.1} {:>6} {:>7} {:>13}",
+                x.rmse, x.hits, x.misses, x.false_alarms
+            );
+        }
+    }
+    println!("\nRange of 10th to 90th percentile, other weeks: share inside (median upper/lower).");
+    let stations = (0..STATIONS.len()).map(|s| (STATIONS[s].0, Some(s)));
+    for (name, station) in stations.chain([("all", None)]) {
+        let (model, data) = mixed::ranges(&hours, station);
+        println!(
+            "{name:<8} model {:>3.0}% ({:.1})   readings alone {:>3.0}% ({:.1})   {} station-hours",
+            100.0 * model.inside,
+            model.width,
+            100.0 * data.inside,
+            data.width,
+            model.n
+        );
+    }
 }
 
 /// The file `bruma-hindcast` writes: `time,<station>,<station>,<station>`.
@@ -91,23 +150,64 @@ fn model_series(csv: &str) -> Result<Series, Box<dyn Error>> {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let usage = "usage: bruma-eval CACHE_DIR [--scores PATH] [--model RUN] [--unseal-2026 REASON]";
+    let mut option = |name: &str| match args.iter().position(|a| a == name) {
+        Some(i) if i + 1 < args.len() => Ok(args.drain(i..i + 2).nth(1)),
+        Some(_) => Err(usage),
+        None => Ok(None),
+    };
+    let out = option("--scores")?;
+    // A run of the 2025 winter by name, such as 2025-B, instead of the chosen one.
+    let run = option("--model")?;
     let (cache, reason) = match args.as_slice() {
         [cache] => (cache, None),
         [cache, flag, reason] if flag == "--unseal-2026" => (cache, Some(reason)),
-        _ => return Err("usage: bruma-eval CACHE_DIR [--unseal-2026 REASON]".into()),
+        _ => return Err(usage.into()),
     };
     let test = reason.is_some();
     let key = reason.map(|r| unseal(r)).transpose()?;
     let cache = Path::new(cache);
-    let calibration = winter(cache, 2025, None)?;
-    let scored = if test {
+    let mut calibration = winter(cache, 2025, None)?;
+    if let Some(run) = &run {
+        let series = hindcast(cache, run)?.ok_or("no such model run in the cache")?;
+        calibration.model = Some(series);
+    }
+    let mut scored = if test {
         winter(cache, 2026, key.as_ref())?
     } else {
         winter(cache, 2025, None)?
     };
+    if let (Some(run), false) = (&run, test) {
+        scored.model = hindcast(cache, run)?;
+    }
     let s = samples(&calibration, &scored);
     let with_model = calibration.model.is_some() && scored.model.is_some();
+    if let Some(path) = out {
+        if !with_model {
+            return Err("scores need the model".into());
+        }
+        const MODEL: usize = 4;
+        let fit = samples(&calibration, &calibration);
+        let factors: Vec<f64> = (0..names(true).len())
+            .map(|k| emission_factor(&fit, k, &|s| chooses(s.night)))
+            .collect();
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?;
+        let today = date(i64::try_from(now.as_secs())?);
+        let winter = if test { 2026 } else { 2025 };
+        // Of 2025 only the weeks that chose nothing are published.
+        let published: Vec<Sample> = s
+            .into_iter()
+            .filter(|s| test || !chooses(s.night))
+            .collect();
+        let file = scores(&published, &factors, test, winter, &today)?;
+        fs::write(path, format!("{file}\n"))?;
+        println!(
+            "Scores written. Model emission factor {:.2}.\n{file}",
+            factors[MODEL]
+        );
+        return Ok(());
+    }
     println!(
         "{}, nights 18:00-10:00, {} station-hours, all forecasts on the same ones.",
         if test {
@@ -151,6 +251,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     }
     if !test {
+        if with_model {
+            with_station(&calibration, &s);
+            let at: Vec<(f64, f64)> = STATIONS.iter().map(|s| (s.2, s.3)).collect();
+            helps::report(&calibration, &at);
+        }
         candidates(cache)?;
     }
     Ok(())

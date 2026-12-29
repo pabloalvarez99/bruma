@@ -198,6 +198,8 @@ fn same_bits_on_any_number_of_threads() {
         field: &field,
         stability,
         min_sigma_h: 0.3,
+        min_tl_h: 0.0,
+        stable_tw_factor: 1.0,
         canopy_m: 5.0,
     };
     let run = |threads| {
@@ -232,6 +234,8 @@ fn mass_is_conserved() {
         field: &field,
         stability,
         min_sigma_h: 0.3,
+        min_tl_h: 0.0,
+        stable_tw_factor: 1.0,
         canopy_m: 5.0,
     };
     let mut plume = Plume::new(Options {
@@ -272,6 +276,8 @@ fn the_lid_holds_from_above() {
             field: &field,
             stability,
             min_sigma_h: 0.0,
+            min_tl_h: 0.0,
+            stable_tw_factor: 1.0,
             canopy_m: 5.0,
         };
         let source = Source {

@@ -42,7 +42,7 @@ fails if a committed data file has no row.
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Neighbourhood names | retrieved 2026-12-28 | ODbL 1.0 | Yes, same licence for the database | © OpenStreetMap contributors |
 | [Emission inventory, Temuco and Padre Las Casas](https://planesynormas.mma.gob.cl/archivos/2024/proyectos/6fc_Folio_996_al_1173_Informe_Final_Inv._Emisiones_Tco_y_PLC_2020.pdf), SICAM for MMA | Tonnes of PM2.5 per district | base year 2020, retrieved 2026-12-28 | Public report, no licence stated | Only the totals quoted above | SICAM for Ministerio del Medio Ambiente |
 | [Project Prairie Grass](https://www.harmo.org/jsirwin/), archive of John S. Irwin | Validating dispersion | 1956 experiment, retrieved 2026-12-28 | No licence stated | **No**; only our error scores are published | Barad (ed.), 1958, Project Prairie Grass |
-| [OpenAQ](https://openaq.org/) public archive | Looked at as an open copy of SINCA | checked 2026-12-28 | No licence found for this provider | Not used | — |
+| [OpenAQ](https://openaq.org/) public archive | Looked at as an open copy of SINCA; location ids 1–6000, day 2025-07-03: 37 locations in Chile, none in Temuco or Padre Las Casas (higher ids not checked) | checked 2026-12-29 | No licence found for this provider | Not used | — |
 
 ## Copernicus DEM notices
 
@@ -86,6 +86,13 @@ different licence.
 The 2026 files are sealed: see `docs/test-winter.md`.
 
 ## Outputs that must not be published yet
+
+**There is no permission to redistribute SINCA's measurements.** Ask again, and
+review this section and the git history, before the repository is made public.
+What may be shown meanwhile is how each method did against them, pooled over a
+whole winter: its error, how often it was right and over how many nights, naming
+SINCA as the source of the comparison. No series, no value of an hour or a day,
+no concentration average of a station, and nothing they can be computed from.
 
 `manifest.json` carries the SINCA series of the three stations. Until there is
 permission or an openly licensed copy, do not commit or publish it with those
