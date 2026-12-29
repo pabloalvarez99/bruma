@@ -33,6 +33,14 @@ for (const lang of ["es", "en"]) {
     const answer = await page.value(`(() => { const r = document.querySelector("#answer").getBoundingClientRect(); return r.height ? r.bottom : Infinity; })()`);
     if (font === 16 && !(answer <= screen)) failures.push(`${lang}: the answer about tonight ends at ${answer} px of ${screen}`);
   }
+  // In the small hours, on a smaller phone with large text and dark mode: the number to call needs no scrolling.
+  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
+  await page.send("Page.navigate", { url: page.url });
+  await page.until(`!!document.querySelector("#map.loaded")`);
+  await sleep(500);
+  const [call, height] = await page.value(`[document.querySelector('#official a[href^="tel:"]').getBoundingClientRect().bottom, innerHeight]`);
+  if (!(call <= height)) failures.push(`${lang}: the number to call ends at ${Math.round(call)} px of ${height}`);
   // The list and the panel: figures only beside a station, and never bare.
   await page.value(`document.querySelector("#list").open = true`);
   await sleep(500);

@@ -19,6 +19,8 @@ export const NIGHT = { low: [23, 34, 44], high: [52, 69, 79], line: [109, 129, 1
 
 /** Ground between stations: a neutral grey, striped, so it is no shade of clean or dirty air. */
 export const HATCH = { ground: "#a8a8a8", stripe: "#5a5a5a" };
+/** The same for a phone in dark mode, so the map does not glare at night. Still a neutral grey. */
+export const HATCH_DARK = { ground: "#4c4c4c", stripe: "#2a2a2a" };
 
 /** The colour of a reading: pale when clean, dark brown when thick. Never a neutral grey. */
 export function fill(ugm3: number): string {
