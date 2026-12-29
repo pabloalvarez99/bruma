@@ -1,7 +1,8 @@
 # Where a physical model can help: rules written before scoring
 
-Written on 2026-12-29 by `motor`, in git before `motor` has seen any of the
-report nights, and before any of these four tests was scored. Winter 2025 and
+Written on 2026-12-29 by `motor`, in git before any score of these four tests
+exists. The A to E scores of the report weeks were already committed, so those
+weeks were seen by the team, and `motor` had read that table. Winter 2025 and
 the split of `bench-protocol.md` (factors and any fitted number on the choosing
 weeks, scores on the other weeks and on the choosing ones, both published). Not
 2026. The rivals use SINCA values, so everything below is scored on the bench
