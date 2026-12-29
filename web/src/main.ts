@@ -420,6 +420,7 @@ function render() {
   const day = new Intl.DateTimeFormat(lang === "es" ? "es-CL" : "en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   $("#past span").textContent = tx.past(day.formatRange(first, new Date(Date.parse(manifest.times.at(-1)!))));
   $("#past a").textContent = tx.official;
+  $("#guidelink").textContent = tx.guide;
   const a = advise(manifest.stations, manifest.times, manifest.utc_offset_minutes);
   $("#hindsight").textContent = tx.hindsight;
   $(".open b").textContent = tx.open;

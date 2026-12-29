@@ -12,6 +12,10 @@
   }
 }
 * { box-sizing: border-box; }
+#guide { max-width: 40rem; margin: 0 auto; padding: .75rem 1rem 2rem; overflow-wrap: break-word; }
+#guide h2 { margin-top: 1.5rem; }
+#guide ul { padding-left: 1.1rem; }
+#guide li { margin-bottom: .5rem; }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
   font: 1rem/1.45 system-ui, sans-serif;
