@@ -277,17 +277,25 @@ fn interval(samples: &[Sample], statistic: &dyn Fn(&[&Sample]) -> f64) -> (f64, 
     for s in samples.iter().filter(|s| !chooses(s.night)) {
         weeks.entry(s.night / 7).or_default().push(s);
     }
-    let weeks: Vec<Vec<&Sample>> = weeks.into_values().collect();
-    if weeks.is_empty() {
+    resampled(&weeks.into_values().collect::<Vec<_>>(), statistic)
+}
+
+/// 95 % interval of a statistic, drawing whole groups (weeks or nights) with
+/// replacement, as many as there are.
+pub(crate) fn resampled(
+    groups: &[Vec<&Sample>],
+    statistic: &dyn Fn(&[&Sample]) -> f64,
+) -> (f64, f64) {
+    if groups.is_empty() {
         return (f64::NAN, f64::NAN);
     }
     let mut state = SEED;
     let draws: Vec<f64> = (0..DRAWS)
         .map(|_| {
             let mut drawn = Vec::new();
-            for _ in 0..weeks.len() {
-                let pick = split_mix(&mut state) % weeks.len() as u64;
-                drawn.extend_from_slice(&weeks[pick as usize]);
+            for _ in 0..groups.len() {
+                let pick = split_mix(&mut state) % groups.len() as u64;
+                drawn.extend_from_slice(&groups[pick as usize]);
             }
             statistic(&drawn)
         })

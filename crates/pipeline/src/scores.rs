@@ -1,10 +1,15 @@
 //! `scores.json`, what the page says about how far to trust the model
 //! (contract: the page's reader refuses the same things). SINCA's readings
 //! carry no licence to redistribute them, so only whole-winter errors, counts
-//! of nights and two words leave this module. No bias: next to the public CAMS
+//! of nights and a few words leave this module. No bias: next to the public CAMS
 //! series it would give the measured mean away.
+//!
+//! Who won is decided here, where the nights are: against each rival the model
+//! wins or loses only if the 95 % interval of the difference in RMSE, drawing
+//! whole nights, stays on one side of zero. Anything else is a tie.
 
 use crate::bench::{BAD_UGM3, Sample, names, score};
+use crate::helps::resampled;
 use serde_json::{Map, Value, json};
 
 /// Methods the page cannot do without.
@@ -13,6 +18,38 @@ const REQUIRED: [&str; 4] = ["persistence", "hourly mean", "CAMS", "bruma"];
 const MODEL: usize = 4;
 /// Fewer nights than this is not a winter, and a short span gives readings away.
 const MIN_NIGHTS: usize = 90;
+
+/// Whether a row is a method to beat, not a form of our own model.
+fn is_rival(name: &str) -> bool {
+    !name.starts_with("bruma")
+}
+
+/// The model against forecast `k`, each times its factor: "win", "tie" or
+/// "lose", from our side.
+fn verdict(samples: &[Sample], factors: &[f64], k: usize) -> &'static str {
+    let mut nights: std::collections::BTreeMap<i64, Vec<&Sample>> = Default::default();
+    for s in samples {
+        nights.entry(s.night).or_default().push(s);
+    }
+    let nights: Vec<Vec<&Sample>> = nights.into_values().collect();
+    let (low, high) = resampled(&nights, &|drawn| {
+        let rmse = |j: usize| {
+            let sum: f64 = drawn
+                .iter()
+                .map(|s| (factors[j] * s.forecasts[j] - s.observed).powi(2))
+                .sum();
+            (sum / drawn.len() as f64).sqrt()
+        };
+        rmse(MODEL) - rmse(k)
+    });
+    if high < 0.0 {
+        "win"
+    } else if low > 0.0 {
+        "lose"
+    } else {
+        "tie"
+    }
+}
 
 /// Which way the model misses, from the share of station-hours it was above.
 fn tendency(samples: &[Sample], factor: f64, keep: &dyn Fn(&Sample) -> bool) -> &'static str {
@@ -28,11 +65,12 @@ fn tendency(samples: &[Sample], factor: f64, keep: &dyn Fn(&Sample) -> bool) -> 
     }
 }
 
-/// The file for `samples` of one `winter`. `factor` is the model's emission
-/// factor, fitted on the choosing weeks of the calibration winter.
+/// The file for `samples` of one `winter`. `factors` holds one number per
+/// forecast, rivals included, fitted on the choosing weeks of the calibration
+/// winter; the model's is its emission factor.
 pub fn scores(
     samples: &[Sample],
-    factor: f64,
+    factors: &[f64],
     test: bool,
     winter: i64,
     generated_at: &str,
@@ -50,18 +88,24 @@ pub fn scores(
             Value::Null
         }
     };
+    if factors.len() != names(true).len() {
+        return Err("one factor per forecast is needed".into());
+    }
     let rows: Vec<Value> = names(true)
         .iter()
         .enumerate()
         .map(|(k, name)| {
-            let scale = if k == MODEL { factor } else { 1.0 };
-            let x = score(samples, k, scale, &|_| true);
-            json!({
+            let x = score(samples, k, factors[k], &|_| true);
+            let mut row = json!({
                 "name": name,
                 "rmse": round(x.rmse, 1),
                 "hit_rate": share(x.hit_rate),
                 "false_alarms": share(x.false_alarms),
-            })
+            });
+            if is_rival(name) {
+                row["verdict"] = json!(verdict(samples, factors, k));
+            }
+            row
         })
         .collect();
     let out = json!({
@@ -73,8 +117,8 @@ pub fn scores(
         "bad_ugm3": BAD_UGM3 as i64,
         "ours": "bruma",
         "tendency": {
-            "night": tendency(samples, factor, &|s| s.hour_of_night < 30),
-            "morning": tendency(samples, factor, &|s| s.hour_of_night >= 30),
+            "night": tendency(samples, factors[MODEL], &|s| s.hour_of_night < 30),
+            "morning": tendency(samples, factors[MODEL], &|s| s.hour_of_night >= 30),
         },
         "rows": rows,
     });
@@ -142,8 +186,16 @@ pub fn check(x: &Value) -> Result<(), String> {
     let known = names(true);
     let mut seen: Vec<&str> = Vec::new();
     for row in x["rows"].as_array().ok_or("no rows")? {
-        only(row, &["name", "rmse", "hit_rate", "false_alarms"])?;
         let name = row["name"].as_str().ok_or("row without name")?;
+        let mut keys = vec!["name", "rmse", "hit_rate", "false_alarms"];
+        if is_rival(name) {
+            keys.push("verdict");
+            require(
+                ["win", "tie", "lose"].iter().any(|w| row["verdict"] == *w),
+                "bad verdict",
+            )?;
+        }
+        only(row, &keys)?;
         require(
             known.contains(&name) && !seen.contains(&name),
             "bad row name",
@@ -193,17 +245,45 @@ mod tests {
 
     #[test]
     fn says_which_way_without_a_figure() {
-        let x = scores(&winter(90), 1.0, true, 2026, "2026-12-29").unwrap();
+        let x = scores(&winter(90), &[1.0; 6], true, 2026, "2026-12-29").unwrap();
         assert_eq!(x["tendency"], json!({"night": "over", "morning": "under"}));
         assert_eq!(x["nights"], 90);
         assert_eq!(x["rows"].as_array().unwrap().len(), 6);
         assert_eq!(x["rows"][0]["rmse"], 0.0);
-        assert!(scores(&winter(89), 1.0, true, 2026, "2026-12-29").is_err());
+        assert!(scores(&winter(89), &[1.0; 6], true, 2026, "2026-12-29").is_err());
+    }
+
+    /// 90 nights of a reading of 100. The rivals miss by the model's miss plus
+    /// `gap`, and every other night the two trade a swing of 10.
+    fn close_call(gap: f64) -> Vec<Sample> {
+        (0..90)
+            .map(|night| {
+                let swing = if night % 2 == 0 { 10.0 } else { -10.0 };
+                let (ours, theirs) = (156.7 + swing, 156.7 + gap - swing);
+                Sample {
+                    night,
+                    hour_of_night: 20,
+                    observed: 100.0,
+                    forecasts: vec![theirs, theirs, theirs, theirs, ours, ours],
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_tenth_of_a_microgram_is_a_tie() {
+        let said = |gap| {
+            let x = scores(&close_call(gap), &[1.0; 6], false, 2025, "2026-12-29").unwrap();
+            x["rows"][3]["verdict"].clone()
+        };
+        assert_eq!(said(0.1), "tie");
+        assert_eq!(said(30.0), "win");
+        assert_eq!(said(-30.0), "lose");
     }
 
     #[test]
     fn anything_else_is_refused() {
-        let good = scores(&winter(90), 1.0, false, 2025, "2026-12-29").unwrap();
+        let good = scores(&winter(90), &[1.0; 6], false, 2025, "2026-12-29").unwrap();
         let spoil = |f: fn(&mut Value)| {
             let mut x = good.clone();
             f(&mut x);
@@ -211,6 +291,8 @@ mod tests {
         };
         assert!(check(&good).is_ok());
         assert!(spoil(|x| x["rows"][0]["bias"] = json!(1.0)).is_err());
+        assert!(spoil(|x| x["rows"][0]["verdict"] = json!(0.3)).is_err());
+        assert!(spoil(|x| x["rows"][4]["verdict"] = json!("win")).is_err());
         assert!(spoil(|x| x["station_hours"] = json!(10)).is_err());
         assert!(spoil(|x| x["tendency"]["share"] = json!(0.7)).is_err());
         assert!(spoil(|x| x["tendency"]["night"] = json!(12.5)).is_err());
