@@ -1,14 +1,13 @@
 // Screenshots through the DevTools protocol: node scripts/shot.mjs URL OUT_DIR
-import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ended, removed } from "./cleanup.mjs";
+import { finished, launch } from "./cleanup.mjs";
 
 const [url, out] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const profile = mkdtempSync(join(tmpdir(), "bruma-shot-"));
-const chrome = spawn("chromium", ["--headless", "--disable-gpu", `--lang=${process.env.SHOT_LANG ?? "es-CL"}`, `--accept-lang=${process.env.SHOT_LANG ?? "es-CL"}`, "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"]);
+const chrome = launch("chromium", ["--headless", "--disable-gpu", `--lang=${process.env.SHOT_LANG ?? "es-CL"}`, `--accept-lang=${process.env.SHOT_LANG ?? "es-CL"}`, "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], profile);
 const port = await new Promise((ok) => chrome.stderr.on("data", (d) => { const m = /ws:\/\/127\.0\.0\.1:(\d+)/.exec(d); if (m) ok(m[1]); }));
 const [page] = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).filter((t) => t.type === "page");
 const ws = new WebSocket(page.webSocketDebuggerUrl);
@@ -36,5 +35,4 @@ for (const [name, width, height, mobile, scheme] of [["phone", 360, 780, true, "
   writeFileSync(join(out, `${name}.png`), Buffer.from(shot.data, "base64"));
 }
 ws.close();
-await ended(chrome);
-removed(profile);
+await finished(chrome);
