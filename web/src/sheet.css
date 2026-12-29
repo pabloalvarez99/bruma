@@ -1,0 +1,15 @@
+/* One page on the wall, black on white in every theme. */
+@page { margin: 14mm; }
+:root { color-scheme: light; }
+body { margin: 0 auto; max-width: 182mm; padding: 1rem; background: #fff; color: #000; font: 13pt/1.35 system-ui, sans-serif; overflow-wrap: break-word; }
+a { color: inherit; }
+h1 { font-size: 26pt; margin: 0 0 6pt; border-bottom: 3pt solid #000; }
+h2 { font-size: 13pt; margin: 10pt 0 4pt; border-bottom: 1pt solid #000; }
+p { margin: 4pt 0; }
+ul { margin: 0; padding-left: 14pt; }
+li { margin-bottom: 3pt; }
+.from { font-size: 9pt; }
+.big { font-size: 16pt; }
+cite { font-style: normal; font-size: 9pt; }
+footer { margin-top: 10pt; border-top: 1pt solid #000; font-size: 9pt; }
+@media print { body { padding: 0; } .screen { display: none; } a { text-decoration: none; } }

@@ -29,7 +29,7 @@ const look = ({ es, en, over, href }, lang) => `(() => {
 
 const failures = new Set();
 // Deleting a line from the list must not pass quietly either.
-for (const [kind, least] of Object.entries({ example: 5, unvalidated: 3, limit: 5, authority: 5, "carbon-monoxide": 2 }))
+for (const [kind, least] of Object.entries({ example: 5, unvalidated: 3, limit: 6, authority: 9, "carbon-monoxide": 5 }))
   if (texts.filter((t) => t.kind === kind).length < least) failures.add(`safety.json lost a text of kind ${kind}`);
 
 for (const lang of ["es", "en"]) {
@@ -41,7 +41,7 @@ for (const lang of ["es", "en"]) {
     for (const [key, group] of groups) {
       const [path, state] = key.split("|");
       await page.send("Page.navigate", { url: page.url + path });
-      await page.until(path ? `!!document.querySelector("#guide h1")?.textContent` : `!!document.querySelector("#map.loaded")`);
+      await page.until(path ? `!!document.querySelector("h1")?.textContent` : `!!document.querySelector("#map.loaded")`);
       if (state) await page.value(STATES[state]);
       await sleep(700);
       for (const text of group) {
