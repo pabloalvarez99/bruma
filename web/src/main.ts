@@ -488,7 +488,8 @@ function setPlaying(on: boolean) {
 function tonight() {
   const tx = TEXT[lang];
   $("#tonight").textContent = tx.officialTitle;
-  $("#official li:nth-child(2) span").textContent = tx.mask;
+  $("#official li:nth-child(2) span:not([lang])").textContent = tx.mask;
+  $("#official li:nth-child(2) span[lang]").textContent = tx.quote;
   $("#fire").textContent = tx.fire;
   $("#look").textContent = tx.official;
   $("#today").textContent = tx.today;
