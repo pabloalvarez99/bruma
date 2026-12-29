@@ -216,4 +216,6 @@ ERA5 mixing height. Each has 181 nights of 17 hours; no hour lacks weather.
 | 2023 | 0.9 % / 0.8 % / 0.1 % | 177 | 177 | yes |
 | 2024 | 0.1 % / 2.8 % / 0.2 % | 176 | 176 | yes |
 
-All four are used: 711 nights, 408 of them with CAMS.
+All four are used: 711 nights, 408 of them with CAMS. 2025, counted the same
+way for the like-for-like rerun (not a test): 2.4 % / 1.0 % / 0.7 % of hours
+missing, 175 nights, all with the CAMS floor.
