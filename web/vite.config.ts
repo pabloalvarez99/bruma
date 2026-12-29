@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 
@@ -32,10 +32,17 @@ function publish(): Plugin {
         `const CACHE="bruma-${hash.digest("hex").slice(0, 12)}",FILES=${JSON.stringify(list)};
 addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>skipWaiting())));
 addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("bruma-")&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>clients.claim())));
+addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.matchAll({type:"window"}).then(w=>w[0]?w[0].focus():clients.openWindow("./")))});
 addEventListener("fetch",e=>e.respondWith(caches.match(e.request,{ignoreSearch:true,ignoreVary:true}).then(r=>r??fetch(e.request))));
 `);
     },
   };
 }
 
-export default defineConfig({ appType: "mpa", base: "./", plugins: [publish()], worker: { format: "es" } });
+// Decided here so that a published page never asks for a file it was not given.
+export default defineConfig(({ command }) => ({
+  appType: "mpa", base: "./", plugins: [publish()], worker: { format: "es" },
+  define: {
+    __MEASURED__: String((command === "serve" || !!process.env.BRUMA_MEASURED) && existsSync("public/data/temuco/2025-07-03/manifest.json")),
+  },
+}));

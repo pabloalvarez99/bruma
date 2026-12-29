@@ -1,6 +1,7 @@
 import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
 import { card } from "./card.ts";
+import { DAY, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, type Manifest, type Place } from "./data.ts";
 import { EXAMPLE, TEXT, type Lang } from "./i18n.ts";
 import { comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
@@ -8,15 +9,15 @@ import type { Answer, Job } from "./model.worker.ts";
 import type { Reply, Request } from "./worker.ts";
 
 class Missing extends Error {}
-// The measured night is only in private builds; the public one falls back to the made-up example.
-const EPISODES = ["data/temuco/2025-07-03/", "data/temuco/example/"];
-let BASE = EPISODES[0]!;
+// The measured night is only in private builds; the public one shows the made-up example.
+const BASE = __MEASURED__ ? "data/temuco/2025-07-03/" : "data/temuco/example/";
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as unknown as T;
 const canvas = $<HTMLCanvasElement>("#canvas");
 const ctx = canvas.getContext("2d")!;
 const slider = $<HTMLInputElement>("#time");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
+declare const __MEASURED__: boolean;
 
 let lang: Lang = navigator.language.startsWith("es") ? "es" : "en";
 let manifest: Manifest;
@@ -37,7 +38,7 @@ let modelled: number[][] | null = null;
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 const ask = (r: Request) => worker.postMessage(r);
 const layer = () => Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
-const reliefLayer = layer(), smokeLayer = layer(), windLayer = layer();
+const reliefLayer = layer(), nightLayer = layer(), smokeLayer = layer(), windLayer = layer();
 let ready = false, busy = false, dirty = false;
 
 const color = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -53,23 +54,31 @@ function project(lon: number, lat: number): [number, number] {
   return [((lon - w) / (e - w)) * canvas.width, ((n - lat) / (n - s)) * canvas.height];
 }
 
+/** How dark it is over the city at the hour on screen. */
+function night(): number {
+  const [west, south, east, north] = manifest.bbox;
+  return nightness(sunElevation(Date.parse(manifest.times[0]!) + time * 3_600_000, (west + east) / 2, (south + north) / 2));
+}
+
 function askRelief() {
-  ask({ type: "relief", w: 480, h: 392, theme: { low: rgb("--low"), high: rgb("--high"), line: rgb("--line"), smoke: rgb("--smoke") } });
+  ask({ type: "relief", w: 480, h: 392, theme: DAY, night: false });
+  ask({ type: "relief", w: 480, h: 392, theme: NIGHT, night: true });
 }
 
 function askSmoke() {
   if (!manifest.smoke || !ready || aim) return;
   if (busy) { dirty = true; return; }
   busy = true;
-  ask({ type: "smoke", w: 240, h: 196, time, drift, color: rgb("--smoke") });
+  ask({ type: "smoke", w: 360, h: 294, time, drift, color: smokeColor(night()) });
 }
 
 function label(text: string, x: number, y: number, size: number) {
   ctx.font = `${size}px system-ui, sans-serif`;
   ctx.lineWidth = size / 4;
-  ctx.strokeStyle = color("--paper");
+  const light = paleness(night()) > 0.5 ? NIGHT : DAY;
+  ctx.strokeStyle = light.halo;
   ctx.strokeText(text, x, y);
-  ctx.fillStyle = color("--ink");
+  ctx.fillStyle = light.ink;
   ctx.fillText(text, x, y);
 }
 
@@ -79,6 +88,10 @@ function drawMap() {
   ctx.lineJoin = "round";
   ctx.textAlign = "center";
   ctx.drawImage(reliefLayer, 0, 0, canvas.width, canvas.height);
+  const dusk = night();
+  ctx.globalAlpha = dusk;
+  ctx.drawImage(nightLayer, 0, 0, canvas.width, canvas.height);
+  ctx.globalAlpha = 1;
   if (aim) { if (computed) ctx.drawImage(windLayer, 0, 0, canvas.width, canvas.height); }
   else if (manifest.smoke) ctx.drawImage(smokeLayer, 0, 0, canvas.width, canvas.height);
   for (const [name, lon, lat] of [["Temuco", -72.6, -38.731], ["Padre Las Casas", -72.586, -38.778], ["Cerro Ñielol", -72.583, -38.718]] as const) {
@@ -105,7 +118,7 @@ function drawMap() {
   if (picked) {
     const [x, y] = project(picked.lon, picked.lat);
     ctx.lineWidth = 3 * k;
-    ctx.strokeStyle = color("--ink");
+    ctx.strokeStyle = paleness(dusk) > 0.5 ? NIGHT.ink : DAY.ink;
     ctx.strokeRect(x - 7 * k, y - 7 * k, 14 * k, 14 * k);
   }
 }
@@ -142,6 +155,19 @@ function describeWind() {
     Math.hypot(aim.u, aim.v).toLocaleString(lang, { maximumFractionDigits: 1 }));
   $<HTMLInputElement>("#from").value = String((Math.round(degrees / 15) * 15) % 360);
   $<HTMLInputElement>("#speed").value = String(Math.round(Math.hypot(aim.u, aim.v) * 2) / 2);
+}
+
+/** A notification shown by this phone itself; nothing is sent anywhere. */
+async function notify(title: string, body: string): Promise<boolean> {
+  try {
+    if ((await Notification.requestPermission()) !== "granted") return false;
+    const registration = await navigator.serviceWorker?.getRegistration();
+    if (registration) await registration.showNotification(title, { body, tag: "bruma-example" });
+    else new Notification(title, { body, tag: "bruma-example" });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** The phone's share sheet where it takes files; a download otherwise. */
@@ -203,7 +229,7 @@ function simulate(preview = false) {
   const job: Job = {
     wasm: new URL("bruma.wasm", location.href).href,
     terrain: { url: new URL(BASE + manifest.terrain.file, location.href).href, nx: manifest.terrain.nx, ny: manifest.terrain.ny },
-    bbox: manifest.bbox, exercise, wind: aim, hour: Math.round(time), preview, w: 240, h: 196, color: rgb("--smoke"),
+    bbox: manifest.bbox, exercise, wind: aim, hour: Math.round(time), preview, w: 360, h: 294, color: smokeColor(night()),
   };
   model.postMessage(job);
 }
@@ -361,6 +387,15 @@ function render() {
       notes: tx.cardNotes(day.format(first), ...a.openRange) });
     share.onclick = () => void pass(new File([svg], "bruma.svg", { type: "image/svg+xml" }));
   }
+  const alarm = $<HTMLButtonElement>("#alarm");
+  // Only with the made-up night: no advice for today until the model has earned it.
+  alarm.hidden = manifest.kind !== "example" || !("Notification" in window) || !a || a.close == null;
+  alarm.textContent = tx.alarm;
+  $("#alarmed").textContent = "";
+  if (a && a.close != null) {
+    const body = tx.alarmBody(hhmm(a.close));
+    alarm.onclick = async () => { $("#alarmed").textContent = (await notify(tx.alarmTitle, body)) ? tx.alarmSent : tx.alarmDenied; };
+  }
   showFlag();
   $("#mode").textContent = aim ? tx.back : tx.blow;
   $("#from").previousElementSibling!.textContent = tx.from_;
@@ -382,9 +417,6 @@ function render() {
 }
 
 async function start() {
-  // Offline, a file that was never published fails to fetch instead of answering 404.
-  const probe = await fetch(BASE + "manifest.json").catch(() => null);
-  if (!probe || probe.status === 404) BASE = EPISODES[1]!;
   const json = async (name: string) => {
     const res = await fetch(BASE + name);
     if (res.status === 404) throw new Missing(name);
@@ -412,7 +444,7 @@ async function start() {
       askSmoke();
       return;
     }
-    const target = r.type === "relief" ? reliefLayer : smokeLayer;
+    const target = r.type === "smoke" ? smokeLayer : r.night ? nightLayer : reliefLayer;
     target.width = r.w;
     target.height = r.h;
     target.getContext("2d")!.putImageData(new ImageData(r.pixels, r.w, r.h), 0, 0);
@@ -453,7 +485,7 @@ async function start() {
     drawPlace();
     drawMap();
   };
-  dark.onchange = () => { askRelief(); askSmoke(); };
+  dark.onchange = drawMap;
   addEventListener("resize", drawMap);
 
   // Ten steps a second is enough for slow smoke and easy on a cheap phone.
