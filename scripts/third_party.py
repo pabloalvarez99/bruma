@@ -20,7 +20,8 @@ WASM_ROOTS = ["bruma-bindings"]
 WASM_TARGET = "wasm32-unknown-unknown"
 DATA_SUFFIXES = {".bin", ".gz", ".json", ".csv", ".tif", ".sha256", ".geojson", ".png"}
 # Build configuration, not data.
-NOT_DATA = {"package.json", "package-lock.json", "tsconfig.json"}
+NOT_DATA = {"package.json", "package-lock.json", "tsconfig.json",
+            "gate-exceptions.json", "gate-files.json", "gate-minimums.json"}
 
 
 def run(*args):
