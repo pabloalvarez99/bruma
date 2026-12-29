@@ -156,3 +156,49 @@ now so that nothing depends on a result:
    another one: 2024 is then only the months that have it, and the count of nights
    is printed.
 3. Nothing about 2023 and 2024 is computed before the orchestrator has chosen.
+
+## Amendment: option A, four winters, ERA5 mixing height
+
+Decided by the orchestrator on 2026-12-29; written by `datos` before the 2021 and
+2022 files were downloaded and before any error on 2021 to 2024.
+
+1. **Mixing height.** ERA5 `BLH`, from the NSF NCAR copy (dataset d633000,
+   `tds.gdex.ucar.edu`, no account or key), licence CC BY 4.0. Grid point 38.75° S
+   72.50° W, the nearest to Temuco. It replaces `boundary_layer_height` in every
+   year, 2025 included. All other weather stays from the historical forecast
+   service.
+2. **Winters.** 2021, 2022, 2023 and 2024.
+3. **Minimum for a winter** (nights of 2 April to 29 September, hours 18:00 to
+   10:59): at each of the three stations at most 20 % of hours missing, and at
+   most 20 % of hours without the weather the model needs. Every winter that
+   meets it is used; none is taken out afterwards. A winter that does not is
+   listed with its figures.
+4. **CAMS.** A method that needs the CAMS global forecast (the floor, both CAMS
+   rivals) is scored only on the nights that have it. No other CAMS product is
+   put in its place. Each verdict prints its own number of nights.
+5. **Agreement.** Rule 4 above now reads: a win needs the point difference to
+   have the same sign in every winter used.
+6. **2025 is run again** with ERA5 and fitted again on its choosing weeks, only so
+   that the comparison is like for like. Its report weeks have been seen and are
+   not a test.
+7. **Nights needed for the main measure**, before any run on 2021 to 2024: from
+   the 2025 report weeks, level 80, the number of nights at which a difference of
+   10 and of 20 points in the share of bad station-nights missed would be told
+   from zero (95 %, 80 % power, the calculation above, nights and weeks).
+8. **One heavy computation at a time** across this project and `cauce`, 4
+   threads, `nice -n 15`. 2026 stays closed.
+
+### The European forecast changed version between these winters
+
+CAMS global is one product with successive cycles:
+
+| Cycle | Operational from | Source |
+|---|---|---|
+| 47r3 | 12 October 2021 | [ECMWF](https://confluence.ecmwf.int/display/COPSRV/Implementation+of+IFS+cycle+47r3) |
+| 48r1 | 27 June 2023 | [HYGEOS](https://hygeos.com/en/upgrades-in-cams-global/) |
+| 49r1 | 12 November 2024 | [HYGEOS](https://hygeos.com/en/upgrades-in-cams-global/) |
+
+So winter 2023 changes cycle part way through, and 2025, where the factors and the
+floor are fitted, ran on a cycle (49r1, which changed surface PM2.5) that none of
+2021 to 2024 had. A difference between winters may come from this. The weather
+service's own model changes are not recorded here.
