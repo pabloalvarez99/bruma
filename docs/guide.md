@@ -8,10 +8,12 @@ This guide covers everything required to build, verify, and run what currently w
   ```sh
   rustup target add wasm32-unknown-unknown
   ```
-- **Node.js** (with `node --test` TypeScript support and `WebAssembly` runtime; `web/package.json` uses TypeScript 7 and Vite 8).
-- **Optional, for the measured night in a private build (`web/scripts/import_episode.mjs`):** a populated local data cache (`$BRUMA_CACHE`, filled by `scripts/fetch-data.sh`) and the output of `bruma-pipeline` for that episode.
+- **Node.js** 22 or newer (`node --test` on TypeScript files and `WebAssembly`; `web/package.json` uses TypeScript 7 and Vite 8).
+- **Python 3**, for the repository checks and the data scripts.
+- **`chromium`** on the `PATH`, for the browser checks at the end of `ci.sh` and for `web/scripts/offline.mjs` and `shot.mjs` (headless, `--disable-gpu`, software rasterisation only).
+- **`curl`**, for the download scripts.
+- **Optional, for the measured night in a private build:** a data cache directory, filled as described [below](#with-the-measured-night-private-build-only).
 - **Optional, for Prairie Grass daytime mixing-height spreadsheet conversion:** `libreoffice` (if absent, `scripts/fetch-prairie-grass.sh` leaves `PGrassDaytimeZi.xls` unconverted and the validation benchmark falls back to a 1000 m convective lid).
-- **Optional, for headless offline and visual checks (`web/scripts/offline.mjs`, `web/scripts/shot.mjs`):** `chromium` (runs headless with `--disable-gpu`, software rasterisation only).
 
 ## Run the full check suite
 
@@ -69,37 +71,46 @@ npm ci
 npm run dev
 ```
 
-Opening `http://127.0.0.1:5173/` shows the **example night** from `public/data/temuco/example`: real terrain and neighbourhood names, invented stoves, weather and three points, three example points whose figures our model computes from the inventions. The page draws no smoke layer and no wind or stove exercises (they are switched off: `MODEL_BETWEEN_STATIONS = false` in `web/src/barrios.ts`). Every figure on it is marked "example, not today's air". This is also what the published page shows. If neither the example nor a measured night is found, the page says so and links to the official Ministry of the Environment portal (<https://airechile.mma.gob.cl/>).
+Opening `http://127.0.0.1:5173/` shows the **example night** from `public/data/temuco/example`: real terrain and neighbourhood names, invented stoves and weather, and three example points whose figures our model computes from those inventions. The page draws no smoke layer and no wind or stove exercises (they are switched off: `MODEL_BETWEEN_STATIONS = false` in `web/src/barrios.ts`). Every figure on it is marked "example, not today's air". This is also what the published page shows. If neither the example nor a measured night is found, the page says so and links to the official Ministry of the Environment portal (<https://airechile.mma.gob.cl/>).
 
 ### With the measured night (private build only)
 
-If your data cache (`$BRUMA_CACHE`, filled by `scripts/fetch-data.sh`) holds the output of `bruma-pipeline` for the night of 3 July 2025:
+Download the inputs into a cache directory outside the repository (several public services; files already there are kept), reconstruct the night of 3 July 2025, and copy it into the page:
 
 ```sh
+export BRUMA_CACHE="$HOME/.cache/bruma"   # or any directory outside the repository
+scripts/fetch-data.sh "$BRUMA_CACHE"      # takes the directory as its argument
+cargo run --release -p bruma-pipeline --bin bruma-pipeline -- "$BRUMA_CACHE" "$BRUMA_CACHE/out/2025-07-03"
 cd web
 node scripts/import_episode.mjs "$BRUMA_CACHE" 2025-07-03 public/data/temuco/2025-07-03
 npm ci
 npm run dev
 ```
 
-`import_episode.mjs` averages the smoke onto the page's 48 x 39 grid and writes `manifest.json`, `smoke.gz` (`delta-gzip`), `terrain.bin`, `whatif.json` and `places.json`. `npm run build` leaves that night out of `dist/` unless `BRUMA_MEASURED=1`, because SINCA publishes no open licence for its readings. To remake the public example from it: `node scripts/build_example.mjs public/data/temuco/2025-07-03 public/data/temuco/example`; only the terrain and the place names are copied, no measurement goes in. `kind: "illustration"` (synthetic smoke for interface work) is stripped from builds unless `BRUMA_ILLUSTRATION=1`.
+`import_episode.mjs` averages the smoke onto the page's 48 x 39 grid and writes `manifest.json`, `smoke.gz` (`delta-gzip`), `terrain.bin`, `whatif.json` and `places.json`. `npm run build` leaves that night out of `dist/` unless `BRUMA_MEASURED=1`, because SINCA publishes no open licence for its readings. No script downloads the OpenStreetMap place names, so unless the cache already has them the list kept with the example is used.
+
+To remake the public example from the measured night, after `npm run dev` or `npm run build` has compiled `public/bruma.wasm`: `node scripts/build_example.mjs public/data/temuco/2025-07-03 public/data/temuco/example`. Only the terrain and the place names are copied, no measurement goes in. The committed example was made with an earlier version of the dispersion model, so remaking it today changes its figures. `kind: "illustration"` (synthetic smoke for interface work) is stripped from builds unless `BRUMA_ILLUSTRATION=1`.
 
 ### Verify offline reload and headless screenshots
 
-After building `web/dist`:
+From a fresh clone, install and build first:
 
 ```sh
 cd web
+npm ci
 npm run build
 node scripts/offline.mjs
 ```
 
 `offline.mjs` boots a local `127.0.0.1` Vite preview server, loads the page in headless Chromium (`--disable-gpu`) until `sw.js` activates, shuts down the HTTP server completely, reloads the page offline, and verifies that the page renders.
 
-To capture light/dark mobile ($360 \times 780$, $2\times$ DPR) and desktop ($1280 \times 800$) screenshots with software rendering:
+To capture light/dark mobile ($360 \times 780$, $2\times$ DPR) and desktop ($1280 \times 800$) screenshots with software rendering, serve the built page and point the script at it (still inside `web/`). The script does not check that anything is listening: with no server it saves pictures of the browser's error page.
 
 ```sh
+npm run preview -- --port 4173 --strictPort &
+sleep 3
 node scripts/shot.mjs http://127.0.0.1:4173 /tmp/bruma-shots
+kill %1
 ```
 
 ## Use the Rust dispersion engine directly

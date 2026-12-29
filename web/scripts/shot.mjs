@@ -1,10 +1,11 @@
 // Screenshots through the DevTools protocol: node scripts/shot.mjs URL OUT_DIR
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const [url, out] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
 const profile = mkdtempSync(join(tmpdir(), "bruma-shot-"));
 const chrome = spawn("chromium", ["--headless", "--disable-gpu", `--lang=${process.env.SHOT_LANG ?? "es-CL"}`, `--accept-lang=${process.env.SHOT_LANG ?? "es-CL"}`, "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"]);
 const port = await new Promise((ok) => chrome.stderr.on("data", (d) => { const m = /ws:\/\/127\.0\.0\.1:(\d+)/.exec(d); if (m) ok(m[1]); }));
