@@ -219,4 +219,14 @@ mod tests {
         assert!(check(&json!({"version": 1, "status": "pending"})).is_ok());
         assert!(check(&json!({"version": 1, "status": "pending", "mean": 30})).is_err());
     }
+
+    #[test]
+    fn the_committed_file_carries_nothing_else() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../web/public/data/temuco/scores.json"
+        );
+        let text = std::fs::read_to_string(path).unwrap();
+        check(&serde_json::from_str(&text).unwrap()).unwrap();
+    }
 }
