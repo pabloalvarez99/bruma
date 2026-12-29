@@ -62,6 +62,7 @@ canvas.aim { touch-action: none; cursor: grab; }
   border: 1px solid var(--soft); border-radius: 2px; padding: 0 .6rem;
 }
 #place p { margin: 0; }
+#credit { margin: .5rem 0 0; font-size: .85rem; color: var(--soft); }
 svg { width: 100%; height: auto; overflow: visible; font-size: 10px; fill: var(--soft); }
 #series ul { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: 0; margin: .5rem 0 0; font-size: .85rem; }
 #series text.peak { font-size: 15px; font-weight: 600; fill: var(--close); }

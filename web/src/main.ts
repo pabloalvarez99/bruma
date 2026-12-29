@@ -427,6 +427,7 @@ function render() {
   canvas.setAttribute("aria-label", tx.mapLabel);
   slider.setAttribute("aria-label", tx.hour);
   $("#barrio label").textContent = tx.find;
+  $("#credit span").textContent = tx.namesFrom;
   const sample = places.find((p) => p.name === "Pueblo Nuevo") ?? places[0];
   $<HTMLInputElement>("#find").placeholder = sample ? tx.example_(sample.name) : "";
   $("summary").textContent = tx.how;

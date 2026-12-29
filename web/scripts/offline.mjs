@@ -12,6 +12,9 @@ await page.offline();
 await page.send("Page.reload");
 await sleep(2000);
 const hours = await page.value(`document.querySelector(".open span")?.textContent`);
+// ODbL: the credit for the neighbourhood names must be readable without opening anything.
+const credit = await page.value(`(() => { const a = document.querySelector('#credit a'); return !!a && a.checkVisibility() && a.href.includes("openstreetmap.org/copyright"); })()`);
 await page.close();
+if (!credit) { console.log("OpenStreetMap credit NOT visible"); process.exit(1); }
 console.log(hours ? `offline reload works: ${hours}` : "offline reload FAILED");
 process.exit(hours ? 0 : 1);
