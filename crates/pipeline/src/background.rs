@@ -290,6 +290,47 @@ mod tests {
     }
 
     #[test]
+    fn what_is_fitted_never_sees_the_report_weeks() {
+        let winter = |report_scale: f32| {
+            let hours = -48..28 * 24;
+            let series = |of: &dyn Fn(i64) -> f32| -> BTreeMap<i64, f32> {
+                hours.clone().map(|h| (h * 3600, of(h))).collect()
+            };
+            // Readings of a report night are the only thing that changes.
+            let observed = series(&|h| {
+                let night = (h - 18).div_euclid(24);
+                let inside = NIGHT.contains(&(h - night * 24));
+                let scale = if inside && !chooses(night) {
+                    report_scale
+                } else {
+                    1.0
+                };
+                scale * (20 + h.rem_euclid(17)) as f32
+            });
+            Winter {
+                first: 0,
+                nights: 27,
+                observed: vec![observed],
+                cams: series(&|h| (5 + h.rem_euclid(11)) as f32),
+                model: Some(vec![series(&|h| (1 + h.rem_euclid(7)) as f32)]),
+            }
+        };
+        let (a, b) = (with_background(&winter(1.0)), with_background(&winter(3.0)));
+        assert_eq!(a.floor, b.floor);
+        assert_eq!(a.fitted, b.fitted);
+        // CAMS, last hour, model and both forms of the background.
+        let fitted = |fit: &Fit| -> Vec<Vec<f64>> {
+            fit.samples
+                .iter()
+                .filter(|s| chooses(s.night))
+                .map(|s| s.forecasts[3..].to_vec())
+                .collect()
+        };
+        assert!(!a.samples.is_empty());
+        assert_eq!(fitted(&a), fitted(&b));
+    }
+
+    #[test]
     fn a_win_needs_nights_and_weeks() {
         assert_eq!(verdict((-2.0, -1.0), (-3.0, -0.5)), "wins");
         assert_eq!(verdict((-2.0, -1.0), (-3.0, 0.5)), "tie");
