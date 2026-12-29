@@ -2,6 +2,7 @@
 import { km } from "./data.ts";
 
 export interface Met {
+  u10: number; v10: number; u_top: number; v_top: number;
   z_top_m: number; t2m_c: number; t_top_c: number;
   cloud_cover: number; shortwave_w_m2: number; mixing_height_m: number;
 }
@@ -22,6 +23,19 @@ export const PASSES = {
   quick: { nx: 48, ny: 39, particles: 500, hours: 1 },
   fine: { nx: 96, ny: 78, particles: 5000, hours: 3 },
 };
+
+/** The sources nearest a point that together emit `share` of all the smoke; the last one in part.
+ *  The model is linear in what is emitted, so their smoke alone is what changing them would remove. */
+export function chooseStoves(sources: WhatIf["sources"], lon: number, lat: number, share = 0.1): WhatIf["sources"] {
+  let left = share * sources.reduce((a, s) => a + s[3], 0);
+  const chosen: WhatIf["sources"] = [];
+  for (const [x, y, z, rate, spread] of [...sources].sort((a, b) => km(lon, lat, a[0], a[1]) - km(lon, lat, b[0], b[1]))) {
+    if (left <= 1e-9) break;
+    chosen.push([x, y, z, Math.min(rate, left), spread]);
+    left -= rate;
+  }
+  return chosen;
+}
 
 /** Block-averages north-first terrain onto the model grid, rows south to north. */
 export function modelTerrain(height: Int16Array, nx: number, ny: number, outX: number, outY: number): Float32Array {

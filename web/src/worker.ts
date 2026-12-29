@@ -3,11 +3,11 @@ import { decodeSmoke, undelta, type Manifest } from "./data.ts";
 
 export type Request =
   | { type: "load"; base: string; manifest: Manifest }
-  | { type: "relief"; w: number; h: number; theme: Theme }
+  | { type: "relief"; w: number; h: number; theme: Theme; night: boolean }
   | { type: "smoke"; w: number; h: number; time: number; drift: number; color: number[] };
 /** `modelled` holds the smoke field's value at each station, hour by hour. */
 export type Reply = { type: "ready"; modelled: number[][] | null } | { type: "error"; message: string }
-  | { type: "relief" | "smoke"; w: number; h: number; pixels: Uint8ClampedArray<ArrayBuffer> };
+  | { type: "relief" | "smoke"; w: number; h: number; pixels: Uint8ClampedArray<ArrayBuffer>; night?: boolean };
 
 let manifest: Manifest;
 let height: Int16Array;
@@ -48,7 +48,7 @@ self.onmessage = async (event: MessageEvent<Request>) => {
       reply({ type: "ready", modelled });
     } else if (m.type === "relief") {
       const pixels = relief(height, manifest.terrain.nx, manifest.terrain.ny, m.w, m.h, m.theme);
-      reply({ type: "relief", w: m.w, h: m.h, pixels }, [pixels.buffer]);
+      reply({ type: "relief", night: m.night, w: m.w, h: m.h, pixels }, [pixels.buffer]);
     } else if (frames && manifest.smoke) {
       const { nx, ny, max_ugm3 } = manifest.smoke, n = nx * ny, last = manifest.times.length - 1;
       const t = Math.min(Math.floor(m.time), last), u = Math.min(t + 1, last);
