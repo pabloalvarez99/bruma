@@ -202,3 +202,18 @@ So winter 2023 changes cycle part way through, and 2025, where the factors and t
 floor are fitted, ran on a cycle (49r1, which changed surface PM2.5) that none of
 2021 to 2024 had. A difference between winters may come from this. The weather
 service's own model changes are not recorded here.
+
+### Count with ERA5 mixing height, 2021 to 2024
+
+`bruma-eval CACHE --coverage YEAR`: presence of values only, no error computed.
+All four winters use the same weather: the historical forecast service with the
+ERA5 mixing height. Each has 181 nights of 17 hours; no hour lacks weather.
+
+| Winter | Night hours missing, 901 / 902 / 905 | Nights with 13+ hours at all three | Of those, with the CAMS floor | Meets the minimum |
+|---|---|---|---|---|
+| 2021 | 0.8 % / 0.2 % / 0.1 % | 180 | 0 | yes |
+| 2022 | 0.1 % / 0.8 % / 0.4 % | 178 | 55 | yes |
+| 2023 | 0.9 % / 0.8 % / 0.1 % | 177 | 177 | yes |
+| 2024 | 0.1 % / 2.8 % / 0.2 % | 176 | 176 | yes |
+
+All four are used: 711 nights, 408 of them with CAMS.
