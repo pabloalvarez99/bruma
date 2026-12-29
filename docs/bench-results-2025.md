@@ -27,6 +27,10 @@ model E                 46.5 (0.30)    44.5 (0.26)    58.0 (0.31)    56.7 (0.26)
   candidates are within 0.8 µg/m³ of each other there: the choice barely matters.
 - **Choosing weeks, with factor:** every candidate beats every rival, but the
   factor was fitted on these very weeks.
+- **Verdict (what the page says): a tie with every rival.** Drawing whole nights
+  of the other weeks 10,000 times, the 95 % interval of the difference in RMSE
+  between B and each rival with its factor includes zero. These are the numbers
+  in `web/public/data/temuco/scores.json`.
 - **Other weeks, with factor:** B (56.7) is level with CAMS x hour factor (56.8)
   and persistence (57.1). A difference this small is not a win.
 - **Without factor, rivals win.** On the other weeks B (66.0) does worse than the

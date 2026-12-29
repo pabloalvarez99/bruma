@@ -28,5 +28,9 @@ slowed CPU).
 `confianza.html` shows `public/data/temuco/scores.json` (format in the contract). It refuses a result that lacks any of the three rivals, and says so when one of them beats the model.
 
 `scripts/safety.json` lists the words that protect people (example, not validated, limits, carbon monoxide, whom to call). `scripts/safety.mjs` fails if one is missing or hidden in Spanish or English, on a phone or a desktop, or sits below what it warns about.
-`scripts/lost.mjs` tries the screen for the day the model loses, with invented scores. `scripts/sheet.mjs` checks that `hoja.html`, the page to print and pin up, fits one sheet (carta and A4).
+`scripts/lost.mjs` tries, with invented scores, that the page says the model is no better until it has clearly won (the verdict against each rival comes in the file; the page never judges from the errors). `scripts/sheet.mjs` checks that `hoja.html`, the page to print and pin up, fits one sheet (carta and A4).
 `scripts/blocked.mjs` runs the page with the browser storage blocked.
+`scripts/tonight.mjs` checks that the three steps for tonight come first. Its screen reader check reads
+Chromium's accessibility tree only: it has not been tried with TalkBack or VoiceOver, nor on a real phone.
+A forecast made more than six hours ago, or that does not say when, is not shown.
+`BRUMA_BARRIOS=1` builds the unpublished "not known" lines for neighbourhoods without a station.

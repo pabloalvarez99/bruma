@@ -2,7 +2,10 @@
 //! its rivals did on every winter night. Without the option only the
 //! calibration winter (2025) is read. With it, 2026 is scored; that is meant to
 //! be done once, at the end, and is written down (`docs/test-winter.md`).
-//! `--scores PATH` also writes what the page may show (`scores.rs`).
+//! `--scores PATH` also writes what the page may show (`scores.rs`): of 2025,
+//! only the weeks that chose nothing, marked as calibration and not as a test.
+//! It writes that file and computes nothing else. `--model 2025-B` takes that
+//! run of 2025 while the chosen one is not yet in place.
 //! Calm-air candidates found in the cache are compared as
 //! `docs/bench-protocol.md` says.
 
@@ -148,12 +151,15 @@ fn model_series(csv: &str) -> Result<Series, Box<dyn Error>> {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let usage = "usage: bruma-eval CACHE_DIR [--scores PATH] [--unseal-2026 REASON]";
-    let out = match args.iter().position(|a| a == "--scores") {
-        Some(i) if i + 1 < args.len() => args.drain(i..i + 2).nth(1),
-        Some(_) => return Err(usage.into()),
-        None => None,
+    let usage = "usage: bruma-eval CACHE_DIR [--scores PATH] [--model RUN] [--unseal-2026 REASON]";
+    let mut option = |name: &str| match args.iter().position(|a| a == name) {
+        Some(i) if i + 1 < args.len() => Ok(args.drain(i..i + 2).nth(1)),
+        Some(_) => Err(usage),
+        None => Ok(None),
     };
+    let out = option("--scores")?;
+    // A run of the 2025 winter by name, such as 2025-B, instead of the chosen one.
+    let run = option("--model")?;
     let (cache, reason) = match args.as_slice() {
         [cache] => (cache, None),
         [cache, flag, reason] if flag == "--unseal-2026" => (cache, Some(reason)),
@@ -162,14 +168,46 @@ fn main() -> Result<(), Box<dyn Error>> {
     let test = reason.is_some();
     let key = reason.map(|r| unseal(r)).transpose()?;
     let cache = Path::new(cache);
-    let calibration = winter(cache, 2025, None)?;
-    let scored = if test {
+    let mut calibration = winter(cache, 2025, None)?;
+    if let Some(run) = &run {
+        let series = hindcast(cache, run)?.ok_or("no such model run in the cache")?;
+        calibration.model = Some(series);
+    }
+    let mut scored = if test {
         winter(cache, 2026, key.as_ref())?
     } else {
         winter(cache, 2025, None)?
     };
+    if let (Some(run), false) = (&run, test) {
+        scored.model = hindcast(cache, run)?;
+    }
     let s = samples(&calibration, &scored);
     let with_model = calibration.model.is_some() && scored.model.is_some();
+    if let Some(path) = out {
+        if !with_model {
+            return Err("scores need the model".into());
+        }
+        const MODEL: usize = 4;
+        let fit = samples(&calibration, &calibration);
+        let factors: Vec<f64> = (0..names(true).len())
+            .map(|k| emission_factor(&fit, k, &|s| chooses(s.night)))
+            .collect();
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?;
+        let today = date(i64::try_from(now.as_secs())?);
+        let winter = if test { 2026 } else { 2025 };
+        // Of 2025 only the weeks that chose nothing are published.
+        let published: Vec<Sample> = s
+            .into_iter()
+            .filter(|s| test || !chooses(s.night))
+            .collect();
+        let file = scores(&published, &factors, test, winter, &today)?;
+        fs::write(path, format!("{file}\n"))?;
+        println!(
+            "Scores written. Model emission factor {:.2}.\n{file}",
+            factors[MODEL]
+        );
+        return Ok(());
+    }
     println!(
         "{}, nights 18:00-10:00, {} station-hours, all forecasts on the same ones.",
         if test {
@@ -219,20 +257,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             helps::report(&calibration, &at);
         }
         candidates(cache)?;
-    }
-    if let Some(path) = out {
-        if !with_model {
-            return Err("scores need the model".into());
-        }
-        const MODEL: usize = 4;
-        let fit = samples(&calibration, &calibration);
-        let factor = emission_factor(&fit, MODEL, &|s| chooses(s.night));
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?;
-        let today = date(i64::try_from(now.as_secs())?);
-        let winter = if test { 2026 } else { 2025 };
-        let file = scores(&s, factor, test, winter, &today)?;
-        fs::write(path, format!("{file}\n"))?;
-        println!("\nScores written. Model emission factor {factor:.2}.");
     }
     Ok(())
 }
