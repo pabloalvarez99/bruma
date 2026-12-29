@@ -146,3 +146,15 @@ fn a_source_below_ground_or_with_negative_spread_is_refused() {
         assert_eq!(model.hour(&night, &[bad]).unwrap_err().0, "sources");
     }
 }
+
+#[test]
+fn the_defaults_are_the_values_chosen_on_the_validation_runs() {
+    // `docs/validation/` chose these on the odd Prairie Grass runs; changing
+    // them means redoing that split, so this test makes it a deliberate act.
+    let c = Config::default();
+    assert_eq!((c.min_tl_h, c.stable_tw_factor), (30.0, 1.5));
+    assert_eq!(
+        (c.min_ustar, c.min_mixing_m, c.max_inv_l),
+        (0.05, 0.0, f32::INFINITY)
+    );
+}
