@@ -24,7 +24,7 @@ NOT_DATA = {"package.json", "package-lock.json", "tsconfig.json"}
 
 
 def run(*args):
-    return subprocess.run(args, cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(args, cwd=ROOT, check=True, capture_output=True, encoding="utf-8").stdout
 
 
 def linked(*selection):
@@ -56,9 +56,11 @@ def licence_texts(packages):
     out = []
     for p in packages:
         directory = Path(p["manifest_path"]).parent
+        # By name, byte for byte: Windows would otherwise order paths ignoring case.
         files = sorted(
-            f for f in directory.iterdir()
-            if f.is_file() and f.name.upper().startswith(("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE"))
+            (f for f in directory.iterdir()
+             if f.is_file() and f.name.upper().startswith(("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE"))),
+            key=lambda f: f.name,
         )
         if not files:
             sys.exit(f"{p['name']} {p['version']} is in the WebAssembly module and ships no licence file")
@@ -175,7 +177,7 @@ def main():
         if not target.exists() or target.read_text(encoding="utf-8") != new:
             sys.exit("THIRD_PARTY.md is out of date: run python3 scripts/third_party.py")
     else:
-        target.write_text(new, encoding="utf-8")
+        target.write_text(new, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

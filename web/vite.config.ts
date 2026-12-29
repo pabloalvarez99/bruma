@@ -4,9 +4,11 @@ import { join, relative } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { gunzipSync } from "node:zlib";
 
+// The offline worker lists URLs: forward slashes on Windows too.
+const slashes = (path: string) => path.replaceAll("\\", "/");
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]);
+    e.isDirectory() ? walk(join(dir, e.name)) : [slashes(join(dir, e.name))]);
 
 /** Drops synthetic smoke from published builds and writes the offline worker. */
 function publish(): Plugin {
@@ -35,7 +37,7 @@ function publish(): Plugin {
       const files = walk(out).filter((f) => !f.endsWith("sw.js")).sort();
       const hash = createHash("sha256");
       for (const f of files) hash.update(f).update(readFileSync(f));
-      const list = ["./", ...files.map((f) => "./" + relative(out, f))];
+      const list = ["./", ...files.map((f) => "./" + slashes(relative(out, f)))];
       writeFileSync(join(out, "sw.js"),
         `const CACHE="bruma-${hash.digest("hex").slice(0, 12)}",FILES=${JSON.stringify(list)};
 addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>skipWaiting())));

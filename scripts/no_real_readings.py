@@ -111,7 +111,7 @@ def look(label, text, count, rows):
 def texts():
     names = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-        capture_output=True, text=True, check=True,
+        capture_output=True, encoding="utf-8", check=True,
     ).stdout.split("\n")
     for name in filter(None, names):
         try:
@@ -120,7 +120,7 @@ def texts():
             continue
     log = subprocess.run(
         ["git", "log", "--all", "--format=%H%x00%B%x01"],
-        capture_output=True, text=True, check=True,
+        capture_output=True, encoding="utf-8", check=True,
     ).stdout
     for entry in filter(None, log.split("\x01")):
         sha, _, body = entry.strip().partition("\x00")
@@ -131,7 +131,7 @@ def history():
     """Lines added by any commit of any branch, per commit and file."""
     out = subprocess.run(
         ["git", "log", "--all", "-p", "--format=commit %h", "--no-color"],
-        capture_output=True, text=True, errors="replace", check=True,
+        capture_output=True, encoding="utf-8", errors="replace", check=True,
     ).stdout
     chunks, commit, name = {}, "", ""
     for line in out.splitlines():
