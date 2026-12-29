@@ -71,7 +71,7 @@ read them as orders of magnitude, not as promises.
 Two winters, if they come with most of their nights, give about 300 to 360 nights
 that nobody has used. By the table that is enough for a gain of 5 against every
 rival except the hourly mean at its limit, and for a gain of 3 against the model
-alone, the last hour and yesterday (just). It is not enough for 3 against the
+alone, and the last hour, and nearly for yesterday (380 needed). It is not enough for 3 against the
 hourly mean or CAMS, nor for 2 against anything but the model alone. If that is
 what comes out, the answer is "cannot be told with the data there is", and it is
 published like that. 2026 is not opened to make up the difference.
