@@ -26,10 +26,14 @@ test("on every page the line about leaving comes before any advice to shut onese
 });
 
 test("the guide and the sheet give the wildfire steps in one order: leave, go, only then stay, mask, emergency", () => {
-  const steps = ["Si te piden evacuar o el fuego está cerca, sal.", "En caso de que no haya un riesgo de incendio forestal inmediato o una indicación de evacuación, cierra puertas y ventanas y permanece al interior del inmueble en el que estés.", "Si puedes, vete a donde no haya humo:", "En lo posible, intenta trasladarse a otras zonas sin la presencia de humo.", "Solo si no puedes irte, quédate adentro con puertas y ventanas cerradas, sin quemar nada.", "Los grupos de riesgo como embarazadas, niños, niñas, personas mayores, asmáticas o con EPOC, deben permanecer en sus domicilios y evitar la exposición directa al humo", "Protege tus vías respiratorias", "concurre a un servicio de urgencias", "131 (SAMU)"];
+  const steps = ["Si te piden evacuar o el fuego está cerca, sal.", "Si puedes, vete a donde no haya humo:", "En lo posible, intenta trasladarse a otras zonas sin la presencia de humo.", "Solo si no puedes irte, quédate adentro con puertas y ventanas cerradas, sin quemar nada.", "En caso de que no haya un riesgo de incendio forestal inmediato o una indicación de evacuación, cierra puertas y ventanas y permanece al interior del inmueble en el que estés.", "Los grupos de riesgo como embarazadas, niños, niñas, personas mayores, asmáticas o con EPOC, deben permanecer en sus domicilios y evitar la exposición directa al humo", "Protege tus vías respiratorias", "concurre a un servicio de urgencias", "131 (SAMU)"];
   for (const name of ["humo.html", "hoja.html"]) {
     const words = said(name);
-    let from = 0;
+    // Whoever reads only the number 1 must not stay: it is leaving, and nothing else.
+    const first = read(name).match(/<ol[^>]*(?:id|class)="fire"[^>]*>\s*<li>(.*?)<\/li>/)![1]!;
+    assert.equal(first.replace(/<[^>]+>/g, ""), confine.leave[0], name);
+    // From where the wildfire part begins, past the strip at the top of the guide.
+    let from = words.indexOf("Si el humo es de un incendio");
     for (const step of steps) {
       const at = words.indexOf(step, from);
       assert.ok(at >= 0, `${name}: "${step}" is missing or out of order`);
