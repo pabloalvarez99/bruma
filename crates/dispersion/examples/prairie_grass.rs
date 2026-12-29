@@ -176,8 +176,27 @@ fn fit(profile: &[(f32, f32, f32)]) -> (f32, f32) {
     (at(best).0, best)
 }
 
+/// Changes to the model tried on the calibration runs, stable cases only.
+#[derive(Clone, Copy)]
+struct Variant {
+    /// Lateral meander: floor on sigma_v (m/s) and on its time scale (s).
+    sigma_m: f32,
+    t_m: f32,
+    h_factor: f32,
+    tw_factor: f32,
+    deposition_m_s: f32,
+}
+
+const AS_IS: Variant = Variant {
+    sigma_m: 0.0,
+    t_m: 0.0,
+    h_factor: 1.0,
+    tw_factor: 1.0,
+    deposition_m_s: 0.0,
+};
+
 /// Horizontally uniform surface layer, wind along x.
-struct SurfaceLayer(Stability);
+struct SurfaceLayer(Stability, Variant);
 
 impl SurfaceLayer {
     const FLOOR: f32 = 10.0 * Z0;
@@ -198,6 +217,11 @@ impl Flow for SurfaceLayer {
         let mut t = hanna(z.max(Self::FLOOR), &self.0);
         if z < Self::FLOOR {
             t.dsigma_w_dz = 0.0;
+        }
+        if self.0.inv_l > 0.0 {
+            t.sigma_v = t.sigma_v.max(self.1.sigma_m);
+            t.tl_v = t.tl_v.max(self.1.t_m);
+            t.tl_w *= self.1.tw_factor;
         }
         t
     }
@@ -235,14 +259,24 @@ impl Tally for Rings {
 }
 
 /// `(Cy, sigma_y)` per arc from the particle model, for a steady release.
-fn particles(stability: Stability, release_g_s: f32, release_m: f32, seed: u64) -> [(f64, f64); 5] {
-    let flow = SurfaceLayer(stability);
+fn particles(
+    mut stability: Stability,
+    release_g_s: f32,
+    release_m: f32,
+    seed: u64,
+    variant: Variant,
+) -> [(f64, f64); 5] {
+    if stability.inv_l > 0.0 {
+        stability.mixing_height *= variant.h_factor;
+    }
+    let flow = SurfaceLayer(stability, variant);
     let options = Options {
         seed,
         dt_fraction: 0.1,
         dt_min: 0.02,
         dt_max: 2.0,
-        deposition_m_s: 0.0,
+        deposition_m_s: variant.deposition_m_s,
+        deposition_depth_m: 2.0,
         ..Options::default()
     };
     let mut plume = Plume::new(options);
@@ -281,7 +315,7 @@ fn gaussian(stability: &Stability, release_g_s: f32, release_m: f32) -> [(f64, f
                 .total_cmp(&(golder[b] - inv_l).abs())
         })
         .unwrap();
-    let u = f64::from(SurfaceLayer(*stability).speed(2.0));
+    let u = f64::from(SurfaceLayer(*stability, AS_IS).speed(2.0));
     let (q, h) = (f64::from(release_g_s), f64::from(release_m));
     std::array::from_fn(|k| {
         let x = f64::from(ARCS[k]);
@@ -319,19 +353,24 @@ fn scores(pairs: &[(f64, f64)]) -> String {
     )
 }
 
-fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    let dir = Path::new(args.get(1).expect("usage: prairie_grass <data dir>"));
+/// One run ready to be simulated.
+struct Case {
+    run: u32,
+    stability: Stability,
+    release_g_s: f32,
+    release_m: f32,
+    /// Observed `(Cy, sigma_y)` per arc.
+    arcs: [Option<(f64, f64)>; 5],
+}
+
+fn load(dir: &Path) -> Vec<Case> {
     let arcs = read_arcs(&dir.join("PGARCS.txt"));
     let profiles = read_profiles(&dir.join("PGrassTTUU.txt"));
     let heights = read_mixing_heights(&dir.join("csv/PGrassDaytimeZi.csv"));
-
-    // (run, arc) -> stable?, then observed, particles, gaussian.
-    let mut rows = Vec::new();
     let mut runs: Vec<u32> = arcs.keys().map(|k| k.0).collect();
     runs.dedup();
-    let mut used = 0;
-    for &run in &runs {
+    let mut cases = Vec::new();
+    for run in runs {
         let Some(profile) = profiles.get(&run).filter(|p| p.len() >= 4) else {
             continue;
         };
@@ -349,36 +388,145 @@ fn main() {
         } else {
             0.0
         };
-        let stability = Stability {
-            ustar,
-            inv_l,
-            wstar,
-            mixing_height,
-            z0: Z0,
-        };
+        cases.push(Case {
+            run,
+            stability: Stability {
+                ustar,
+                inv_l,
+                wstar,
+                mixing_height,
+                z0: Z0,
+            },
+            release_g_s: first.release_g_s,
+            release_m: first.release_m,
+            arcs: std::array::from_fn(|k| arcs.get(&(run, k)).map(|a| (a.cy, a.sigma_y))),
+        });
+    }
+    cases
+}
+
+/// `(arc, stable?, observed, particles, gaussian)`.
+type Row = (usize, bool, (f64, f64), (f64, f64), (f64, f64));
+
+fn evaluate(cases: &[&Case], variant: Variant) -> Vec<Row> {
+    let mut rows = Vec::new();
+    for c in cases {
         let ours = particles(
-            stability,
-            first.release_g_s,
-            first.release_m,
-            u64::from(run),
+            c.stability,
+            c.release_g_s,
+            c.release_m,
+            u64::from(c.run),
+            variant,
         );
-        let simple = gaussian(&stability, first.release_g_s, first.release_m);
-        used += 1;
+        let simple = gaussian(&c.stability, c.release_g_s, c.release_m);
         for k in 0..5 {
-            if let Some(a) = arcs.get(&(run, k)) {
-                rows.push((k, inv_l > 0.0, (a.cy, a.sigma_y), ours[k], simple[k]));
+            if let Some(observed) = c.arcs[k] {
+                rows.push((k, c.stability.inv_l > 0.0, observed, ours[k], simple[k]));
             }
         }
     }
+    rows
+}
+
+/// Scores of the stable calibration runs under each variant.
+fn diagnose(cases: &[&Case]) {
+    let stable: Vec<&Case> = cases
+        .iter()
+        .copied()
+        .filter(|c| c.stability.inv_l > 0.0)
+        .collect();
+    println!("{} stable runs\n", stable.len());
+    println!(
+        "| variant | Cy n FAC2 FB NMSE | sigma_y | arc max | ln2 sigma_y | Cy ratio 50..800 |"
+    );
+    println!("|---|---|---|---|---|---|");
+    let report = |name: String, v: Variant| {
+        let rows = evaluate(&stable, v);
+        let of = |pick: fn(&(f64, f64)) -> f64| {
+            scores(
+                &rows
+                    .iter()
+                    .map(|r| (pick(&r.2), pick(&r.3)))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let log: f64 = rows
+            .iter()
+            .map(|r| (r.3.1.max(1e-3) / r.2.1.max(1e-3)).ln().powi(2))
+            .sum::<f64>()
+            / rows.len() as f64;
+        let ratios: Vec<String> = (0..5)
+            .map(|k| {
+                let mut x: Vec<f64> = rows
+                    .iter()
+                    .filter(|r| r.0 == k)
+                    .map(|r| r.3.0 / r.2.0)
+                    .collect();
+                x.sort_by(f64::total_cmp);
+                format!("{:.2}", x[x.len() / 2])
+            })
+            .collect();
+        println!(
+            "| {name} | {} | {} | {} | {log:.3} | {} |",
+            of(|v| v.0),
+            of(|v| v.1),
+            of(|v| v.0 / (v.1.max(1e-9) * 2.5066)),
+            ratios.join(" ")
+        );
+    };
+    report("as is".into(), AS_IS);
+    for h_factor in [0.5, 2.0, 4.0] {
+        report(format!("h x{h_factor}"), Variant { h_factor, ..AS_IS });
+    }
+    for tw_factor in [0.5, 1.5, 2.0] {
+        report(format!("T_w x{tw_factor}"), Variant { tw_factor, ..AS_IS });
+    }
+    for deposition_m_s in [0.005, 0.01] {
+        report(
+            format!("v_d {deposition_m_s}"),
+            Variant {
+                deposition_m_s,
+                ..AS_IS
+            },
+        );
+    }
+    for sigma_m in [0.2, 0.3, 0.4, 0.5] {
+        for t_m in [10.0, 30.0, 60.0, 120.0] {
+            report(
+                format!("meander {sigma_m} {t_m}"),
+                Variant {
+                    sigma_m,
+                    t_m,
+                    ..AS_IS
+                },
+            );
+        }
+    }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let dir = Path::new(
+        args.get(1)
+            .expect("usage: prairie_grass <data dir> [diagnose]"),
+    );
+    let cases = load(dir);
+    if args.get(2).is_some_and(|a| a == "diagnose") {
+        let odd: Vec<&Case> = cases.iter().filter(|c| c.run % 2 == 1).collect();
+        diagnose(&odd);
+        return;
+    }
+    let all: Vec<&Case> = cases.iter().collect();
+    let rows = evaluate(&all, AS_IS);
+    let used = cases.len();
 
     println!("# Prairie Grass validation\n");
     println!("Written by `scripts/validate-prairie-grass.sh`; do not edit by hand.\n");
     println!(
-        "{used} of {} runs have a usable tracer and wind/temperature profile. Each arc of each \
+        "{used} runs have a usable tracer and wind/temperature profile. Each arc of each \
          run is one pair. FAC2 is the fraction within a factor of two (1 is best), FB the \
          fractional bias (0 is best; positive means the model is low), NMSE the normalised mean \
-         square error (0 is best). Nothing is fitted to the tracer.\n",
-        runs.len()
+         square error (0 is best). Nothing is fitted to the tracer.\n"
     );
     println!(
         "Read with care. This is not a blind test: after a first comparison the vertical time \
