@@ -3,7 +3,8 @@ title: "bruma: valley wood-smoke dispersion and public air-quality guidance"
 message: "If you use this software in research or public-interest work, please cite it using the metadata below."
 type: software
 authors:
-  - name: "bruma contributors"
+  - family-names: "Figueroa Álvarez"
+    given-names: "Pablo"
 repository-code: "https://github.com/pabloalvarez99/bruma"
 license: MIT
 abstract: >-

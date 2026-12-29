@@ -9,7 +9,7 @@ This guide covers everything required to build, verify, and run what currently w
   rustup target add wasm32-unknown-unknown
   ```
 - **Node.js** (with `node --test` TypeScript support and `WebAssembly` runtime; `web/package.json` uses TypeScript 7 and Vite 8).
-- **Optional, for local episode generation (`web/scripts/build_episode.py`):** Python 3 with `numpy` and `Pillow`, plus a populated local cache in `~/.cache/bruma/`.
+- **Optional, for local episode generation (`web/scripts/build_episode.py`):** Python 3 with `numpy` and `Pillow`, plus a populated local data cache (`$BRUMA_CACHE`).
 - **Optional, for Prairie Grass daytime mixing-height spreadsheet conversion:** `libreoffice` (if absent, `scripts/fetch-prairie-grass.sh` leaves `PGrassDaytimeZi.xls` unconverted and the validation benchmark falls back to a 1000 m convective lid).
 - **Optional, for headless offline and visual checks (`web/scripts/offline.mjs`, `web/scripts/shot.mjs`):** `chromium` (runs headless with `--disable-gpu`, software rasterisation only).
 
@@ -52,7 +52,7 @@ scripts/validate-prairie-grass.sh
 
 What this script does:
 
-1. Calls `scripts/fetch-prairie-grass.sh`, downloading the six 1956 Project Prairie Grass tables from `https://www.harmo.org/jsirwin/` into `${BRUMA_PRAIRIE_GRASS:-$HOME/.cache/bruma/prairie-grass}` if not already cached. Because the archive states no redistribution licence, those files stay outside the repository (see [`DATA.md`](../DATA.md)).
+1. Calls `scripts/fetch-prairie-grass.sh`, downloading the six 1956 Project Prairie Grass tables from `https://www.harmo.org/jsirwin/` into `${BRUMA_PRAIRIE_GRASS:-${XDG_CACHE_HOME:-$HOME/.cache}/bruma/prairie-grass}` if not already cached. Because the archive states no redistribution licence, those files stay outside the repository (see [`DATA.md`](../DATA.md)).
 2. Runs `cargo run --quiet --release -p bruma-dispersion --example prairie_grass` across all 68 tracer releases and 5 sampling arcs ($50\text{ m}$ to $800\text{ m}$, $n = 340$ pairs), comparing `bruma-dispersion` against an analytical Briggs Gaussian plume.
 3. Writes the resulting Markdown report to [`docs/validation/prairie-grass.md`](validation/prairie-grass.md).
 
@@ -72,11 +72,11 @@ Opening `http://127.0.0.1:5173/` without `public/data/temuco/2025-07-03/manifest
 
 ### With a local data cache
 
-If `~/.cache/bruma` holds the cached SINCA CSVs, Copernicus GLO-30 tile (`S39_00_W073_00`), and OpenStreetMap places extract:
+If your data cache (`$BRUMA_CACHE`) holds the cached SINCA CSVs, Copernicus GLO-30 tile (`S39_00_W073_00`), and OpenStreetMap places extract:
 
 ```sh
 cd web
-python3 -I scripts/build_episode.py ~/.cache/bruma public/data/temuco/2025-07-03
+python3 -I scripts/build_episode.py "$BRUMA_CACHE" public/data/temuco/2025-07-03
 npm ci
 npm run dev
 ```
