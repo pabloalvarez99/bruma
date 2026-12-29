@@ -6,6 +6,9 @@ use crate::bench::{Sample, Winter, chooses, samples, score};
 use crate::helps::{resampled, rmse_margin};
 use std::collections::BTreeMap;
 
+/// Valid hours a station-night needs, of its 17.
+pub const NIGHT_HOURS: usize = 13;
+
 /// Order of the forecasts of [`with_background`]. The first five are rivals.
 pub const NAMES: [&str; 8] = [
     "yesterday",

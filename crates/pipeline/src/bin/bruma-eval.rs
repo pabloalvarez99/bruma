@@ -10,9 +10,10 @@
 //! `docs/bench-protocol.md` says.
 
 use bruma_pipeline::bench::{
-    BAD_UGM3, CANDIDATES, Sample, Series, Winter, chooses, emission_factor, names, samples, score,
+    BAD_UGM3, CANDIDATES, NIGHT, Sample, Series, Winter, chooses, emission_factor, names, samples,
+    score,
 };
-use bruma_pipeline::episode::{date, series, unix};
+use bruma_pipeline::episode::{date, meteorology, series, unix};
 use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, measurements, read_json};
 use bruma_pipeline::scores::scores;
 use bruma_pipeline::seal::{Key, unseal};
@@ -149,15 +150,82 @@ fn model_series(csv: &str) -> Result<Series, Box<dyn Error>> {
     Ok(out)
 }
 
+/// How much of a winter is there, hour by hour: presence only, no value and no
+/// error (`docs/more-winters-protocol.md`, rule 2). Never the sealed winter.
+fn coverage(cache: &Path, year: i64) -> Result<(), Box<dyn Error>> {
+    let w = winter(cache, year, None)?;
+    let weather = meteorology(&read_json(
+        &cache.join(format!("openmeteo/winter_{year}.json")),
+        None,
+    )?);
+    let nights = w.nights;
+    let time = |night: i64, h: i64| w.first + night * 86_400 + h * 3600;
+    let hours = (nights * NIGHT.count() as i64) as f64;
+    let missing = |seen: usize| 100.0 * (1.0 - seen as f64 / hours);
+    println!(
+        "Winter {year}: {nights} nights of {} hours (18:00 to 10:59).",
+        NIGHT.count()
+    );
+    let enough = |s: usize, night: i64| {
+        NIGHT
+            .filter(|&h| w.observed[s].contains_key(&time(night, h)))
+            .count()
+            >= background::NIGHT_HOURS
+    };
+    for (s, station) in STATIONS.iter().enumerate() {
+        let seen = (0..nights)
+            .flat_map(|n| NIGHT.map(move |h| (n, h)))
+            .filter(|&(n, h)| w.observed[s].contains_key(&time(n, h)))
+            .count();
+        println!(
+            "  station {}: {:.1} % of night hours missing; {} nights with {}+ hours.",
+            station.0,
+            missing(seen),
+            (0..nights).filter(|&n| enough(s, n)).count(),
+            background::NIGHT_HOURS
+        );
+    }
+    let floors = |n: i64| background::floor(&w, n).is_some();
+    let complete = |n: i64| floors(n) && (0..w.observed.len()).all(|s| enough(s, n));
+    let any = |n: i64| floors(n) && (0..w.observed.len()).any(|s| enough(s, n));
+    let count = |f: &dyn Fn(i64) -> bool| (0..nights).filter(|&n| f(n)).count();
+    println!(
+        "  CAMS floor (24 h before noon): {} nights. Weather: {:.1} % of night hours missing.",
+        count(&floors),
+        missing(
+            (0..nights)
+                .flat_map(|n| NIGHT.map(move |h| (n, h)))
+                .filter(|&(n, h)| weather.contains_key(&time(n, h)))
+                .count()
+        )
+    );
+    println!(
+        "  Nights with floor and enough hours: {} at all three stations, {} at one or more.",
+        count(&complete),
+        count(&any)
+    );
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let usage = "usage: bruma-eval CACHE_DIR [--scores PATH] [--model RUN] [--unseal-2026 REASON]";
+    let usage = "usage: bruma-eval CACHE_DIR [--scores PATH] [--model RUN] [--coverage YEAR] [--unseal-2026 REASON]";
     let mut option = |name: &str| match args.iter().position(|a| a == name) {
         Some(i) if i + 1 < args.len() => Ok(args.drain(i..i + 2).nth(1)),
         Some(_) => Err(usage),
         None => Ok(None),
     };
     let out = option("--scores")?;
+    if let Some(year) = option("--coverage")? {
+        let [cache] = args.as_slice() else {
+            return Err(usage.into());
+        };
+        let year: i64 = year.parse()?;
+        if year >= 2026 {
+            return Err("the test winter is not counted here".into());
+        }
+        return coverage(Path::new(cache), year);
+    }
     // A run of the 2025 winter by name, such as 2025-B, instead of the chosen one.
     let run = option("--model")?;
     let (cache, reason) = match args.as_slice() {
