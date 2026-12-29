@@ -5,11 +5,13 @@ import { byName, series } from "../src/places-list.ts";
 
 // Two cells wide, two high, two hours. Rows run north to south, as the map draws them.
 const manifest = { bbox: [0, 0, 2, 2], times: ["a", "b"], smoke: { nx: 2, ny: 2, max_ugm3: 800 } } as unknown as Manifest;
-const frames = new Uint8Array([255, 0, 0, 0, 0, 0, 0, 255]);
+// 254 is the top figure; 255 is a cell with no figure.
+const frames = new Uint8Array([254, 0, 0, 0, 0, 0, 0, 255]);
+const round = (v: number | null) => (v == null ? v : Math.round(v));
 
 test("a neighbourhood reads the cell it sits in, and nothing outside the field", () => {
-  assert.deepEqual(series(frames, manifest, 0.5, 1.5)!.map(Math.round), [800, 0]); // north-west
-  assert.deepEqual(series(frames, manifest, 1.5, 0.5)!.map(Math.round), [0, 800]); // south-east
+  assert.deepEqual(series(frames, manifest, 0.5, 1.5)!.map(round), [779, 0]); // north-west
+  assert.deepEqual(series(frames, manifest, 1.5, 0.5)!.map(round), [0, null]); // south-east: the gap stays a gap
   assert.equal(series(frames, manifest, 2.5, 1), null);
   assert.equal(series(frames, manifest, 1, -0.1), null);
 });

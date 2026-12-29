@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { advise, cityMean } from "../src/advice.ts";
-import { clock, decodeSmoke, km, type Station, peak, undelta } from "../src/data.ts";
+import { clock, decodeSmoke, km, type Station, peak, undelta, NO_DATA } from "../src/data.ts";
 import { opacity, smoke } from "../src/draw.ts";
 import { TEXT } from "../src/i18n.ts";
 
@@ -63,8 +63,12 @@ test("missing readings are skipped, not read as zero", () => {
 });
 
 test("smoke bytes decode to the values the contract encodes", () => {
-  for (const c of [0, 10, 50, 500])
-    assert.ok(Math.abs(decodeSmoke(Math.round((255 * Math.log1p(c)) / Math.log1p(500)), 500)! - c) <= c * 0.02 + 0.01);
+  const byte = (c: number) => Math.min(Math.round((255 * Math.log1p(c)) / Math.log1p(500)), NO_DATA - 1);
+  for (const c of [0, 10, 50, 480])
+    assert.ok(Math.abs(decodeSmoke(byte(c), 500)! - c) <= c * 0.02 + 0.01);
+  // The last byte is taken by "no figure", so the top of the scale saturates one step lower.
+  assert.ok(decodeSmoke(byte(500), 500)! > 485);
+  assert.equal(decodeSmoke(NO_DATA, 500), null);
 });
 
 test("no smoke is drawn for clean air, and texture does not erase dense smoke", () => {
