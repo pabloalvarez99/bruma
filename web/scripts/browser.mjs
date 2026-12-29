@@ -7,11 +7,12 @@ import { preview } from "vite";
 
 export const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-export async function open({ lang = "es-CL" } = {}) {
+// `at` points the browser at a server of one's own instead of `vite preview`.
+export async function open({ lang = "es-CL", at } = {}) {
   const binary = [process.env.CHROMIUM, "chromium", "chromium-browser", "google-chrome"]
     .find((name) => name && spawnSync(name, ["--version"]).status === 0);
   if (!binary) throw new Error("no Chromium found; set CHROMIUM to its path");
-  const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+  const server = at ? null : await preview({ preview: { host: "127.0.0.1", port: 0 } });
   const profile = mkdtempSync(join(tmpdir(), "bruma-chrome-"));
   const chrome = spawn(binary, ["--headless", "--disable-gpu", `--lang=${lang}`, `--accept-lang=${lang}`,
     "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"]);
@@ -39,7 +40,7 @@ export async function open({ lang = "es-CL" } = {}) {
     for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (await value(expression)) return;
     throw new Error(`timed out waiting for ${expression}`);
   };
-  let serving = true;
+  let serving = !!server;
   const offline = async () => {
     if (!serving) return;
     serving = false;
@@ -53,5 +54,5 @@ export async function open({ lang = "es-CL" } = {}) {
     await sleep(500);
     rmSync(profile, { recursive: true, force: true });
   };
-  return { url: server.resolvedUrls.local[0], send, value, until, events, offline, close };
+  return { url: at ?? server.resolvedUrls.local[0], send, value, until, events, offline, close };
 }

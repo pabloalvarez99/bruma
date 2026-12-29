@@ -12,6 +12,18 @@
   }
 }
 * { box-sizing: border-box; }
+#guide { max-width: 40rem; margin: 0 auto; padding: .75rem 1rem 2rem; overflow-wrap: break-word; }
+#guide h2 { margin-top: 1.5rem; }
+#guide ul { padding-left: 1.1rem; }
+#guide li { margin-bottom: .5rem; }
+#guide dt { font-weight: 600; }
+#guide dd { margin: 0 0 .5rem; }
+#verdict { font-size: 1.15rem; border-inline-start: 3px solid var(--ink); padding-inline-start: .75rem; }
+/* A wide table scrolls inside its box, not the page. */
+#scores { overflow-x: auto; }
+#scores table { border-collapse: collapse; font-size: .85rem; }
+#scores caption { text-align: left; }
+#scores th, #scores td { text-align: left; vertical-align: top; padding: .25rem .5rem .25rem 0; border-top: 1px solid var(--rule); }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
   font: 1rem/1.45 system-ui, sans-serif;
@@ -40,6 +52,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; paddin
 .fine { font-size: .85rem; color: var(--soft); }
 #map { margin: 0 -1rem; }
 canvas { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: crosshair; }
+/* A map without its smoke looks like clean air, so it is not shown until the smoke is on it. */
+#map:not(.loaded) canvas { visibility: hidden; }
 #flag { margin: 0; padding: .35rem 1rem; font-size: .9rem; border-bottom: 1px solid var(--rule); }
 /* Wraps: with large text the button and the time do not fit on one line. */
 #controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; align-items: center; padding: .5rem 1rem 0; }
@@ -62,21 +76,26 @@ canvas.aim { touch-action: none; cursor: grab; }
   border: 1px solid var(--soft); border-radius: 2px; padding: 0 .6rem;
 }
 #place p { margin: 0; }
+#credit { margin: .5rem 0 0; font-size: .85rem; color: var(--soft); }
 svg { width: 100%; height: auto; overflow: visible; font-size: 10px; fill: var(--soft); }
 #series ul { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: 0; margin: .5rem 0 0; font-size: .85rem; }
 #series text.peak { font-size: 15px; font-weight: 600; fill: var(--close); }
 #series li::before { content: ""; display: inline-block; width: 1.5rem; margin-right: .4rem; vertical-align: middle; border-top: 2px var(--dash, solid) currentColor; }
 details { font-size: .9rem; }
 summary { min-height: 2.75rem; cursor: pointer; }
+#list table { width: 100%; border-collapse: collapse; }
+#list th, #list td { text-align: left; font-weight: 400; padding: .2rem .5rem .2rem 0; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
+#list thead th { font-weight: 600; }
 #series li.norm { color: var(--close); }
 #series li.model::before { border-top: 6px solid var(--smoke); opacity: .45; }
 @media (min-width: 56rem) {
-  main { grid-template-columns: 24rem 1fr; grid-template-rows: repeat(4, auto) 1fr; column-gap: 2rem; }
+  main { grid-template-columns: 24rem 1fr; grid-template-rows: repeat(5, auto) 1fr; column-gap: 2rem; }
   #advice { grid-column: 1; grid-row: 1; }
   #why { grid-column: 1; grid-row: 2; }
   #series { grid-column: 1; grid-row: 3; }
   #barrio { grid-column: 1; grid-row: 4; }
-  details { grid-column: 1; grid-row: 5; }
+  #list { grid-column: 1; grid-row: 5; }
+  #about { grid-column: 1; grid-row: 6; }
   #map { grid-column: 2; grid-row: 1 / -1; margin: 0; align-self: start; position: sticky; top: .5rem; }
   .open b, .close b { font-size: 3.6rem; }
 }

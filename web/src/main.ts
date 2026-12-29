@@ -3,13 +3,22 @@ import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
 import { card } from "./card.ts";
 import { DAY, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
-import { checkManifest, clock, decodeSmoke, nearest, peak, type Manifest, type Place } from "./data.ts";
+import { checkManifest, clock, decodeSmoke, nearest, peak, unusable, type Manifest, type Place } from "./data.ts";
 import { EXAMPLE, TEXT, type Lang } from "./i18n.ts";
+import { amount, byName } from "./places-list.ts";
 import { chooseStoves, comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
 import type { Answer, Job } from "./model.worker.ts";
 import type { Reply, Request } from "./worker.ts";
 
 class Missing extends Error {}
+class Refused extends Error {
+  why: "city" | "stale";
+  constructor(why: "city" | "stale") {
+    super(why);
+    this.why = why;
+  }
+}
+const CITY = "temuco";
 // The measured night is only in private builds; the public one shows the made-up example.
 const BASE = __MEASURED__ ? "data/temuco/2025-07-03/" : "data/temuco/example/";
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as unknown as T;
@@ -37,12 +46,21 @@ let progress = "";
 let model: Worker | null = null;
 let modelBusy = false;
 let modelled: number[][] | null = null;
+let atPlaces: (number[] | null)[] | null = null;
 
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 const ask = (r: Request) => worker.postMessage(r);
 const layer = () => Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
 const reliefLayer = layer(), nightLayer = layer(), smokeLayer = layer(), windLayer = layer();
-let ready = false, busy = false, dirty = false;
+let ready = false, busy = false, dirty = false, broken = false;
+let ticking: number | undefined;
+
+/** The smoke is on the map, or there is none and the map says so. */
+function reveal() {
+  $("#map").classList.add("loaded");
+  $("#blow").hidden = !exercise;
+  showFlag();
+}
 
 const color = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const rgb = (name: string) => [1, 3, 5].map((i) => parseInt(color(name).slice(i, i + 2), 16));
@@ -108,6 +126,7 @@ function drawMap() {
     const [x, y] = project(lon, lat);
     label(name, x, y, 13 * k);
   }
+  if (!manifest.smoke) label(words().noSmokeLabel, canvas.width / 2, canvas.height / 2, 22 * k);
   // Measurements belong to what happened, not to the exercise.
   const t = Math.round(time);
   if (aim) drawArrow(aim, k);
@@ -181,7 +200,10 @@ async function pass(file: File, text: string) {
 function showFlag() {
   const tx = words();
   const text = aim ? tx.exercise(exercise!.invented) : swap ? tx.swapped(hhmm(Math.round(time)), exercise!.invented) : null;
-  $("#flag").textContent = text ? `${progress} ${text}`.trim() : `${smokeFlag(tx)} ${tx.circlesAt(hhmm(Math.round(time)))}`;
+  const loaded = $("#map").classList.contains("loaded");
+  const flag = !loaded ? tx.loading : text ? `${progress} ${text}`.trim() : `${smokeFlag(tx)} ${tx.circlesAt(hhmm(Math.round(time)))}`;
+  // Written only when it changes, or a screen reader would repeat it ten times a second.
+  if ($("#flag").textContent !== flag) $("#flag").textContent = flag;
 }
 
 function stopModel() {
@@ -359,6 +381,34 @@ function drawChart() {
     Object.assign(document.createElement("li"), { textContent: tx.norm(NORM_UGM3), className: "norm" }));
 }
 
+/** Written only while open: a few hundred rows that follow the hour. */
+function drawList() {
+  const el = $<HTMLDetailsElement>("#list"), tx = words();
+  el.hidden = !atPlaces;
+  el.querySelector("summary")!.textContent = tx.list;
+  if (!el.open || !atPlaces) return;
+  const t = Math.round(time), key = `${t} ${lang}`;
+  if (el.dataset.shown === key) return;
+  el.dataset.shown = key;
+  const note = [tx.listNote(hhmm(t)), manifest.kind === "example" ? tx.listInvented : ""];
+  el.querySelector("p")!.textContent = note.filter(Boolean).join(" ");
+  const head = el.querySelectorAll("th");
+  head[0]!.textContent = tx.listPlace;
+  head[1]!.textContent = tx.listValue;
+  const rows = byName(places, atPlaces.map((s) => s?.[t] ?? null), lang);
+  el.querySelector("tbody")!.replaceChildren(...rows.map(({ name, v }) => {
+    const row = document.createElement("tr");
+    const th = Object.assign(document.createElement("th"), { scope: "row", textContent: name });
+    let text = tx.noData;
+    if (v != null) {
+      const a = amount(v, manifest.smoke!.max_ugm3);
+      text = "below" in a ? tx.below(a.below) : "atLeast" in a ? tx.atLeast(a.atLeast) : tx.about(a.about);
+    }
+    row.append(th, Object.assign(document.createElement("td"), { textContent: text }));
+    return row;
+  }));
+}
+
 function setTime(t: number) {
   time = t;
   slider.value = String(t);
@@ -370,6 +420,7 @@ function setTime(t: number) {
   $("#cursor")?.setAttribute("x1", String(x));
   $("#cursor")?.setAttribute("x2", String(x));
   drawPlace();
+  drawList();
   showFlag();
   askSmoke();
   drawMap();
@@ -389,6 +440,8 @@ function render() {
   const day = new Intl.DateTimeFormat(lang === "es" ? "es-CL" : "en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   $("#past span").textContent = tx.past(day.formatRange(first, new Date(Date.parse(manifest.times.at(-1)!))));
   $("#past a").textContent = tx.official;
+  $("#guidelink").textContent = tx.guide;
+  $("#trustlink").textContent = tx.trust;
   const a = advise(manifest.stations, manifest.times, manifest.utc_offset_minutes);
   $("#hindsight").textContent = tx.hindsight;
   $(".open b").textContent = tx.open;
@@ -427,11 +480,12 @@ function render() {
   canvas.setAttribute("aria-label", tx.mapLabel);
   slider.setAttribute("aria-label", tx.hour);
   $("#barrio label").textContent = tx.find;
+  $("#credit span").textContent = tx.namesFrom;
   const sample = places.find((p) => p.name === "Pueblo Nuevo") ?? places[0];
   $<HTMLInputElement>("#find").placeholder = sample ? tx.example_(sample.name) : "";
-  $("summary").textContent = tx.how;
-  $("details p").textContent = `${tx.howText(NORM_UGM3)} ${tx.softened}`;
-  $("details ul").replaceChildren(...manifest.sources.map((s) => {
+  $("#about summary").textContent = tx.how;
+  $("#about p").textContent = `${tx.howText(NORM_UGM3)} ${tx.softened}`;
+  $("#about ul").replaceChildren(...manifest.sources.map((s) => {
     const li = document.createElement("li");
     li.append(Object.assign(document.createElement("a"), { href: s.url, textContent: s.name }), `. ${s.license}. ${s.retrieved}.`);
     return li;
@@ -439,7 +493,7 @@ function render() {
   if (manifest.kind === "reconstruction") {
     const li = document.createElement("li");
     li.append(Object.assign(document.createElement("a"), { href: `${BASE}LICENSE-smoke.txt`, textContent: tx.smokeLicence }), ".");
-    $("details ul").append(li);
+    $("#about ul").append(li);
   }
   setPlaying(playing);
   drawChart();
@@ -454,24 +508,30 @@ async function start() {
     return res.json();
   };
   [manifest, places] = await Promise.all([json("manifest.json").then(checkManifest), json("places.json")]);
+  const why = unusable(manifest, CITY, Date.now());
+  if (why) throw new Refused(why);
   slider.max = String(manifest.times.length - 1);
   // The wind exercise is optional: without its inputs the button stays hidden.
   exercise = await json("whatif.json").catch(() => null);
-  $("#blow").hidden = !exercise;
   // The animation starts in the afternoon and runs into the night. Without motion, show the night itself.
   const from = still.matches ? 22 : 16;
   time = Math.max(0, manifest.times.findIndex((s) => clock(s, manifest.utc_offset_minutes).hour === from));
 
+  worker.onerror = () => fail("the worker did not start");
   worker.onmessage = (e: MessageEvent<Reply>) => {
     const r = e.data;
+    if (broken) return;
     if (r.type === "error") { fail(r.message); return; }
     if (r.type === "ready") {
       ready = true;
       modelled = r.modelled;
+      atPlaces = r.atPlaces;
+      drawList();
       drawChart();
       drawPlace();
       askRelief();
       askSmoke();
+      if (!manifest.smoke) reveal();
       return;
     }
     const target = r.type === "smoke" ? smokeLayer : r.night ? nightLayer : reliefLayer;
@@ -480,11 +540,12 @@ async function start() {
     target.getContext("2d")!.putImageData(new ImageData(r.pixels, r.w, r.h), 0, 0);
     drawMap();
     if (r.type === "smoke") {
+      if (!$("#map").classList.contains("loaded")) reveal();
       busy = false;
       if (dirty) { dirty = false; askSmoke(); }
     }
   };
-  ask({ type: "load", base: new URL(BASE, location.href).href, manifest });
+  ask({ type: "load", base: new URL(BASE, location.href).href, manifest, places });
   // The chosen neighbourhood is remembered on this phone only.
   const find = $<HTMLInputElement>("#find");
   const choose = (name: string) => {
@@ -503,6 +564,7 @@ async function start() {
   choose(localStorage.getItem("barrio") ?? "");
 
   slider.oninput = () => { setPlaying(false); setTime(Number(slider.value)); };
+  $("#list").ontoggle = drawList;
   $("#play").onclick = () => setPlaying(!playing);
   $("#lang").onclick = () => { lang = lang === "es" ? "en" : "es"; render(); };
   $("#mode").onclick = () => setMode(!aim);
@@ -522,8 +584,8 @@ async function start() {
   addEventListener("resize", drawMap);
 
   // Ten steps a second is enough for slow smoke and easy on a cheap phone.
-  setInterval(() => {
-    if (document.hidden) return;
+  ticking = window.setInterval(() => {
+    if (broken || document.hidden) return;
     if (!still.matches) drift += 0.02;
     if (playing) setTime((time + 0.125) % (manifest.times.length - 1));
     else if (!still.matches) askSmoke();
@@ -541,8 +603,18 @@ function smokeFlag(tx: ReturnType<typeof words>): string {
 
 function fail(error: unknown) {
   console.error(String(error));
-  $("#lead").textContent = TEXT[lang].lead;
-  $("main").textContent = error instanceof Missing ? TEXT[lang].absent : TEXT[lang].failed;
+  broken = true;
+  clearInterval(ticking);
+  const tx = TEXT[lang];
+  const why = error instanceof Missing ? tx.absent : !(error instanceof Refused) ? tx.failed : error.why === "city" ? tx.wrongCity : tx.stale;
+  $("#lead").textContent = tx.lead;
+  $("main").replaceChildren(
+    Object.assign(document.createElement("p"), { id: "broken", role: "alert", textContent: `${why} ${tx.notClean}` }),
+    ...([["https://airechile.mma.gob.cl/", "Aire Chile (MMA)"], ["humo.html", tx.guide]] as const).map(([href, textContent]) => {
+      const p = document.createElement("p");
+      p.append(Object.assign(document.createElement("a"), { href, textContent }));
+      return p;
+    }));
   $("#lang").hidden = true;
 }
 

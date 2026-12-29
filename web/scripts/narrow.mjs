@@ -7,7 +7,8 @@ const STATES = [
   ["playing", `document.querySelector("#play").click()`],
   ["moving the wind", `document.querySelector("#mode").click()`],
   ["what if", `document.querySelector("#swap").click()`],
-  ["'how' open", `document.querySelector("details").open = true`],
+  ["'how' open", `document.querySelector("#about").open = true`],
+  ["list open", `document.querySelector("#list").open = true`],
 ];
 const failures = [];
 for (const lang of ["es-CL", "en-US"]) {
@@ -16,13 +17,20 @@ for (const lang of ["es-CL", "en-US"]) {
   await page.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
   await page.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 800, deviceScaleFactor: 1, mobile: false });
   await page.send("Page.navigate", { url: page.url });
-  await page.until(`!!document.querySelector(".open span")`);
+  await page.until(`!!document.querySelector(".open span")?.textContent`);
   for (const [state, act] of STATES) {
     if (act) await page.value(act);
     await sleep(700);
     const [wide, screen] = await page.value(`[document.documentElement.scrollWidth, document.documentElement.clientWidth]`);
     // Chromium rounds a range input up by a pixel.
     if (wide > screen + 1) failures.push(`${lang}, ${state}: ${wide} px in ${screen}`);
+  }
+  for (const other of ["humo.html", "confianza.html"]) {
+    await page.send("Page.navigate", { url: page.url + other });
+    await page.until(`!!document.querySelector("#guide h1")?.textContent`);
+    await sleep(500);
+    const [wide, screen] = await page.value(`[document.documentElement.scrollWidth, document.documentElement.clientWidth]`);
+    if (wide > screen + 1) failures.push(`${lang}, ${other}: ${wide} px in ${screen}`);
   }
   await page.close();
 }
