@@ -46,8 +46,9 @@ canvas { display: block; width: 100%; height: auto; touch-action: manipulation; 
 [hidden] { display: none !important; }
 #blow { padding: .25rem 1rem 0; }
 #share, #alarm { margin: .5rem .25rem 0 0; }
-#mode { width: 100%; }
-#mode[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+#mode, #swap { width: 100%; }
+#swap { margin-top: .5rem; }
+#mode[aria-pressed="true"], #swap[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 #windnow { display: block; font-size: 1.1rem; margin: .5rem 0 0; }
 #wind label { display: grid; grid-template-columns: 6rem 1fr; align-items: center; font-size: .9rem; }
 #wind input { width: 100%; min-height: 2.75rem; accent-color: var(--ink); }

@@ -4,7 +4,7 @@ import { card } from "./card.ts";
 import { DAY, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, type Manifest, type Place } from "./data.ts";
 import { EXAMPLE, TEXT, type Lang } from "./i18n.ts";
-import { comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
+import { chooseStoves, comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
 import type { Answer, Job } from "./model.worker.ts";
 import type { Reply, Request } from "./worker.ts";
 
@@ -29,6 +29,8 @@ let drift = 0;
 let exercise: WhatIf | null = null;
 /** Set while the reader is playing with the wind instead of watching the night. */
 let aim: Wind | null = null;
+/** Where the stoves of the "what if" exercise are being changed. */
+let swap: { lon: number; lat: number } | null = null;
 let computed = false;
 let progress = "";
 let model: Worker | null = null;
@@ -92,8 +94,15 @@ function drawMap() {
   ctx.globalAlpha = dusk;
   ctx.drawImage(nightLayer, 0, 0, canvas.width, canvas.height);
   ctx.globalAlpha = 1;
-  if (aim) { if (computed) ctx.drawImage(windLayer, 0, 0, canvas.width, canvas.height); }
-  else if (manifest.smoke) ctx.drawImage(smokeLayer, 0, 0, canvas.width, canvas.height);
+  if (!aim && manifest.smoke) ctx.drawImage(smokeLayer, 0, 0, canvas.width, canvas.height);
+  if ((aim || swap) && computed) ctx.drawImage(windLayer, 0, 0, canvas.width, canvas.height);
+  if (swap) {
+    ctx.fillStyle = paleness(dusk) > 0.5 ? "#86c7ee" : "#14537a";
+    for (const [lon, lat] of chooseStoves(exercise!.sources, swap.lon, swap.lat)) {
+      const [x, y] = project(lon, lat);
+      ctx.fillRect(x - 2 * k, y - 2 * k, 4 * k, 4 * k);
+    }
+  }
   for (const [name, lon, lat] of [["Temuco", -72.6, -38.731], ["Padre Las Casas", -72.586, -38.778], ["Cerro Ñielol", -72.583, -38.718]] as const) {
     const [x, y] = project(lon, lat);
     label(name, x, y, 13 * k);
@@ -101,7 +110,7 @@ function drawMap() {
   // Measurements belong to what happened, not to the exercise.
   const t = Math.round(time);
   if (aim) drawArrow(aim, k);
-  for (const s of aim ? [] : manifest.stations) {
+  for (const s of aim || swap ? [] : manifest.stations) {
     const [x, y] = project(s.lon, s.lat);
     const v = s.pm25[t];
     ctx.beginPath();
@@ -115,7 +124,7 @@ function drawMap() {
     ctx.font = `600 ${12 * k}px system-ui, sans-serif`;
     ctx.fillText(v == null ? "–" : String(Math.round(v)), x, y + 4 * k);
   }
-  if (picked) {
+  if (picked && !swap) {
     const [x, y] = project(picked.lon, picked.lat);
     ctx.lineWidth = 3 * k;
     ctx.strokeStyle = paleness(dusk) > 0.5 ? NIGHT.ink : DAY.ink;
@@ -171,9 +180,9 @@ async function notify(title: string, body: string): Promise<boolean> {
 }
 
 /** The phone's share sheet where it takes files; a download otherwise. */
-async function pass(file: File) {
+async function pass(file: File, text: string) {
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file] }).catch(() => {}); // closing the sheet rejects
+    await navigator.share({ files: [file], text }).catch(() => {}); // closing the sheet rejects
     return;
   }
   const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name });
@@ -183,7 +192,8 @@ async function pass(file: File) {
 
 function showFlag() {
   const tx = words();
-  $("#flag").textContent = aim ? `${progress} ${tx.exercise(exercise!.invented)}`.trim() : smokeFlag(tx);
+  const text = aim ? tx.exercise(exercise!.invented) : swap ? tx.swapped(hhmm(Math.round(time)), exercise!.invented) : null;
+  $("#flag").textContent = text ? `${progress} ${text}`.trim() : `${smokeFlag(tx)} ${tx.circlesAt(hhmm(Math.round(time)))}`;
 }
 
 function stopModel() {
@@ -194,7 +204,7 @@ function stopModel() {
 
 /** `preview` is the quick look while the finger still moves; it is skipped if one is running. */
 function simulate(preview = false) {
-  if (!exercise || !aim) return;
+  if (!exercise || !(aim || swap)) return;
   if (modelBusy) {
     if (preview) return;
     stopModel();
@@ -203,7 +213,7 @@ function simulate(preview = false) {
     model = new Worker(new URL("./model.worker.ts", import.meta.url), { type: "module" });
     model.onmessage = (e: MessageEvent<Answer>) => {
       const r = e.data;
-      if (!aim) return;
+      if (!(aim || swap)) return;
       if ("error" in r) {
         // The exercise is optional: its failure must not take the page down.
         console.error(r.error);
@@ -218,18 +228,20 @@ function simulate(preview = false) {
       computed = true;
       canvas.dataset.fine = String(r.fine); // read by scripts/drag.mjs
       modelBusy = !r.last;
-      progress = r.last ? "" : words().computing(Math.min(r.fine + 1, r.of), r.of);
+      progress = r.last ? "" : aim ? words().computing(Math.min(r.fine + 1, r.of), r.of) : words().refining;
       showFlag();
       drawMap();
     };
   }
   modelBusy = true;
-  progress = words().computing(1, PASSES.fine.hours);
+  progress = aim ? words().computing(1, PASSES.fine.hours) : words().refining;
   showFlag();
   const job: Job = {
     wasm: new URL("bruma.wasm", location.href).href,
     terrain: { url: new URL(BASE + manifest.terrain.file, location.href).href, nx: manifest.terrain.nx, ny: manifest.terrain.ny },
-    bbox: manifest.bbox, exercise, wind: aim, hour: Math.round(time), preview, w: 360, h: 294, color: smokeColor(night()),
+    bbox: manifest.bbox, wind: aim, hour: Math.round(time), preview, w: 360, h: 294,
+    exercise: swap ? { ...exercise, sources: chooseStoves(exercise.sources, swap.lon, swap.lat) } : exercise,
+    color: aim ? smokeColor(night()) : paleness(night()) > 0.5 ? [134, 199, 238] : [20, 83, 122],
   };
   model.postMessage(job);
 }
@@ -243,8 +255,25 @@ function setMode(on: boolean) {
   $("#mode").textContent = on ? words().back : words().blow;
   $("#wind").hidden = !on;
   $("#controls").hidden = on;
+  $("#swap").hidden = on;
   canvas.classList.toggle("aim", on);
   if (on) { describeWind(); simulate(); drawMap(); return; }
+  stopModel();
+  showFlag();
+  setTime(time);
+}
+
+function setSwap(on: boolean) {
+  setPlaying(false);
+  const [west, south, east, north] = manifest.bbox;
+  swap = on ? (picked ?? { lon: (west + east) / 2, lat: (south + north) / 2 }) : null;
+  computed = false;
+  progress = "";
+  $("#swap").setAttribute("aria-pressed", String(on));
+  $("#swap").textContent = on ? words().back : words().swap;
+  $("#mode").hidden = on;
+  $("#controls").hidden = on;
+  if (on) { simulate(); drawMap(); return; }
   stopModel();
   showFlag();
   setTime(time);
@@ -353,6 +382,7 @@ function setTime(t: number) {
   $("#cursor")?.setAttribute("x1", String(x));
   $("#cursor")?.setAttribute("x2", String(x));
   drawPlace();
+  showFlag();
   askSmoke();
   drawMap();
 }
@@ -378,14 +408,16 @@ function render() {
   $(".open span").textContent = a ? `${hhmm(a.open)}–${hhmm(a.open + 2)}` : "–";
   $(".close span").textContent = a?.close != null ? tx.from(hhmm(a.close)) : tx.noClose;
   $("#dirty").textContent = a && !a.everClean ? tx.dirty(NORM_UGM3) : "";
-  $("#basis").textContent = a ? tx.basis(...a.openRange) : "";
+  $("#basis").textContent = a ? tx.basis(...a.openRange, `${hhmm(a.open)}–${hhmm(a.open + 2)}`) : "";
   const share = $<HTMLButtonElement>("#share");
   share.hidden = !a || a.close == null;
   share.textContent = tx.share;
   if (a && a.close != null) {
     const svg = card({ open: tx.open, window: `${hhmm(a.open)}–${hhmm(a.open + 2)}`, close: tx.close, from: tx.from(hhmm(a.close)),
-      notes: tx.cardNotes(day.format(first), ...a.openRange) });
-    share.onclick = () => void pass(new File([svg], "bruma.svg", { type: "image/svg+xml" }));
+      stamp: tx.cardStamp(day.format(first)), notes: tx.cardNotes(...a.openRange) });
+    // Chat apps show an SVG as a bare file, so the words go along as text too.
+    const text = `${tx.cardStamp(day.format(first))}. ${tx.open} ${hhmm(a.open)}–${hhmm(a.open + 2)}, ${tx.close} ${tx.from(hhmm(a.close))}. ${tx.cardNotes(...a.openRange).join(" ")}`;
+    share.onclick = () => void pass(new File([svg], "bruma.svg", { type: "image/svg+xml" }), text);
   }
   const alarm = $<HTMLButtonElement>("#alarm");
   // Only with the made-up night: no advice for today until the model has earned it.
@@ -398,14 +430,17 @@ function render() {
   }
   showFlag();
   $("#mode").textContent = aim ? tx.back : tx.blow;
+  $("#swap").textContent = swap ? tx.back : tx.swap;
   $("#from").previousElementSibling!.textContent = tx.from_;
   $("#speed").previousElementSibling!.textContent = tx.speed;
   describeWind();
   canvas.setAttribute("aria-label", tx.mapLabel);
   slider.setAttribute("aria-label", tx.hour);
   $("#barrio label").textContent = tx.find;
+  const sample = places.find((p) => p.name === "Pueblo Nuevo") ?? places[0];
+  $<HTMLInputElement>("#find").placeholder = sample ? tx.example_(sample.name) : "";
   $("summary").textContent = tx.how;
-  $("details p").textContent = tx.howText(NORM_UGM3);
+  $("details p").textContent = `${tx.howText(NORM_UGM3)} ${tx.softened}`;
   $("details ul").replaceChildren(...manifest.sources.map((s) => {
     const li = document.createElement("li");
     li.append(Object.assign(document.createElement("a"), { href: s.url, textContent: s.name }), `. ${s.license}. ${s.retrieved}.`);
@@ -476,11 +511,14 @@ async function start() {
   $("#play").onclick = () => setPlaying(!playing);
   $("#lang").onclick = () => { lang = lang === "es" ? "en" : "es"; render(); };
   $("#mode").onclick = () => setMode(!aim);
+  $("#swap").onclick = () => setSwap(!swap);
   aimByDragging();
   canvas.onclick = (e) => {
     if (aim) return;
     const box = canvas.getBoundingClientRect(), [w, s, east, n] = manifest.bbox;
-    picked = { lon: w + ((e.clientX - box.left) / box.width) * (east - w), lat: n - ((e.clientY - box.top) / box.height) * (n - s) };
+    const tapped = { lon: w + ((e.clientX - box.left) / box.width) * (east - w), lat: n - ((e.clientY - box.top) / box.height) * (n - s) };
+    if (swap) { swap = tapped; computed = false; simulate(); drawMap(); return; }
+    picked = tapped;
     find.value = "";
     drawPlace();
     drawMap();
