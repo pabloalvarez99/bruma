@@ -68,3 +68,20 @@ MINSAL, https://www.minsal.cl/recomendaciones-ante-presencia-humo/ (2017)
 - «Prefiera el uso de paños húmedos sobre su nariz y boca. Esta simple medida ofrece protección frente a la inhalación de humo. También puede utilizar mascarilla.»
 
 The two sources order cloth and mask differently. SENAPRED's page is the newer one and names the mask types.
+
+## Wildfire smoke and risk groups (opened 2026-12-29)
+
+Quotes are verbatim. The official pages contradict each other on staying home.
+
+Stay home:
+- https://degreyd.minsal.cl/que-hacer-ante-presencia-de-humo-de-un-incendio/ «Los grupos de riesgo como embarazadas, niños, niñas, personas mayores, asmáticas o con EPOC, deben permanecer en sus domicilios y evitar la exposición directa al humo.» (quoted on the page and the printable sheet)
+- https://www.minsal.cl/campana-verano-2025-2026-incendios-forestales/ «Grupos de riesgo como embarazadas, niños y niñas, adultos mayores y pacientes asmáticos o con EPOC, eviten salir de su domicilio o exponerse al humo de manera directa.»
+
+Leave home:
+- https://degreyd.minsal.cl/que-hacer-en-caso-de-incendios-forestales/ «Si usted o alguien de su familia está embarazada o pertenece a los grupos de riesgo: niños, ancianos, pacientes asmáticos o con EPOC, es aconsejable que salga de su domicilio y se traslade a una zona menos contaminada.»
+- https://www.minsal.cl/wp-content/uploads/2024/11/PPT-Punto-de-prensa-Campana-de-Verano-incendios-forestales-21.02.2025.pdf says the same (slides dated 2025-02-21).
+
+Also:
+- SENAPRED (smoke page above): «Si presentas una enfermedad respiratoria crónica, sigue las recomendaciones de tu médico o consulta a un médico.»
+- https://www.minsal.cl/pichilemu-seremi-de-salud-visualiza-condiciones-sanitarias-de-albergue/ (news, 2017), the only one found naming infants: «Las personas más vulnerables, como los lactantes, niños, adultos mayores, embarazadas, personas con enfermedades crónicas, no salir al exterior, si lo hacen usar mascarillas. Si no la tienen utilizar un pañuelo húmedo en la boca para prevenir los daños a las vías respiratorias.»
+- The degreyd wildfire page also says surgical masks filter enough for smoke particles, which differs from SENAPRED's N95 or KN95 first.
