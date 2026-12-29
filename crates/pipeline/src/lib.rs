@@ -7,3 +7,5 @@ pub mod pack;
 // Reads files, so it only exists natively.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod scene;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod seal;

@@ -1,7 +1,8 @@
 //! `bruma-hindcast CACHE_DIR YEAR CANDIDATES`: runs the model over a whole
 //! winter, once per calm-air candidate (`bench::CANDIDATES`, for example
 //! `ABCDE`), and writes what each says at the stations to
-//! `CACHE_DIR/model/YEAR-X.csv`. One thread per candidate.
+//! `CACHE_DIR/model/YEAR-X.csv`. One thread per candidate. The test winter also
+//! needs `--unseal-2026 "reason"` (`docs/test-winter.md`).
 
 use bruma_dispersion::Config;
 use bruma_pipeline::bench::CANDIDATES;
@@ -10,6 +11,7 @@ use bruma_pipeline::grid::Local;
 use bruma_pipeline::scene::{
     AS_DECLARED, CELL_M, Meteorology, STATIONS, Scene, UTC_OFFSET_S, day_mean_c, load_meteorology,
 };
+use bruma_pipeline::seal::unseal;
 use std::error::Error;
 use std::fs;
 use std::io::Write;
@@ -23,13 +25,23 @@ type Failure = Box<dyn Error + Send + Sync>;
 
 fn main() -> Result<(), Failure> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let [cache, year, names] = args.as_slice() else {
-        return Err("usage: bruma-hindcast CACHE_DIR YEAR CANDIDATES".into());
+    let (cache, year, names, reason) = match args.as_slice() {
+        [cache, year, names] => (cache, year, names, None),
+        [cache, year, names, flag, reason] if flag == "--unseal-2026" => {
+            (cache, year, names, Some(reason))
+        }
+        _ => return Err("usage: bruma-hindcast CACHE_DIR YEAR CANDIDATES".into()),
     };
+    let key = reason
+        .map(|r| unseal(r).map_err(|e| e.to_string()))
+        .transpose()?;
     let (cache, year) = (Path::new(cache), year.parse::<i64>()?);
     let scene = Scene::load(cache).map_err(|e| e.to_string())?;
-    let met = load_meteorology(&cache.join(format!("openmeteo/winter_{year}.json")))
-        .map_err(|e| e.to_string())?;
+    let met = load_meteorology(
+        &cache.join(format!("openmeteo/winter_{year}.json")),
+        key.as_ref(),
+    )
+    .map_err(|e| e.to_string())?;
     fs::create_dir_all(cache.join("model"))?;
     let chosen = names
         .chars()

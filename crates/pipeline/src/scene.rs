@@ -2,12 +2,12 @@
 //! the stations.
 
 use crate::episode::{meteorology, station_series};
+use crate::seal::{self, Key};
 use bruma_dispersion::{Config, HourlyMet, Model, Source, Terrain};
 use bruma_emissions::{Block, annual_grams, heating_degrees, inventory, rate_g_s};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::error::Error;
-use std::fs;
 use std::path::Path;
 use terreno_cog::{Cog, FileSource};
 use terreno_height::{Grid, LocalPlane};
@@ -27,9 +27,8 @@ pub const STATIONS: [(&str, &str, f64, f64); 3] = [
     ("905", "Ñielol", -72.580002, -38.727003),
 ];
 
-pub fn read_json(path: &Path) -> Result<Value, Box<dyn Error>> {
-    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok(serde_json::from_str(&text)?)
+pub fn read_json(path: &Path, key: Option<&Key>) -> Result<Value, Box<dyn Error>> {
+    Ok(serde_json::from_str(&seal::read(path, key)?)?)
 }
 
 /// Area-weighted centroid of a ring of `[lon, lat]`; the mean if it is flat.
@@ -64,7 +63,7 @@ type Placed = (Block, f64, f64);
 fn census(dir: &Path) -> Result<Vec<Placed>, Box<dyn Error>> {
     let mut out = Vec::new();
     for (layer, urban) in [(0, true), (1, false)] {
-        let json = read_json(&dir.join(format!("temuco_layer{layer}.geojson")))?;
+        let json = read_json(&dir.join(format!("temuco_layer{layer}.geojson")), None)?;
         for f in json["features"].as_array().ok_or("census: no features")? {
             let p = &f["properties"];
             let g = &f["geometry"];
@@ -142,7 +141,7 @@ impl Scene {
             }
         }
 
-        let year = read_json(&cache.join("openmeteo/daily_2020.json"))?;
+        let year = read_json(&cache.join("openmeteo/daily_2020.json"), None)?;
         let degrees: f64 = year["daily"]["temperature_2m_mean"]
             .as_array()
             .ok_or("no daily temperatures")?
@@ -231,8 +230,8 @@ pub fn local_hour(time: i64) -> usize {
 pub type Meteorology = BTreeMap<i64, HourlyMet>;
 
 /// Meteorology of one cached Open-Meteo answer.
-pub fn load_meteorology(path: &Path) -> Result<Meteorology, Box<dyn Error>> {
-    Ok(meteorology(&read_json(path)?))
+pub fn load_meteorology(path: &Path, key: Option<&Key>) -> Result<Meteorology, Box<dyn Error>> {
+    Ok(meteorology(&read_json(path, key)?))
 }
 
 /// Mean temperature of the local day that holds `time`.
@@ -249,12 +248,16 @@ pub fn day_mean_c(met: &BTreeMap<i64, HourlyMet>, time: i64) -> Result<f64, Box<
 }
 
 /// Measured PM2.5 of the three stations in one year's winter, keyed by UTC.
-pub fn measurements(cache: &Path, year: i64) -> Result<Vec<BTreeMap<i64, f32>>, Box<dyn Error>> {
+pub fn measurements(
+    cache: &Path,
+    year: i64,
+    key: Option<&Key>,
+) -> Result<Vec<BTreeMap<i64, f32>>, Box<dyn Error>> {
     STATIONS
         .iter()
         .map(|s| {
             let path = cache.join(format!("sinca/{}_pm25_{year}w.csv", s.0));
-            let csv = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let csv = seal::read(&path, key)?;
             Ok(station_series(&csv, UTC_OFFSET_S))
         })
         .collect()

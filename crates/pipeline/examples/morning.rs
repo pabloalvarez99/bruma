@@ -16,8 +16,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let cache = std::env::args().nth(1).ok_or("usage: morning CACHE_DIR")?;
     let cache = Path::new(&cache);
     let scene = Scene::load(cache)?;
-    let met = load_meteorology(&cache.join("openmeteo/episode_2025-07-03.json"))?;
-    let seen = measurements(cache, 2025)?;
+    let met = load_meteorology(&cache.join("openmeteo/episode_2025-07-03.json"), None)?;
+    let seen = measurements(cache, 2025, None)?;
 
     // Stoves from 05:00 to 10:59 kept at their night minimum (weight 0.5).
     let mut quiet = AS_DECLARED;

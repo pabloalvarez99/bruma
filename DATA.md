@@ -33,7 +33,12 @@ it, and the sources in `whatif.json`, as adapted material: **publish `smoke.gz`,
 `whatif.json` and anything else derived from the census under CC BY-SA 4.0**,
 crediting "Fuente: INE, Censo de Población y Vivienda 2024" and saying it was
 modified, not by INE. The code stays MIT. Whether a model output is legally an
-adaptation is open to argument; this is the cautious reading. Removing
+adaptation is open to argument; this is the cautious reading. The
+census download page (censo2024.ine.gob.cl/resultados) links to those same
+terms: we found no freer licence for the direct download.
+
+The pipeline writes `LICENSE-smoke.txt` (from `data/LICENSE-smoke.txt`) beside
+`smoke.gz` and `whatif.json`; keep it with them wherever they are copied. Removing
 share-alike would need another way to place the stoves, from a source under a
 different licence.
 
@@ -43,6 +48,10 @@ different licence.
 census data: real terrain (Copernicus notice below) and neighbourhood names
 (OpenStreetMap), with stoves, weather and station readings made up and smoke
 computed from them.
+
+## The test winter
+
+The 2026 files are sealed: see `docs/test-winter.md`.
 
 ## Outputs that must not be published yet
 

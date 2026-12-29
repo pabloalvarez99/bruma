@@ -45,12 +45,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         cells.iter().sum::<f64>() / 1e6,
         scene.outside_g / 1e6
     );
-    let met = load_meteorology(&cache.join("openmeteo/episode_2025-07-03.json"))?;
+    let met = load_meteorology(&cache.join("openmeteo/episode_2025-07-03.json"), None)?;
 
     let first = unix(2025, 7, 3, 12) - UTC_OFFSET_S;
     let heights: Vec<i32> = scene.ground.iter().map(|h| h.round() as i32).collect();
     let mut model = scene.model(PARTICLES);
-    let series = measurements(cache, 2025)?;
+    let series = measurements(cache, 2025, None)?;
 
     let (mut smoke, mut times, mut wind) = (Vec::new(), Vec::new(), Vec::new());
     let (mut factors, mut forcing) = (Vec::new(), Vec::new());
@@ -160,6 +160,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     });
     fs::write(out.join("manifest.json"), serde_json::to_vec(&manifest)?)?;
     fs::write(out.join("terrain.bin"), terrain)?;
+    fs::write(
+        out.join("LICENSE-smoke.txt"),
+        include_str!("../../../data/LICENSE-smoke.txt"),
+    )?;
     let packed = gzip(&delta_in_time(&smoke, SMOKE.0 * SMOKE.1))?;
     fs::write(out.join("smoke.gz"), packed)?;
 
