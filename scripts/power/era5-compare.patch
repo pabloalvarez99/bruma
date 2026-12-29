@@ -1,0 +1,71 @@
+diff --git i/crates/pipeline/src/background.rs w/crates/pipeline/src/background.rs
+index 25dc690..4c6499b 100644
+--- i/crates/pipeline/src/background.rs
++++ w/crates/pipeline/src/background.rs
+@@ -369,3 +369,40 @@ mod tests {
+         assert_eq!(verdict((-1.0, 1.0), (-2.0, -1.0)), "tie");
+     }
+ }
++
++/// `more-winters-protocol.md`, amendment, point 1: the method with one source of
++/// mixing height (`new`) against the same method with the other (`old`), each
++/// fitted on its own choosing weeks, on the same station-hours. Differences only.
++pub fn source_change(new: &Winter, old: &Winter) {
++    let (a, b) = (with_background(new), with_background(old));
++    assert_eq!(a.samples.len(), b.samples.len(), "other station-hours");
++    let samples: Vec<Sample> = a
++        .samples
++        .iter()
++        .zip(&b.samples)
++        .map(|(x, y)| {
++            assert!(
++                (x.night, x.station, x.hour_of_night) == (y.night, y.station, y.hour_of_night)
++            );
++            Sample {
++                forecasts: vec![x.forecasts[FLOOR], y.forecasts[FLOOR]],
++                ..x.clone()
++            }
++        })
++        .collect();
++    print!("model + floor, new mixing height minus old (report weeks):");
++    for (part, hours) in PARTS {
++        let keep = |s: &Sample| hours.contains(&s.hour_of_night);
++        let nights = by_nights(&samples, 0, 1, &keep);
++        let weeks = rmse_margin(&samples, 0, 1, &keep);
++        print!(
++            " {part} {:<5} (nights {:+.2} {:+.2}, weeks {:+.2} {:+.2})",
++            verdict(nights, weeks),
++            nights.0,
++            nights.1,
++            weeks.0,
++            weeks.1
++        );
++    }
++    println!();
++}
+diff --git i/crates/pipeline/src/bin/bruma-eval.rs w/crates/pipeline/src/bin/bruma-eval.rs
+index 35803ea..6092e35 100644
+--- i/crates/pipeline/src/bin/bruma-eval.rs
++++ w/crates/pipeline/src/bin/bruma-eval.rs
+@@ -275,6 +275,21 @@ fn main() -> Result<(), Box<dyn Error>> {
+         };
+         return warnings(Path::new(cache), &years);
+     }
++    if let Some(pair) = option("--compare")? {
++        let [cache] = args.as_slice() else {
++            return Err(usage.into());
++        };
++        let (new, old) = pair.split_once(',').ok_or(usage)?;
++        if !new.starts_with("2025-") || !old.starts_with("2025-") {
++            return Err("only runs of 2025 are compared".into());
++        }
++        let cache = Path::new(cache);
++        background::source_change(
++            &winter_with(cache, 2025, None, new)?,
++            &winter_with(cache, 2025, None, old)?,
++        );
++        return Ok(());
++    }
+     // A run of the 2025 winter by name, such as 2025-B, instead of the chosen one.
+     let run = option("--model")?;
+     let (cache, reason) = match args.as_slice() {
