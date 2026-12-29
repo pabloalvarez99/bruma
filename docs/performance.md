@@ -40,4 +40,4 @@ area) at 20000 particles per hour, since the cost is mostly in the particles
 and the wind solve is a minor part. On a quiet machine, a city of 120 x 96 km
 simulates a 16-hour night in about two minutes at 5 threads (7.4 s per hour,
 measured under load: an upper bound). Size is not the limit on the test machine; noise
-from the number of particles is (see the sampling error table above).
+from the number of particles is the limit; its script is still to be written.
