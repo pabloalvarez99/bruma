@@ -30,3 +30,10 @@ Lagrangian time scale of 30 s (meander in stable air; see their notes). A to E
 run without it. After one of them is chosen, a sixth run F, the same settings
 plus the 30 s floor, is scored on the choosing weeks and replaces the chosen one
 only if its RMSE there is lower. Both are published.
+
+**Added on 2026-12-29, before any score was seen.** `motor` proposed a larger
+vertical time scale in stable air (`stable_tw_factor` 1.5, chosen and tested on
+field experiments, not on this winter). A to F run at 1.0, the model as it was.
+A seventh run G is the chosen settings plus the 30 s floor plus the factor 1.5.
+It is compared on the choosing weeks with whichever of the chosen setting and F
+has the lower RMSE there, and replaces it only if lower. All are published.
