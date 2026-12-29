@@ -41,6 +41,10 @@ for (const [kind, least] of Object.entries({ example: 5, unvalidated: 2, limit: 
 for (const lang of ["es", "en"]) {
   const page = await open({ lang: lang === "es" ? "es-CL" : "en-US" });
   await page.send("Page.enable");
+  // Scripts broken on purpose: if one passes, nothing below can be believed.
+  const broken = `document.querySelector("#no-such").textContent`;
+  for (const [how, asked] of [["value", () => page.value(broken)], ["promise", () => page.value(`Promise.reject(new Error("on purpose"))`)], ["until", () => page.until(broken, 500)]])
+    if (await asked().then(() => true, () => false)) failures.add(`${how}: a script that fails in the page passed`);
   for (const [screen, [width, height, mobile]] of Object.entries(SCREENS)) {
     await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
     const groups = Map.groupBy(texts, (t) => `${t.page}|${t.state ?? ""}`);
