@@ -1,0 +1,23 @@
+name: Idea or improvement
+description: Propose a change that helps residents or contributors.
+title: "[idea]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every improvement in `bruma` starts with one plain sentence: **who it helps, and to do what**. Please do not include personal data.
+  - type: input
+    id: who-and-why
+    attributes:
+      label: Who does this help, and to do what?
+      placeholder: "This helps [who] to [do what]."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change and how to verify it
+      description: Describe the smallest change that achieves this and the test, script, or measurement that would prove it works.
+    validations:
+      required: true

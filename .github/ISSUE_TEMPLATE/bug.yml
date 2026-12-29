@@ -1,0 +1,32 @@
+name: Bug or broken behaviour
+description: Something crashes, fails to load, breaks accessibility, or computes an impossible value.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not include personal data, email addresses, local filesystem paths, or unlicensed third-party measurements (such as raw SINCA station readings).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe what broke and how it affects someone using or running bruma.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Minimal commands or browser actions to reproduce the problem.
+      placeholder: |
+        1. Run ./ci.sh (or open index.html at 320 px width)
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Device, browser, or OS (optional)
+      placeholder: "e.g. Android Chromium, Linux Firefox, rustc 1.85"

@@ -25,6 +25,7 @@ fails if a committed data file has no row.
 | `web/public/data/temuco/scores.json` | This project: whole-winter errors of the model and its rivals against SINCA readings; no readings, nor anything they could be recovered from (a test enforces it). Now: 90 nights of 2025 that chose nothing | 2026-12-29 | MIT | Yes | Measurements: SINCA, Ministerio del Medio Ambiente |
 | `web/test/scores-2025.json` | This project: copy of the 2025 `scores.json`, so a test holds the reader to reading it as a tie | 2026-12-29 | MIT | Yes | Measurements: SINCA, Ministerio del Medio Ambiente |
 | `web/public/data/temuco/example/LICENSE.txt` | This project | 2026-12-28 | MIT | Yes | None |
+| `docs/screenshot.png` | Screenshot of the built `web/` page showing the synthetic `example` night | made 2026-12-29 | MIT (code and layout); rendered terrain from Copernicus DEM, neighbourhood names ODbL 1.0 | Yes, keep the attributions | © OpenStreetMap contributors; Copernicus notice below |
 | `crates/terreno/crates/cog/tests/data/*.tif` | Synthetic, written by `crates/terreno/scripts/make_fixtures.py` with GDAL | made 2026-12-28 | MIT | Yes | None |
 | `data/sealed-2026.sha256` | SHA-256 of the sealed test files (no values) | 2026-12-28 | MIT | Yes | None |
 | `data/LICENSE-smoke.txt` | This project; licence note for census-derived smoke | 2026-12-28 | MIT | Yes | None |
