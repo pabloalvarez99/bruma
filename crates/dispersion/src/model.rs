@@ -109,6 +109,8 @@ impl Model {
                 .iter()
                 .all(|v| v.is_finite())
                 && s.rate_g_s >= 0.0
+                && s.z_m >= 0.0
+                && s.release_spread_m >= 0.0
         };
         if !sources.iter().all(valid) {
             return Err(InputError("sources"));

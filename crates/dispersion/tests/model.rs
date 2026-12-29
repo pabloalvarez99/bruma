@@ -117,3 +117,32 @@ fn the_town_floors_reach_the_stability_that_moves_the_particles() {
         (0.2, 120.0, 0.01)
     );
 }
+
+#[test]
+fn a_source_below_ground_or_with_negative_spread_is_refused() {
+    let night = HourlyMet {
+        time: 0,
+        u10: 1.0,
+        v10: 0.0,
+        u_top: 2.0,
+        v_top: 0.0,
+        z_top_m: 800.0,
+        t2m_c: 3.0,
+        t_top_c: 10.0,
+        cloud_cover: 0.3,
+        shortwave_w_m2: 0.0,
+        mixing_height_m: 100.0,
+    };
+    let source = |z_m, release_spread_m| Source {
+        x_m: 500.0,
+        y_m: 500.0,
+        z_m,
+        rate_g_s: 1.0,
+        release_spread_m,
+    };
+    let mut model = Model::new(Terrain::new(8, 8, 200.0, vec![0.0; 64]), Config::default());
+    assert!(model.hour(&night, &[source(7.0, 100.0)]).is_ok());
+    for bad in [source(-1.0, 100.0), source(7.0, -5.0)] {
+        assert_eq!(model.hour(&night, &[bad]).unwrap_err().0, "sources");
+    }
+}
