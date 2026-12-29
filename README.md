@@ -26,6 +26,7 @@ Para quien vive con humo de leña en Temuco y Padre Las Casas y quiere saber **q
   En un barrio sin estación (invierno 2025, probado en solo tres lugares), el error típico del modelo es 57,0 µg/m³, contra 41,4 al usar la estación más cercana; corregir esa estación con el modelo tampoco ayuda: 58,7 ([resultados](docs/where-it-helps-results-2025.md)).
 - **Sumarle el aire de fondo tampoco alcanzó:** empata en la noche completa y en la mañana pierde contra repetir lo de ayer y contra el promedio por hora ([resultados](docs/background-results-2025.md)).
 - Ningún método probado es bueno para avisar las horas malas ([resultados](docs/bench-results-2025.md)).
+- **El invierno 2026 está reservado para probar el modelo una sola vez.** El sello no es total: solo nuestras herramientas se niegan a leerlo, y parte se miró antes de sellar ([detalle](docs/test-winter.md)).
 
 ## Qué NO hace
 

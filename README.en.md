@@ -26,6 +26,7 @@ People living with wood smoke in Temuco and Padre Las Casas who want to know **w
   For a neighbourhood with no station (winter 2025, tested on only three places), the model's typical error is 57.0 µg/m³, against 41.4 for using the nearest station; correcting that station with the model does not help either: 58.7 ([results](docs/where-it-helps-results-2025.md)).
 - **Adding background air was not enough either:** a tie over the whole night, and in the morning it loses to repeating yesterday and to the hourly average ([results](docs/background-results-2025.md)).
 - No method tested is good at announcing bad hours ([results](docs/bench-results-2025.md)).
+- **Winter 2026 is set aside to test the model once.** The seal is not complete: only our tools refuse to read it, and part was looked at before sealing ([details](docs/test-winter.md)).
 
 ## What it does NOT do
 
