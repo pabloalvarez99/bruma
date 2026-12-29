@@ -40,10 +40,23 @@ export async function open({ lang = "es-CL", at, blocked = false } = {}) {
     waiting.set(++id, (m) => (m.error ? fail(new Error(`${method}: ${m.error.message}`)) : ok(m.result)));
     ws.send(JSON.stringify({ id, method, params }));
   });
-  const value = async (expression) => (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result.value;
+  // A script that fails inside the page fails the check: `undefined` would read as "nothing wrong".
+  const value = async (expression) => {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (exceptionDetails) throw Object.assign(new Error(`a script failed in the page: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`), { inPage: true });
+    return result.value;
+  };
   const until = async (expression, ms = 30000) => {
-    for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (await value(expression)) return;
-    throw new Error(`timed out waiting for ${expression}`);
+    let last = "";
+    for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) {
+      // While the page loads the question itself may fail: that is "not yet".
+      const yes = await value(expression).catch((e) => {
+        if (!e.inPage) throw e;
+        last = `; last error: ${e.message}`;
+      });
+      if (yes) return;
+    }
+    throw new Error(`timed out waiting for ${expression}${last}`);
   };
   let serving = !!server;
   const offline = async () => {
