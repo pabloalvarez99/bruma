@@ -96,7 +96,8 @@ await small.until(`document.readyState === "complete" && !!document.querySelecto
 await small.value(`document.head.insertAdjacentHTML("beforeend", '<style>* { font-family: "DejaVu Sans", Verdana, monospace !important }</style>')`);
 await sleep(500);
 const strip = await small.value(`[...document.querySelectorAll('.alert a[href="#incendio"]')].map((a) => Math.round(a.getBoundingClientRect().bottom))`);
-if (strip.length !== 2 || strip.some((end) => end > 640)) failures.push(`the wildfire strip of the guide ends at ${strip} px of 640`);
+const english = await small.value(`Math.round(document.querySelector('.leave-now[lang="en"]').getBoundingClientRect().top)`);
+if (strip.length !== 2 || !(strip[0] <= 640) || !(english < 640)) failures.push(`the guide's first screen: the Spanish link ends at ${strip[0]}, the English line starts at ${english}, of 640 px`);
 await small.close();
 console.log(failures.length ? `tonight FAILED\n${failures.join("\n")}` : "tonight: three steps on the first screen, also at 200 %; no figure away from a station");
 process.exit(failures.length ? 1 : 0);

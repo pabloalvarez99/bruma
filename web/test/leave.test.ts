@@ -55,6 +55,47 @@ test("on paper, the page of the signs carries its own source and date: it may be
   assert.match(first, /SENAPRED, senapred\.cl\/evacuacion-ante-incendios-forestales, modificada el 23 de diciembre de 2026/);
 });
 
+// Somebody may read only one of these four places, or find only that sheet on the wall.
+const leaveNow = {
+  es: "Humo de incendio: sal ya si te lo piden (también por Alerta SAE) o si notas UNA sola de estas señales: humo denso, poca visibilidad, olor fuerte a humo, te cuesta respirar, te arden los ojos o la garganta, cenizas, brasas o pavesas, viento que empuja el humo hacia ti, fuego cerca o que avanza hacia ti, o focos nuevos, calor intenso o ruido de fuego.",
+  en: "Wildfire smoke: get out now if you are told to (also by an SAE alert) or if you notice a SINGLE one of these signs: dense smoke, poor visibility, a strong smell of smoke, trouble breathing, stinging eyes or throat, ash, embers or burning fragments, wind pushing the smoke towards you, fire nearby or moving towards you, or new fires, intense heat or the noise of fire."
+};
+
+test("the line that sends people out is one and the same in all four places, and names every sign", () => {
+  const all = (name: string) => [...read(name).matchAll(/<p class="[^"]*\bleave-now\b[^>]*>([\s\S]*?)<\/p>/g)].map((m) => bare(m[1]!));
+  const spanish = ["humo.html", "hoja.html"].flatMap(all).filter((words) => words.startsWith("Humo"));
+  assert.deepEqual(spanish, [leaveNow.es, leaveNow.es, leaveNow.es, leaveNow.es]);
+  const english = all("humo.html").filter((words) => words.startsWith("Wildfire"));
+  assert.deepEqual(english, [leaveNow.en, leaveNow.en]);
+  // SENAPRED's six signs, and its order to evacuate.
+  for (const words of ["Alerta SAE", "humo denso", "poca visibilidad", "olor fuerte a humo", "te cuesta respirar", "arden los ojos o la garganta",
+    "cenizas, brasas o pavesas", "viento que empuja el humo", "fuego cerca", "avanza hacia ti", "focos nuevos", "calor intenso", "ruido de fuego"]) assert.ok(leaveNow.es.includes(words), words);
+  for (const words of ["SAE alert", "dense smoke", "poor visibility", "strong smell of smoke", "trouble breathing", "eyes or throat",
+    "ash, embers or burning fragments", "wind pushing the smoke", "fire nearby", "moving towards you", "new fires", "intense heat", "noise of fire"]) assert.ok(leaveNow.en.includes(words), words);
+});
+
+test("every sheet gives 131 before Salud Responde, and the page does so at the top", () => {
+  const sheets = read("hoja.html").split('<section class="wildfire"');
+  assert.equal(sheets.length, 3);
+  for (const sheet of [...sheets, read("humo.html").split("<h2>")[0]!]) {
+    const words = bare(sheet.replace(/<head>[\s\S]*<\/head>/, ""));
+    assert.ok(words.indexOf("131 (SAMU)") >= 0 && words.indexOf("131 (SAMU)") < words.indexOf("Salud Responde"));
+  }
+});
+
+// What no sheet may lose to make room, by its words.
+const kept = [
+  [leaveNow.es, "131 (SAMU)", "Se recomienda en días de preemergencia", "Nunca cierre completamente el tiraje de su calefactor.", "sal al aire libre y llama al 131", "No uses braseros en lugares cerrados", "es un gas venenoso"],
+  ["131 (SAMU)", ...signs, "EVACUE", "130", "132", "133", "No regreses por objetos personales", "pide ayuda ya", "Si no hay salida"],
+  [leaveNow.es, "131 (SAMU)", "quédate adentro", "Protege tus vías respiratorias (boca y nariz), usa mascarill", "concurre a un servicio de urgencias", "dolor de pecho"]
+];
+
+test("each sheet names what it may never be without", () => {
+  const sheets = read("hoja.html").replace(/<head>[\s\S]*<\/head>/, "").split('<section class="wildfire"').map(bare);
+  assert.equal(sheets.length, kept.length);
+  kept.forEach((list, i) => { for (const words of list) assert.ok(sheets[i]!.includes(words), `sheet ${i + 1}: ${words}`); });
+});
+
 test("part B begins with its condition, and comes after part A", () => {
   for (const [name, a, b, first] of [["humo.html", "go", "stay", confine.after[0]!], ["hoja.html", "go", "stay", confine.after[0]!], ["humo.html", "go-en", "stay-en", confine.after[1]!]] as const) {
     const html = read(name);
@@ -62,7 +103,7 @@ test("part B begins with its condition, and comes after part A", () => {
     const words = part(name, b);
     const at = words.indexOf(first);
     assert.ok(at >= 0 && at < words.search(advice), `${name} #${b}`);
-    // Nothing but its title comes before the condition; on paper, the line saying whose words these are too.
+    // No quoted advice comes before it.
     assert.ok(!words.slice(0, at).includes("«"), `${name} #${b}`);
   }
 });
@@ -85,9 +126,12 @@ test("the guide and the sheets say the same, in the same order", () => {
   let from = 0;
   // The sheet is a selection: every quote of it is in the guide, in the guide's order.
   for (const quote of order("hoja.html")) {
+    // A footnote: on paper it closes part A, so that the signs stay on the first side.
+    if (quote.startsWith("«Pavesas")) { assert.ok(guide.includes(quote)); continue; }
     const at = guide.indexOf(quote, from);
     assert.ok(at >= 0, `missing or out of order: ${quote}`);
     from = at + 1;
   }
-  for (const name of ["humo.html", "hoja.html"]) assert.equal(said(name).split("deben permanecer").length, 2, name);
+  // An order to stay home competes with the one to leave.
+  for (const name of ["humo.html", "hoja.html"]) assert.doesNotMatch(said(name), /deben permanecer|must stay in their homes/, name);
 });

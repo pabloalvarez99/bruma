@@ -1,4 +1,4 @@
-// The printable pages (wood smoke; wildfire A, leaving, on two; wildfire B) each fit, with 8 % of its height to spare, since the
+// The printable pages (wood smoke; wildfire A, leaving, on two; wildfire B on two) each fit, with 8 % of its height to spare, since the
 // font at home may be wider: on the two papers used in Chile and on A4. Its title and main steps can be read from a metre away (22 pt or more).
 // Any page may be pinned up alone: one that quotes says whose the words are and of what date.
 // node scripts/sheet.mjs   (after `npm run build`)
@@ -20,7 +20,7 @@ const small = await page.value(`[...document.querySelectorAll("h1, .steps li, .c
 const big = await page.value(`document.querySelectorAll("h1, .steps li, .call").length`);
 if (small !== 0 || !(big >= 6)) wrong.push(`${small} of ${big} main lines under 22 pt`);
 // The margins of sheet.css, in inches, do not count as room to spare.
-const margins = 20 / 25.4;
+const margins = 16 / 25.4;
 for (const [name, paperWidth, paperHeight] of [["carta", 8.5, 11], ["oficio", 8.5, 12.99], ["A4", 8.27, 11.69]]) {
   const shorter = paperHeight - 0.08 * (paperHeight - margins);
   const { data } = await page.send("Page.printToPDF", { paperWidth, paperHeight: shorter, preferCSSPageSize: false });
@@ -28,7 +28,7 @@ for (const [name, paperWidth, paperHeight] of [["carta", 8.5, 11], ["oficio", 8.
   if (process.env.KEEP) writeFileSync(`${process.env.KEEP}/hoja-${name}.pdf`, pdf);
   const pages = pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length;
   // A page that spills over shows as one more.
-  if (pages !== 4) wrong.push(`${name}: ${pages} pages`);
+  if (pages !== 5) wrong.push(`${name}: ${pages} pages`);
   const texts = pageTexts(pdf);
   // Read wrong, every page would pass for having nothing to source.
   if (texts.length !== pages || !texts.some((t) => t.includes("Humodensoybajo")) || texts.some((t) => t.includes("\uFFFD")))
@@ -42,5 +42,5 @@ for (const [name, paperWidth, paperHeight] of [["carta", 8.5, 11], ["oficio", 8.
   }
 }
 await page.close();
-console.log(wrong.length ? `printed sheet FAILED: ${wrong.join(", ")}` : "printed sheets: wood smoke, leaving on two, distant smoke on one, each with 8 % to spare on carta, oficio and A4, main steps at 22 pt or more");
+console.log(wrong.length ? `printed sheet FAILED: ${wrong.join(", ")}` : "printed sheets: wood smoke, leaving on two, distant smoke on two, each with 8 % to spare on carta, oficio and A4, main steps at 22 pt or more");
 process.exit(wrong.length ? 1 : 0);
