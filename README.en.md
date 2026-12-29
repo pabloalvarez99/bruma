@@ -14,7 +14,7 @@ People living with wood smoke in Temuco and Padre Las Casas who want to know **w
 
 1. Open the page and follow **"Esta noche"** (tonight).
 2. Open **"Qué hacer con humo"** (what to do about smoke) for more, or print the one-page sheet for a neighbourhood hall or school.
-3. The map is a **made-up example**: it helps explain how smoke pools, not what the air is like.
+3. The map is a **made-up example**: it shows three invented points; everywhere else, not known. It does not tell you what the air is like.
 
 ## How reliable it is
 

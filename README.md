@@ -14,7 +14,7 @@ Para quien vive con humo de leña en Temuco y Padre Las Casas y quiere saber **q
 
 1. Abre la página y sigue lo de **«Esta noche»**.
 2. Entra a **«Qué hacer con humo»** si necesitas más, o imprime la hoja para tu junta de vecinos o escuela.
-3. El mapa es un **ejemplo inventado**: sirve para entender cómo se junta el humo, no para saber cómo está el aire.
+3. El mapa es un **ejemplo inventado**: muestra tres puntos inventados; en el resto, no se sabe. No sirve para saber cómo está el aire.
 
 ## Qué tan confiable es
 
