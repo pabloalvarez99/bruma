@@ -30,12 +30,16 @@ export function checkManifest(m: Manifest): Manifest {
 
 /** A forecast older than this is not shown, nor one that does not say when it was made. */
 export const MAX_AGE_HOURS = 6;
+/** How far ahead of this phone's clock a forecast may say it was made. */
+const CLOCK_SLACK_MINUTES = 10;
 
 /** Why data that reads well must still not be shown: another city's, or a forecast that is old or past. */
 export function unusable(m: Manifest, city: string, now: number): "city" | "stale" | null {
   if (m.city !== city) return "city";
   if (m.kind !== "forecast") return null;
-  const current = now - Date.parse(m.generated_at) <= MAX_AGE_HOURS * 3_600_000 && now < Date.parse(m.times.at(-1)!) + 3_600_000;
+  const age = now - Date.parse(m.generated_at);
+  // Made later than now is a wrong clock or a typo: its age is not known either.
+  const current = age >= -CLOCK_SLACK_MINUTES * 60_000 && age <= MAX_AGE_HOURS * 3_600_000 && now < Date.parse(m.times.at(-1)!) + 3_600_000;
   return current ? null : "stale";
 }
 

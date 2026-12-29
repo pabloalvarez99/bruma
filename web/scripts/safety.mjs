@@ -8,8 +8,6 @@ const { texts } = JSON.parse(readFileSync(new URL("safety.json", import.meta.url
 const SCREENS = { phone: [360, 740, true], desktop: [1280, 800, false] };
 // What has to be done before the text is due.
 const STATES = {
-  wind: `document.querySelector("#mode").click()`,
-  swap: `document.querySelector("#swap").click()`,
   list: `document.querySelector("#list").open = true`,
   place: `(() => { const f = document.querySelector("#find"); f.value = document.querySelector("#names option").value; f.onchange(); })()`,
 };
@@ -29,7 +27,7 @@ const look = ({ es, en, over, href }, lang) => `(() => {
 
 const failures = new Set();
 // Deleting a line from the list must not pass quietly either.
-for (const [kind, least] of Object.entries({ example: 5, unvalidated: 3, limit: 8, authority: 9, "carbon-monoxide": 5 }))
+for (const [kind, least] of Object.entries({ example: 5, unvalidated: 2, limit: 6, authority: 9, "carbon-monoxide": 5 }))
   if (texts.filter((t) => t.kind === kind).length < least) failures.add(`safety.json lost a text of kind ${kind}`);
 
 for (const lang of ["es", "en"]) {

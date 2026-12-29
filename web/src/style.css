@@ -35,8 +35,8 @@ body {
 }
 header, main { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }
 /* Wraps, so that large text on a narrow phone never pushes the page sideways. */
-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; padding-top: .75rem; }
-header p { flex-basis: 100%; margin: 0 0 .25rem; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 .5rem; padding-top: .75rem; }
+#lead { margin: .25rem 0; }
 h1 { font: 400 1.6rem/1.2 Georgia, serif; letter-spacing: .04em; margin: 0; }
 h2 { font-size: 1rem; margin: 0 0 .5rem; }
 a { color: inherit; }
@@ -51,6 +51,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; paddin
 #official { font-size: .95rem; }
 #official ol { margin: 0; padding-left: 1.4rem; }
 #official li { margin-bottom: .25rem; }
+#official #also { margin-top: .25rem; }
+#lead, #past { padding: 0 1rem; }
 #advice em { font-style: normal; font-size: .8rem; font-weight: 700; text-transform: uppercase; border: 1px solid; border-radius: 2px; padding: 0 .3rem; }
 #advice em:empty { display: none; }
 #official h2 { font-size: 1.35rem; margin: 0 0 .25rem; }
@@ -108,7 +110,7 @@ summary { min-height: 2.75rem; cursor: pointer; }
   #barrio { grid-column: 1; grid-row: 5; }
   #list { grid-column: 1; grid-row: 6; }
   #about { grid-column: 1; grid-row: 7; }
-  #past { grid-column: 2; grid-row: 1; }
-  #map { grid-column: 2; grid-row: 2 / -1; margin: 0; align-self: start; position: sticky; top: .5rem; }
+  #lead, #past { padding: 0; }
+  #map { grid-column: 2; grid-row: 1 / -1; margin: 0; align-self: start; position: sticky; top: .5rem; }
   .open b, .close b { font-size: 3.6rem; }
 }

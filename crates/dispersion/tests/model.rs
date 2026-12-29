@@ -158,3 +158,42 @@ fn the_defaults_are_the_values_chosen_on_the_validation_runs() {
         (0.05, 0.0, f32::INFINITY)
     );
 }
+
+#[test]
+fn a_wind_that_is_not_a_number_is_refused_and_nothing_is_advanced() {
+    let night = HourlyMet {
+        time: 0,
+        u10: 1.0,
+        v10: 0.0,
+        u_top: 2.0,
+        v_top: 0.0,
+        z_top_m: 800.0,
+        t2m_c: 3.0,
+        t_top_c: 10.0,
+        cloud_cover: 0.3,
+        shortwave_w_m2: 0.0,
+        mixing_height_m: 100.0,
+    };
+    let source = Source {
+        x_m: 500.0,
+        y_m: 500.0,
+        z_m: 7.0,
+        rate_g_s: 1.0,
+        release_spread_m: 100.0,
+    };
+    // A drainage setting that is not a number: the only way to a wind of NaN that
+    // the inputs' own checks let through.
+    let config = Config {
+        drainage: bruma_dispersion::Drainage {
+            cooling_k: f32::NAN,
+            ..Config::default().drainage
+        },
+        ..Config::default()
+    };
+    let height = (0..64).map(|k| 0.5 * (k % 8) as f32 * 10.0).collect();
+    let mut model = Model::new(Terrain::new(8, 8, 200.0, height), config);
+    let error = model
+        .hour(&night, &[source])
+        .expect_err("an invalid wind came back as a finished hour");
+    assert_eq!(error.0, "wind");
+}
