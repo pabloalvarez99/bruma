@@ -1,7 +1,7 @@
 //! What every run over Temuco shares: the domain, its terrain, the stoves and
 //! the stations.
 
-use crate::episode::{meteorology, station_series};
+use crate::episode::{era5_series, meteorology, replace_mixing_height, station_series};
 use crate::seal::{self, Key};
 use bruma_dispersion::{Config, HourlyMet, Model, Source, Terrain};
 use bruma_emissions::{Block, annual_grams, heating_degrees, inventory, rate_g_s};
@@ -232,6 +232,24 @@ pub type Meteorology = BTreeMap<i64, HourlyMet>;
 /// Meteorology of one cached Open-Meteo answer.
 pub fn load_meteorology(path: &Path, key: Option<&Key>) -> Result<Meteorology, Box<dyn Error>> {
     Ok(meteorology(&read_json(path, key)?))
+}
+
+/// A winter's meteorology with the mixing height of ERA5 in place of the
+/// forecast service's (`docs/more-winters-protocol.md`, amendment point 1).
+pub fn era5_meteorology(
+    cache: &Path,
+    year: i64,
+    key: Option<&Key>,
+) -> Result<Meteorology, Box<dyn Error>> {
+    let mut json = read_json(&cache.join(format!("openmeteo/winter_{year}.json")), key)?;
+    let mut blh = BTreeMap::new();
+    for month in 4..=9 {
+        let path = cache.join(format!("era5/blh_{year}{month:02}.csv"));
+        let csv = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        blh.extend(era5_series(&csv));
+    }
+    replace_mixing_height(&mut json, &blh);
+    Ok(meteorology(&json))
 }
 
 /// Mean temperature of the local day that holds `time`.

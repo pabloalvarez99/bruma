@@ -81,3 +81,86 @@ about the night's mean, not about any hour.
   leave-one-night-out mean would rank the cleanest nights highest, because the
   night itself is left out of its own mean.) The verdict of rule 2 keeps the
   hourly mean as the bench computes it for the main table.
+
+## Amendment: levels, hour, which error is worse, and the official forecast
+
+Written on 2026-12-29 by `datos` at the orchestrator's request, before any run
+on 2021 to 2024. The 2025 calibration differences had been seen. Nothing below
+changes how a night is counted or how rule 2 decides.
+
+### Official levels
+
+In force: D.S. 12/2011, on the 24-hour mean of PM2.5: alert 80 to 109,
+pre-emergency 110 to 169, emergency 170 or more; the daily norm is 50
+([MMA](https://normasaire.mma.gob.cl/nambientales/normas-de-calidad-del-aire/norma-primaria-de-calidad-del-aire-para-material-particulado-fino-mp25/)).
+The headline stays **80**, the first level at which the authority declares an
+episode. A new standard is going through signature: its
+[final draft](https://planesynormas.mma.gob.cl/archivos/2025/proyectos/_122__RES._EX._N_7294_Aprueba_proyecto_definitivo_de_la_NPCA_MP2_5.pdf)
+moves the levels to 68, 98 and 158, from the third year after it takes effect. We
+found no publication of it; the levels do not change here. Our figure is a mean
+of 18:00 to 10:59, not the official 24-hour one, and a warning of ours is not an
+official episode.
+
+### Hour
+
+The regional office proposes the next day's condition at about 17:15 to 17:45,
+and it is made public from 18:00
+([2025 operational report](https://ppda.mma.gob.cl/wp-content/uploads/2025/10/INFORME-FINAL-PLAN-OPERACIONAL-GEC-2025.pdf)).
+Ours stays **noon for the coming night**, so a family has it before lighting the
+stove. It therefore knows five or six hours less than the official one, and any
+comparison says so.
+
+### Which error is worse
+
+Missing a bad night. Those exposed without knowing include the people the
+official advice names: older adults, children, pregnant and chronically ill
+people ([MMA](https://airechile.mma.gob.cl/recomendaciones)). A false alarm
+costs trouble and trust, and a house shut with a fire inside has its own danger,
+so it is counted too. We found no official weight between the two and we do not
+invent one. Two stricter conditions are added:
+
+1. For `advice_allowed`, the win against each rival named above has to be in
+   **missed** nights. Winning only by fewer false alarms does not allow advice.
+2. The page never says a night will be clean or safe. No warning is shown as "we
+   are not warning", next to how many bad nights the method missed.
+
+### The official forecast as a rival
+
+It is the rival a neighbour actually has. What is public is a season table in the
+annual operational report: days, not station-nights; an episode is a calendar
+day at the worst station; and the report leaves out days it attributes to the
+previous day's 24-hour mean (9 in 2024, 5 in 2025).
+
+| Season | Days scored | Episode days | Warned | Missed | False alarms | Source |
+|---|---|---|---|---|---|---|
+| 2024 | 174 | 34 | 28 | 6 (18 %) | 11 of 39 warnings | [report](https://ppda.mma.gob.cl/wp-content/uploads/2024/10/INFORME-FINAL-PLAN-OPERACIONAL-GEC-2024.pdf) |
+| 2025 | 163 | 30 | 20 | 10 (33 %) | 10 of 30 warnings | [report](https://ppda.mma.gob.cl/wp-content/uploads/2025/10/INFORME-FINAL-PLAN-OPERACIONAL-GEC-2025.pdf) |
+
+The 2021 and 2023 reports give the number of declarations and no such table; the
+2022 report was not at the same address. Each declared episode is also a public
+resolution, which would give a day-by-day record; it has not been collected.
+
+So there is **no verdict** against the official forecast: unit, days and hour
+differ. Our figures may be shown beside its table only with those differences
+written there. **The official notice is linked first**, and stays first unless a
+paired comparison, on the same days and unit and under a rule committed before
+it, shows ours does better.
+
+A search for these sources also returned the official summary of the 2026
+season. Nothing here uses it, and the 2026 readings stay unread.
+
+## How it is run (`bruma-eval CACHE --warnings YEARS`, written before it ran)
+
+- Every factor, the floor's two coefficients and the hourly means are fitted on
+  the choosing weeks of the ERA5 run of 2025 (setting F) and used unchanged on
+  every other winter (`background::with_background_for`).
+- The 2025 report weeks are printed apart, as calibration. The winters given are
+  pooled; their nights and weeks are numbered so that none is shared.
+- Rivals: yesterday, hourly mean, CAMS x hour factor, CAMS x factor, last hour and
+  the model alone. The fitted-CAMS form was dropped by `background-results-2025.md`.
+- Over pooled winters a win or a loss stands only if, in every winter, the count
+  that decided it points the same way and the other is not against it (rule 4 of
+  `more-winters-protocol.md`); otherwise a tie, and the output says the winters
+  do not agree.
+- Printed too: station-nights left out for too few hours, nights without a floor,
+  and the ratio of our night forecast to the measured one in each winter.

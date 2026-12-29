@@ -20,7 +20,7 @@ get "https://archive-api.open-meteo.com/v1/archive?latitude=-38.74&longitude=-72
   "$cache/openmeteo/daily_2020.json"
 
 # Whole winters for the evaluation bench. CAMS global, as served by Open-Meteo.
-for year in 2023 2024 2025 2026; do
+for year in 2021 2022 2023 2024 2025 2026; do
   span="start_date=$year-04-01&end_date=$year-09-30&timezone=GMT"
   get "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=-38.74&longitude=-72.60&$span&hourly=$hourly&wind_speed_unit=ms" \
     "$cache/openmeteo/winter_$year.json"
@@ -30,5 +30,23 @@ for year in 2023 2024 2025 2026; do
     yy=${year#20}
     get "https://sinca.mma.gob.cl/cgi-bin/APUB-MMA/apub.tsindico2.cgi?outtype=xcl&macro=./RIX/$station/Cal/PM25//PM25.horario.horario.ic&from=${yy}0401&to=${yy}0930&path=/usr/airviro/data/CONAMA/&lang=esp&rsrc=&macropath=" \
       "$cache/sinca/${station}_pm25_${year}w.csv"
+  done
+done
+
+# ERA5 mixing height at the grid point nearest Temuco, NSF NCAR copy (CC BY 4.0,
+# no account). The server allows few connections at once, hence the retries.
+era5=https://tds.gdex.ucar.edu/thredds/ncss/grid/files/g/d633000/e5.oper.an.sfc
+for year in 2021 2022 2023 2024 2025; do
+  for month in 04:30 05:31 06:30 07:31 08:31 09:30; do
+    m=$year${month%:*} last=${month#*:}
+    out="$cache/era5/blh_$m.csv"
+    [ -s "$out" ] && continue
+    url="$era5/$m/e5.oper.an.sfc.128_159_blh.ll025sc.${m}0100_${m}${last}23.nc?var=BLH&latitude=-38.75&longitude=287.5"
+    url="$url&time_start=$year-${month%:*}-01T00:00:00Z&time_end=$year-${month%:*}-${last}T23:00:00Z&accept=csv"
+    for attempt in 1 2 3 4 5 6; do
+      get "$url" "$out" && break
+      sleep $((attempt * 20))
+    done
+    [ -s "$out" ]
   done
 done

@@ -69,12 +69,16 @@ pub struct Fit {
     pub fitted: (f64, f64),
 }
 
-/// Everything fitted on the choosing weeks, except what [`samples`] takes from
-/// the other nights for the hourly mean and the hourly CAMS rival.
-pub fn with_background(w: &Winter) -> Fit {
+/// A station-hour with every forecast of [`samples`], the floor of its night,
+/// the last hour before the noon issue and CAMS of the hour.
+type Base = (Sample, f64, f64, f64);
+
+/// What [`with_background_for`] needs of each station-hour of `w`, and the nights
+/// left out for lack of the floor.
+fn base_of(w: &Winter, from: Vec<Sample>) -> (Vec<Base>, usize) {
     let mut without = std::collections::BTreeSet::new();
     let mut base = Vec::new();
-    for s in samples(w, w) {
+    for s in from {
         let Some(floor) = floor(w, s.night) else {
             without.insert(s.night);
             continue;
@@ -87,6 +91,28 @@ pub fn with_background(w: &Winter) -> Fit {
         };
         base.push((s, floor, f64::from(last), f64::from(hour)));
     }
+    (base, without.len())
+}
+
+/// Everything fitted on the choosing weeks, except what [`samples`] takes from
+/// the other nights for the hourly mean and the hourly CAMS rival.
+pub fn with_background(w: &Winter) -> Fit {
+    with_background_for(w, w)
+}
+
+/// The same, with every factor and coefficient fitted on the choosing weeks of
+/// `calibration` and used unchanged on `scored` (`more-winters-protocol.md`,
+/// rule 1: nothing is fitted again). With the same winter twice, it is
+/// [`with_background`].
+pub fn with_background_for(calibration: &Winter, scored: &Winter) -> Fit {
+    let (base, mut without) = base_of(calibration, samples(calibration, calibration));
+    let scoring = if calibration.first == scored.first {
+        None
+    } else {
+        let (own, left_out) = base_of(scored, samples(calibration, scored));
+        without = left_out;
+        Some(own)
+    };
     let choosing = || base.iter().filter(|x| chooses(x.0.night));
     // Rivals and the model alone: one factor each.
     let raw = |x: &(Sample, f64, f64, f64)| {
@@ -108,7 +134,9 @@ pub fn with_background(w: &Winter) -> Fit {
     let fitted = two(&choosing()
         .map(|x| (x.0.forecasts[4], x.3, x.0.observed))
         .collect::<Vec<_>>());
-    let samples = base
+    let samples = scoring
+        .as_ref()
+        .unwrap_or(&base)
         .iter()
         .map(|x| {
             let mut forecasts: Vec<f64> = raw(x).iter().zip(&factors).map(|(f, k)| f * k).collect();
@@ -123,7 +151,7 @@ pub fn with_background(w: &Winter) -> Fit {
         .collect();
     Fit {
         samples,
-        without_floor: without.len(),
+        without_floor: without,
         floor,
         fitted,
     }

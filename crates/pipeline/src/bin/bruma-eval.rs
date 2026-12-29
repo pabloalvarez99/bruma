@@ -6,6 +6,7 @@
 //! only the weeks that chose nothing, marked as calibration and not as a test.
 //! It writes that file and computes nothing else. `--model 2025-B` takes that
 //! run of 2025 while the chosen one is not yet in place.
+//! `--warnings 2021,2022` scores bad nights (`docs/warnings-protocol.md`).
 //! Calm-air candidates found in the cache are compared as
 //! `docs/bench-protocol.md` says.
 
@@ -13,21 +14,31 @@ use bruma_pipeline::bench::{
     BAD_UGM3, CANDIDATES, NIGHT, Sample, Series, Winter, chooses, emission_factor, names, samples,
     score,
 };
-use bruma_pipeline::episode::{date, meteorology, series, unix};
-use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, measurements, read_json};
+use bruma_pipeline::episode::{date, series, unix};
+use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, era5_meteorology, measurements, read_json};
 use bruma_pipeline::scores::scores;
 use bruma_pipeline::seal::{Key, unseal};
-use bruma_pipeline::{background, helps, mixed};
+use bruma_pipeline::{background, helps, mixed, warnrun};
 use std::error::Error;
 use std::fs;
 use std::path::Path;
 
 fn winter(cache: &Path, year: i64, key: Option<&Key>) -> Result<Winter, Box<dyn Error>> {
+    winter_with(cache, year, key, &year.to_string())
+}
+
+/// A winter with the model run called `model` in `CACHE/model/`.
+fn winter_with(
+    cache: &Path,
+    year: i64,
+    key: Option<&Key>,
+    model: &str,
+) -> Result<Winter, Box<dyn Error>> {
     let cams = read_json(
         &cache.join(format!("openmeteo/cams_winter_{year}.json")),
         key,
     )?;
-    let model = hindcast(cache, &year.to_string())?;
+    let model = hindcast(cache, model)?;
     // Nights from 2 April, which has a day before it, to 29 September.
     let first = unix(year, 4, 2, 0) - UTC_OFFSET_S;
     Ok(Winter {
@@ -154,10 +165,7 @@ fn model_series(csv: &str) -> Result<Series, Box<dyn Error>> {
 /// error (`docs/more-winters-protocol.md`, rule 2). Never the sealed winter.
 fn coverage(cache: &Path, year: i64) -> Result<(), Box<dyn Error>> {
     let w = winter(cache, year, None)?;
-    let weather = meteorology(&read_json(
-        &cache.join(format!("openmeteo/winter_{year}.json")),
-        None,
-    )?);
+    let weather = era5_meteorology(cache, year, None)?;
     let nights = w.nights;
     let time = |night: i64, h: i64| w.first + night * 86_400 + h * 3600;
     let hours = (nights * NIGHT.count() as i64) as f64;
@@ -172,11 +180,14 @@ fn coverage(cache: &Path, year: i64) -> Result<(), Box<dyn Error>> {
             .count()
             >= background::NIGHT_HOURS
     };
+    // The minimum of `docs/more-winters-protocol.md`, amendment point 3.
+    let mut meets = true;
     for (s, station) in STATIONS.iter().enumerate() {
         let seen = (0..nights)
             .flat_map(|n| NIGHT.map(move |h| (n, h)))
             .filter(|&(n, h)| w.observed[s].contains_key(&time(n, h)))
             .count();
+        meets &= missing(seen) <= 20.0;
         println!(
             "  station {}: {:.1} % of night hours missing; {} nights with {}+ hours.",
             station.0,
@@ -185,31 +196,63 @@ fn coverage(cache: &Path, year: i64) -> Result<(), Box<dyn Error>> {
             background::NIGHT_HOURS
         );
     }
-    let floors = |n: i64| background::floor(&w, n).is_some();
-    let complete = |n: i64| floors(n) && (0..w.observed.len()).all(|s| enough(s, n));
-    let any = |n: i64| floors(n) && (0..w.observed.len()).any(|s| enough(s, n));
+    let without = missing(
+        (0..nights)
+            .flat_map(|n| NIGHT.map(move |h| (n, h)))
+            .filter(|&(n, h)| weather.contains_key(&time(n, h)))
+            .count(),
+    );
+    meets &= without <= 20.0;
     let count = |f: &dyn Fn(i64) -> bool| (0..nights).filter(|&n| f(n)).count();
+    let all = |n: i64| (0..w.observed.len()).all(|s| enough(s, n));
+    let floors = |n: i64| background::floor(&w, n).is_some();
+    println!("  Weather with ERA5 mixing height: {without:.1} % of night hours missing.");
     println!(
-        "  CAMS floor (24 h before noon): {} nights. Weather: {:.1} % of night hours missing.",
-        count(&floors),
-        missing(
-            (0..nights)
-                .flat_map(|n| NIGHT.map(move |h| (n, h)))
-                .filter(|&(n, h)| weather.contains_key(&time(n, h)))
-                .count()
-        )
+        "  Nights with enough hours at all three stations: {}; with the CAMS floor too: {}.",
+        count(&all),
+        count(&|n| all(n) && floors(n))
     );
-    println!(
-        "  Nights with floor and enough hours: {} at all three stations, {} at one or more.",
-        count(&complete),
-        count(&any)
-    );
+    println!("  Meets the minimum: {}.", if meets { "yes" } else { "no" });
+    Ok(())
+}
+
+/// `--warnings YEARS`: bad nights (`docs/warnings-protocol.md`) on the report
+/// weeks of 2025 and on the given winters, all with the ERA5 runs of setting F
+/// that `scripts/bad-nights-run.sh` leaves, fitted on the choosing weeks of 2025.
+fn warnings(cache: &Path, years: &str) -> Result<(), Box<dyn Error>> {
+    let run = |year: i64| winter_with(cache, year, None, &format!("{year}-F-era5"));
+    let calibration = run(2025)?;
+    if calibration.model.is_none() {
+        return Err("no ERA5 run of 2025 in the cache (scripts/bad-nights-run.sh)".into());
+    }
+    let first = warnrun::winter_rows("2025 report weeks", &calibration, &calibration, 0, true);
+    let mut others = Vec::new();
+    for year in years.split(',') {
+        let year: i64 = year.trim().parse()?;
+        if year >= 2025 {
+            return Err("only winters before 2025 are given here; 2025 is the calibration, 2026 stays closed".into());
+        }
+        let scored = run(year)?;
+        if scored.model.is_none() {
+            println!("{year}: no ERA5 run in the cache; not scored.");
+            continue;
+        }
+        let index = i64::try_from(others.len())? + 1;
+        others.push(warnrun::winter_rows(
+            &year.to_string(),
+            &calibration,
+            &scored,
+            index,
+            false,
+        ));
+    }
+    warnrun::report(&first, &others);
     Ok(())
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let usage = "usage: bruma-eval CACHE_DIR [--scores PATH] [--model RUN] [--coverage YEAR] [--unseal-2026 REASON]";
+    let usage = "usage: bruma-eval CACHE_DIR [--scores PATH] [--model RUN] [--coverage YEAR] [--warnings YEARS] [--unseal-2026 REASON]";
     let mut option = |name: &str| match args.iter().position(|a| a == name) {
         Some(i) if i + 1 < args.len() => Ok(args.drain(i..i + 2).nth(1)),
         Some(_) => Err(usage),
@@ -225,6 +268,12 @@ fn main() -> Result<(), Box<dyn Error>> {
             return Err("the test winter is not counted here".into());
         }
         return coverage(Path::new(cache), year);
+    }
+    if let Some(years) = option("--warnings")? {
+        let [cache] = args.as_slice() else {
+            return Err(usage.into());
+        };
+        return warnings(Path::new(cache), &years);
     }
     // A run of the 2025 winter by name, such as 2025-B, instead of the chosen one.
     let run = option("--model")?;

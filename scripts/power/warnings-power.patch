@@ -1,0 +1,55 @@
+diff --git i/crates/pipeline/src/background.rs w/crates/pipeline/src/background.rs
+index e3664eb..2687830 100644
+--- i/crates/pipeline/src/background.rs
++++ w/crates/pipeline/src/background.rs
+@@ -176,12 +176,50 @@ fn against(fit: &Fit, ours: usize, rival: usize) {
+     println!();
+ }
+ 
++/// Scratch: nights that tell a difference in the share of bad station-nights
++/// missed from zero, at 80, ours (model plus floor) against each rival.
++fn warnings_power(fit: &Fit) {
++    let rows: Vec<_> = crate::warn::rows(&fit.samples)
++        .into_iter()
++        .filter(|r| !chooses(r.night))
++        .collect();
++    println!("POWER station-nights {}, bad {}, nights bad {}", rows.len(),
++        crate::warn::counts(&rows, FLOOR, 80.0).bad, crate::warn::bad_nights(&rows, 80.0));
++    for rival in 0..=MODEL {
++        for (label, size) in [("nights", 1), ("weeks", 7)] {
++            let mut g: BTreeMap<i64, (f64, f64, i64)> = BTreeMap::new();
++            let mut all = std::collections::BTreeSet::new();
++            for r in &rows {
++                let e = g.entry(r.night.div_euclid(size)).or_default();
++                all.insert(r.night);
++                if r.observed >= 80.0 {
++                    let miss = |k: usize| f64::from(u8::from(r.forecasts[k] < 80.0));
++                    e.0 += miss(FLOOR) - miss(rival);
++                    e.1 += 1.0;
++                }
++            }
++            let count = g.len() as f64;
++            let (d, n) = g.values().fold((0.0, 0.0), |t, e| (t.0 + e.0, t.1 + e.1));
++            let share = d / n;
++            let nbar = n / count;
++            let terms: Vec<f64> = g.values().map(|e| (e.0 - share * e.1) / nbar).collect();
++            let mean = terms.iter().sum::<f64>() / count;
++            let sd = (terms.iter().map(|t| (t - mean).powi(2)).sum::<f64>() / (count - 1.0)).sqrt();
++            let per = all.len() as f64 / count;
++            let need = |delta: f64| (2.8 * sd / delta).powi(2) * per;
++            println!("POWER {:<20} {label:<6} now {:+.0} pts, half95 {:.0} pts, need10 {:.0}, need20 {:.0} (nights {})",
++                NAMES[rival], share * 100.0, 196.0 * sd / count.sqrt(), need(0.1), need(0.2), all.len());
++        }
++    }
++}
++
+ /// Prints the rule's tables and checks.
+ pub fn report(w: &Winter) {
+     if w.model.is_none() {
+         return;
+     }
+     let fit = with_background(w);
++    warnings_power(&fit);
+     let count = |choosing: bool| {
+         let mut nights: Vec<i64> = fit
+             .samples

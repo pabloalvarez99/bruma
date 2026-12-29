@@ -77,6 +77,34 @@ pub fn series(json: &Value, name: &str) -> BTreeMap<i64, f32> {
         .collect()
 }
 
+/// An ERA5 point series as the NCAR server writes it: a header, then
+/// `time,station,latitude,longitude,value`.
+pub fn era5_series(csv: &str) -> BTreeMap<i64, f32> {
+    csv.lines()
+        .skip(1)
+        .filter_map(|line| {
+            let value = line.rsplit(',').next()?.trim().parse::<f32>().ok()?;
+            value.is_finite().then_some((parse_iso(line)?, value))
+        })
+        .collect()
+}
+
+/// Puts another source of mixing height into an Open-Meteo answer. An hour the
+/// source lacks is left empty, never filled from the old one.
+pub fn replace_mixing_height(json: &mut Value, blh: &BTreeMap<i64, f32>) {
+    let values: Vec<Value> = json["hourly"]["time"]
+        .as_array()
+        .map_or(&[][..], Vec::as_slice)
+        .iter()
+        .map(|t| {
+            let time = t.as_str().and_then(parse_iso);
+            time.and_then(|t| blh.get(&t))
+                .map_or(Value::Null, |&v| Value::from(v))
+        })
+        .collect();
+    json["hourly"]["boundary_layer_height"] = Value::from(values);
+}
+
 /// `YYYY-MM-DDTHH:00` to Unix seconds.
 fn parse_iso(t: &str) -> Option<i64> {
     let n = |r: std::ops::Range<usize>| t.get(r)?.parse::<i64>().ok();
@@ -115,6 +143,22 @@ mod tests {
         assert_eq!(date(1_751_558_400), "2025-07-03");
         assert_eq!(date(unix(2024, 2, 29, 23)), "2024-02-29");
         assert_eq!(date(unix(2027, 1, 1, 0)), "2027-01-01");
+    }
+
+    #[test]
+    fn another_mixing_height_replaces_and_never_falls_back() {
+        let csv = "time,station,latitude[unit=\"degrees_north\"],lon,BLH[unit=\"m\"]\n\
+                   2025-07-03T01:00:00Z,p,-38.75,-72.5,412.5\n";
+        let blh = era5_series(csv);
+        assert_eq!(blh.get(&unix(2025, 7, 3, 1)), Some(&412.5));
+        let mut data = json!({"hourly": {
+            "time": ["2025-07-03T00:00", "2025-07-03T01:00"],
+            "boundary_layer_height": [30, 40]}});
+        replace_mixing_height(&mut data, &blh);
+        assert_eq!(
+            data["hourly"]["boundary_layer_height"],
+            json!([null, 412.5])
+        );
     }
 
     #[test]

@@ -82,20 +82,91 @@ fn cams_by_hour(w: &Winter, night: i64, hour: i64) -> Option<f64> {
     Some(cams(w, time_of(w, night, hour))? * measured / forecast).filter(|v| v.is_finite())
 }
 
+fn closest(at: &[(f64, f64)], hidden: usize, others: &[usize]) -> Option<usize> {
+    let distance = |s: usize| {
+        let east = (at[s].0 - at[hidden].0) * libm::cos(at[hidden].1.to_radians());
+        libm::hypot(east, at[s].1 - at[hidden].1)
+    };
+    others
+        .iter()
+        .copied()
+        .min_by(|a, b| distance(*a).total_cmp(&distance(*b)))
+}
+
+/// The last attempt, `docs/nearest-station-protocol.md`. Forecasts: nearest
+/// station, mean of the others, nearest moved by the model's ratio between the
+/// two places at that hour. The emission factor cancels in the ratio.
+pub fn patterned(w: &Winter, at: &[(f64, f64)]) -> Vec<Sample> {
+    let mut out = Vec::new();
+    for hidden in 0..w.observed.len() {
+        let others: Vec<usize> = (0..w.observed.len()).filter(|s| *s != hidden).collect();
+        let Some(nearest) = closest(at, hidden, &others) else {
+            continue;
+        };
+        for night in 0..w.nights {
+            for h in NIGHT {
+                let t = time_of(w, night, h);
+                let forecasts = (|| {
+                    let near = seen(w, nearest, t)?;
+                    let now: Vec<f64> = others.iter().filter_map(|&s| seen(w, s, t)).collect();
+                    let there = modelled(w, nearest, t).filter(|v| *v > 0.0)?;
+                    let ratio = (modelled(w, hidden, t)? / there).clamp(1.0 / 3.0, 3.0);
+                    Some(vec![
+                        near,
+                        now.iter().sum::<f64>() / now.len() as f64,
+                        near * ratio,
+                    ])
+                })();
+                if let (Some(observed), Some(forecasts)) = (seen(w, hidden, t), forecasts) {
+                    out.push(sample(night, h, observed, forecasts));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The verdict of the last attempt: it wins or loses only if nights and weeks
+/// drawn whole both say so.
+fn last_attempt(samples: &[Sample]) {
+    for (part, hours) in PARTS {
+        let keep = |s: &Sample| hours.contains(&s.hour_of_night);
+        let weeks = rmse_margin(samples, 2, 0, &keep);
+        let mut nights: std::collections::BTreeMap<i64, Vec<&Sample>> = Default::default();
+        for s in samples.iter().filter(|s| !chooses(s.night)) {
+            nights.entry(s.night).or_default().push(s);
+        }
+        let nights = resampled(&nights.into_values().collect::<Vec<_>>(), &|drawn| {
+            let rmse = |k: usize| {
+                let (sum, n) = drawn
+                    .iter()
+                    .filter(|s| keep(s))
+                    .fold((0.0, 0u32), |(sum, n), s| {
+                        (sum + (s.forecasts[k] - s.observed).powi(2), n + 1)
+                    });
+                (sum / f64::from(n)).sqrt()
+            };
+            rmse(2) - rmse(0)
+        });
+        let both = (nights.0.min(weeks.0), nights.1.max(weeks.1));
+        println!(
+            "  {part}: {} (nights {:+.1} to {:+.1}, weeks {:+.1} to {:+.1})",
+            verdict(both),
+            nights.0,
+            nights.1,
+            weeks.0,
+            weeks.1
+        );
+    }
+}
+
 /// Test 1. Each station hidden in turn; `at` is (lon, lat) per station.
 /// Forecasts: nearest station, mean of the others, model, model + others.
 pub fn hidden_station(w: &Winter, at: &[(f64, f64)]) -> Vec<Sample> {
     let mut out = Vec::new();
     for hidden in 0..w.observed.len() {
         let others: Vec<usize> = (0..w.observed.len()).filter(|s| *s != hidden).collect();
-        let distance = |s: usize| {
-            let east = (at[s].0 - at[hidden].0) * libm::cos(at[hidden].1.to_radians());
-            libm::hypot(east, at[s].1 - at[hidden].1)
-        };
-        let Some(&nearest) = others
-            .iter()
-            .min_by(|a, b| distance(**a).total_cmp(&distance(**b)))
-        else {
+        let Some(nearest) = closest(at, hidden, &others) else {
             continue;
         };
         let emissions = factor(w, &others, &|s, t| modelled(w, s, t));
@@ -438,6 +509,19 @@ pub fn report(w: &Winter, at: &[(f64, f64)]) {
     compare(&s, &names, 3, &[0, 1]);
 
     let names = [
+        "nearest station",
+        "mean of the others",
+        "nearest x model ratio",
+    ];
+    let s = patterned(w, at);
+    println!(
+        "\nLast attempt, nearest station x model ratio: {} station-hours.",
+        s.len()
+    );
+    errors(&s, &names);
+    last_attempt(&s);
+
+    let names = [
         "as now",
         "as now, hourly shape",
         "model",
@@ -533,6 +617,44 @@ mod tests {
             cams: series(&|_| 10.0),
             model: Some(vec![series(&|_| 10.0); 3]),
         }
+    }
+
+    #[test]
+    fn the_nearest_station_is_moved_by_the_model_ratio_and_not_by_the_hidden_one() {
+        let mut a = winter(|s, i| (20 + s as i64 * 10 + i % 7) as f32);
+        let x = patterned(&a, &AT);
+        for value in a.observed[0].values_mut() {
+            *value *= 2.0;
+        }
+        let y = patterned(&a, &AT);
+        assert!(!x.is_empty() && x.len() == y.len());
+        // The first third of the samples is station 0 hidden.
+        for (x, y) in x.iter().zip(&y).take(x.len() / 3) {
+            assert_eq!(x.forecasts, y.forecasts);
+            let ratio = x.forecasts[2] / x.forecasts[0];
+            assert!((1.0 / 3.0 - 1e-9..=3.0 + 1e-9).contains(&ratio));
+        }
+    }
+
+    #[test]
+    fn the_model_ratio_stays_between_a_third_and_three() {
+        // The model says station 0 has ten times what stations 1 and 2 have.
+        let mut a = winter(|s, i| (20 + s as i64 * 10 + i % 7) as f32);
+        for value in a.model.as_mut().expect("a model")[0].values_mut() {
+            *value *= 10.0;
+        }
+        let x = patterned(&a, &AT);
+        let n = x.len() / 3;
+        assert!(n > 0);
+        let ratio = |s: &Sample| s.forecasts[2] / s.forecasts[0];
+        // Station 0 hidden, moved up from station 1: ten becomes three.
+        assert!(x[..n].iter().all(|s| (ratio(s) - 3.0).abs() < 1e-9));
+        // Station 1 hidden, moved down from station 0: a tenth becomes a third.
+        assert!(
+            x[n..2 * n]
+                .iter()
+                .all(|s| (ratio(s) - 1.0 / 3.0).abs() < 1e-9)
+        );
     }
 
     #[test]
