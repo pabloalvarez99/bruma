@@ -3,7 +3,7 @@ import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
 import { card } from "./card.ts";
 import { DAY, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
-import { checkManifest, clock, decodeSmoke, nearest, peak, type Manifest, type Place } from "./data.ts";
+import { checkManifest, clock, decodeSmoke, nearest, peak, unusable, type Manifest, type Place } from "./data.ts";
 import { EXAMPLE, TEXT, type Lang } from "./i18n.ts";
 import { amount, byName } from "./places-list.ts";
 import { chooseStoves, comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
@@ -11,6 +11,14 @@ import type { Answer, Job } from "./model.worker.ts";
 import type { Reply, Request } from "./worker.ts";
 
 class Missing extends Error {}
+class Refused extends Error {
+  why: "city" | "stale";
+  constructor(why: "city" | "stale") {
+    super(why);
+    this.why = why;
+  }
+}
+const CITY = "temuco";
 // The measured night is only in private builds; the public one shows the made-up example.
 const BASE = __MEASURED__ ? "data/temuco/2025-07-03/" : "data/temuco/example/";
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as unknown as T;
@@ -44,7 +52,15 @@ const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "modu
 const ask = (r: Request) => worker.postMessage(r);
 const layer = () => Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
 const reliefLayer = layer(), nightLayer = layer(), smokeLayer = layer(), windLayer = layer();
-let ready = false, busy = false, dirty = false;
+let ready = false, busy = false, dirty = false, broken = false;
+let ticking: number | undefined;
+
+/** The smoke is on the map, or there is none and the map says so. */
+function reveal() {
+  $("#map").classList.add("loaded");
+  $("#blow").hidden = !exercise;
+  showFlag();
+}
 
 const color = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const rgb = (name: string) => [1, 3, 5].map((i) => parseInt(color(name).slice(i, i + 2), 16));
@@ -110,6 +126,7 @@ function drawMap() {
     const [x, y] = project(lon, lat);
     label(name, x, y, 13 * k);
   }
+  if (!manifest.smoke) label(words().noSmokeLabel, canvas.width / 2, canvas.height / 2, 22 * k);
   // Measurements belong to what happened, not to the exercise.
   const t = Math.round(time);
   if (aim) drawArrow(aim, k);
@@ -183,7 +200,10 @@ async function pass(file: File, text: string) {
 function showFlag() {
   const tx = words();
   const text = aim ? tx.exercise(exercise!.invented) : swap ? tx.swapped(hhmm(Math.round(time)), exercise!.invented) : null;
-  $("#flag").textContent = text ? `${progress} ${text}`.trim() : `${smokeFlag(tx)} ${tx.circlesAt(hhmm(Math.round(time)))}`;
+  const loaded = $("#map").classList.contains("loaded");
+  const flag = !loaded ? tx.loading : text ? `${progress} ${text}`.trim() : `${smokeFlag(tx)} ${tx.circlesAt(hhmm(Math.round(time)))}`;
+  // Written only when it changes, or a screen reader would repeat it ten times a second.
+  if ($("#flag").textContent !== flag) $("#flag").textContent = flag;
 }
 
 function stopModel() {
@@ -488,16 +508,19 @@ async function start() {
     return res.json();
   };
   [manifest, places] = await Promise.all([json("manifest.json").then(checkManifest), json("places.json")]);
+  const why = unusable(manifest, CITY, Date.now());
+  if (why) throw new Refused(why);
   slider.max = String(manifest.times.length - 1);
   // The wind exercise is optional: without its inputs the button stays hidden.
   exercise = await json("whatif.json").catch(() => null);
-  $("#blow").hidden = !exercise;
   // The animation starts in the afternoon and runs into the night. Without motion, show the night itself.
   const from = still.matches ? 22 : 16;
   time = Math.max(0, manifest.times.findIndex((s) => clock(s, manifest.utc_offset_minutes).hour === from));
 
+  worker.onerror = () => fail("the worker did not start");
   worker.onmessage = (e: MessageEvent<Reply>) => {
     const r = e.data;
+    if (broken) return;
     if (r.type === "error") { fail(r.message); return; }
     if (r.type === "ready") {
       ready = true;
@@ -508,6 +531,7 @@ async function start() {
       drawPlace();
       askRelief();
       askSmoke();
+      if (!manifest.smoke) reveal();
       return;
     }
     const target = r.type === "smoke" ? smokeLayer : r.night ? nightLayer : reliefLayer;
@@ -516,6 +540,7 @@ async function start() {
     target.getContext("2d")!.putImageData(new ImageData(r.pixels, r.w, r.h), 0, 0);
     drawMap();
     if (r.type === "smoke") {
+      if (!$("#map").classList.contains("loaded")) reveal();
       busy = false;
       if (dirty) { dirty = false; askSmoke(); }
     }
@@ -559,8 +584,8 @@ async function start() {
   addEventListener("resize", drawMap);
 
   // Ten steps a second is enough for slow smoke and easy on a cheap phone.
-  setInterval(() => {
-    if (document.hidden) return;
+  ticking = window.setInterval(() => {
+    if (broken || document.hidden) return;
     if (!still.matches) drift += 0.02;
     if (playing) setTime((time + 0.125) % (manifest.times.length - 1));
     else if (!still.matches) askSmoke();
@@ -578,8 +603,18 @@ function smokeFlag(tx: ReturnType<typeof words>): string {
 
 function fail(error: unknown) {
   console.error(String(error));
-  $("#lead").textContent = TEXT[lang].lead;
-  $("main").textContent = error instanceof Missing ? TEXT[lang].absent : TEXT[lang].failed;
+  broken = true;
+  clearInterval(ticking);
+  const tx = TEXT[lang];
+  const why = error instanceof Missing ? tx.absent : !(error instanceof Refused) ? tx.failed : error.why === "city" ? tx.wrongCity : tx.stale;
+  $("#lead").textContent = tx.lead;
+  $("main").replaceChildren(
+    Object.assign(document.createElement("p"), { id: "broken", role: "alert", textContent: `${why} ${tx.notClean}` }),
+    ...([["https://airechile.mma.gob.cl/", "Aire Chile (MMA)"], ["humo.html", tx.guide]] as const).map(([href, textContent]) => {
+      const p = document.createElement("p");
+      p.append(Object.assign(document.createElement("a"), { href, textContent }));
+      return p;
+    }));
   $("#lang").hidden = true;
 }
 

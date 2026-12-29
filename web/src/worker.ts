@@ -37,6 +37,12 @@ self.onmessage = async (event: MessageEvent<Request>) => {
         const zipped = new Uint8Array(bytes, 0, 2);
         if (s.encoding && zipped[0] === 0x1f && zipped[1] === 0x8b)
           bytes = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+        // The build writes the fingerprint: a file of another night, even of the right size, is refused.
+        if (s.sha256) {
+          const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+          if (Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("") !== s.sha256)
+            throw new Error("smoke is not the file this manifest describes");
+        }
         frames = new Uint8Array(bytes);
         if (s.encoding) undelta(frames, s.nx * s.ny);
         if (frames.length !== s.nx * s.ny * manifest.times.length) throw new Error("smoke size mismatch");

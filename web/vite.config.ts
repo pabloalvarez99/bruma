@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import { gunzipSync } from "node:zlib";
 
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -18,10 +19,17 @@ function publish(): Plugin {
       if (process.env.BRUMA_MEASURED !== "1") rmSync(join(out, "data/temuco/2025-07-03"), { recursive: true, force: true });
       for (const file of walk(out).filter((f) => f.endsWith("manifest.json"))) {
         const manifest = JSON.parse(readFileSync(file, "utf8"));
-        if (manifest.kind !== "illustration" || process.env.BRUMA_ILLUSTRATION) continue;
-        if (manifest.smoke) rmSync(join(file, "..", manifest.smoke.file));
-        manifest.smoke = null;
-        manifest.kind = "reconstruction";
+        if (manifest.kind === "illustration" && !process.env.BRUMA_ILLUSTRATION) {
+          if (manifest.smoke) rmSync(join(file, "..", manifest.smoke.file));
+          manifest.smoke = null;
+          manifest.kind = "reconstruction";
+        }
+        if (manifest.smoke) {
+          // Of the bytes after gunzip, which a server may already have done.
+          const bytes = readFileSync(join(file, "..", manifest.smoke.file));
+          manifest.smoke.sha256 = createHash("sha256")
+            .update(manifest.smoke.encoding ? gunzipSync(bytes) : bytes).digest("hex");
+        }
         writeFileSync(file, JSON.stringify(manifest));
       }
       const files = walk(out).filter((f) => !f.endsWith("sw.js")).sort();

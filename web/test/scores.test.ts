@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { beatenBy, checkScores } from "../src/scores.ts";
 
-const row = (name: string, rmse: number) => ({ name, rmse, bias: 0, hit_rate: 0.5, false_alarms: null });
+const row = (name: string, rmse: number) => ({ name, rmse, hit_rate: 0.5, false_alarms: null });
 const made = (ours: number) => checkScores({
-  version: 1, status: "test", winter: 2026, generated_at: "2000-01-01", station_hours: 9, bad_ugm3: 80, ours: "bruma",
+  version: 1, status: "test", winter: 2026, generated_at: "2000-01-01", nights: 180, bad_ugm3: 80, ours: "bruma",
   rows: [row("persistence", 60), row("hourly mean", 50), row("CAMS", 70), row("bruma", ours)],
 }) as Extract<ReturnType<typeof checkScores>, { rows: unknown }>;
 
@@ -22,6 +22,17 @@ test("a result without all three rivals is refused", () => {
     assert.throws(() => checkScores({ ...all, rows: all.rows.filter((r) => r.name !== left) }), left);
 });
 
-test("the published file is readable", () => {
+test("nothing from which a reading could be recovered gets in", () => {
+  const all = made(40), [first, ...rest] = all.rows;
+  for (const extra of [{ series: [1, 2] }, { observed_mean: 50 }, { stations: [] }])
+    assert.throws(() => checkScores({ ...all, ...extra }), /may not carry/);
+  for (const extra of [{ bias: 0 }, { by_hour: [] }, { station: "A" }])
+    assert.throws(() => checkScores({ ...all, rows: [{ ...first!, ...extra }, ...rest] }), /may not carry/);
+  assert.throws(() => checkScores({ ...all, nights: 1 }));
+  assert.throws(() => checkScores({ ...all, rows: [...all.rows, row("Las Encinas", 1)] }));
+  assert.throws(() => checkScores({ version: 1, status: "pending", readings: [3] }), /may not carry/);
+});
+
+test("the published file holds only what may be published", () => {
   checkScores(JSON.parse(readFileSync(new URL("../public/data/temuco/scores.json", import.meta.url), "utf8")));
 });

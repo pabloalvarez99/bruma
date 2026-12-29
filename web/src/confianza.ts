@@ -22,9 +22,9 @@ const T = es
       lose: (who: string) => `Perdemos. Por error típico, esto le iguala o le gana a bruma: ${who}. Por eso no damos consejos por barrio.`,
       win: "Por error típico, bruma se equivocó menos que todos los demás métodos.",
       calibration: "Ojo: es el invierno usado para ajustar el modelo, así que no sirve como prueba.",
-      caption: (winter: number, n: number, date: string) => `Invierno ${winter}, noches de 18:00 a 10:00, ${n} horas de estación. Mediciones: SINCA. Calculado el ${date}.`,
-      head: ["Método", "Error típico (µg/m³)", "Sesgo (µg/m³)", "Horas malas avisadas", "Falsas alarmas"],
-      legend: (bad: number) => `Error típico (RMSE): menos es mejor. Sesgo: positivo si predice de más. Hora mala: ${bad} µg/m³ de MP2,5 o más. Falsas alarmas: parte de los avisos que no se cumplió.` }
+      caption: (winter: number, n: number, date: string) => `Invierno ${winter}: ${n} noches, de 18:00 a 10:00. Comparado con las mediciones de SINCA (Ministerio del Medio Ambiente). Calculado el ${date}.`,
+      head: ["Método", "Error típico (µg/m³)", "Horas malas avisadas", "Falsas alarmas"],
+      legend: (bad: number) => `Error típico (RMSE): menos es mejor. Hora mala: ${bad} µg/m³ de MP2,5 o más. Falsas alarmas: parte de los avisos que no se cumplió.` }
   : { back: "← bruma, the map", title: "How far to trust it", rivals: "The three simple methods",
       intro: "A model is only worth something if it errs less than methods anyone can apply. The results are shown here, win or lose.",
       pending: "No result yet. The 2026 winter's measurements are set aside to test the model once. Until it wins, bruma gives no neighbourhood advice.",
@@ -32,9 +32,9 @@ const T = es
       lose: (who: string) => `We lose. By typical error, these match or beat bruma: ${who}. That is why we give no neighbourhood advice.`,
       win: "By typical error, bruma erred less than every other method.",
       calibration: "Note: this is the winter used to tune the model, so it is not a test.",
-      caption: (winter: number, n: number, date: string) => `Winter ${winter}, nights 18:00 to 10:00, ${n} station-hours. Measurements: SINCA. Computed on ${date}.`,
-      head: ["Method", "Typical error (µg/m³)", "Bias (µg/m³)", "Bad hours announced", "False alarms"],
-      legend: (bad: number) => `Typical error (RMSE): lower is better. Bias: positive when it forecasts too much. Bad hour: ${bad} µg/m³ of PM2.5 or more. False alarms: share of announcements that did not happen.` };
+      caption: (winter: number, n: number, date: string) => `Winter ${winter}: ${n} nights, 18:00 to 10:00. Compared with the readings of SINCA (Chile's Environment Ministry). Computed on ${date}.`,
+      head: ["Method", "Typical error (µg/m³)", "Bad hours announced", "False alarms"],
+      legend: (bad: number) => `Typical error (RMSE): lower is better. Bad hour: ${bad} µg/m³ of PM2.5 or more. False alarms: share of announcements that did not happen.` };
 
 const $ = <E extends Element = HTMLElement>(s: string) => document.querySelector<E>(s)!;
 const el = (tag: string, textContent: string, props: object = {}) => Object.assign(document.createElement(tag), { textContent, ...props });
@@ -55,12 +55,12 @@ function show(s: Scores) {
     s.status === "calibration" ? T.calibration : ""].filter(Boolean).join(" ");
   const number = (v: number) => v.toLocaleString(es ? "es-CL" : "en", { maximumFractionDigits: 0 });
   const share = (v: number | null) => (v == null ? "—" : `${number(100 * v)} %`);
-  $("caption").textContent = T.caption(s.winter, s.station_hours, s.generated_at.slice(0, 10));
+  $("caption").textContent = T.caption(s.winter, s.nights, s.generated_at.slice(0, 10));
   $("thead tr").replaceChildren(...T.head.map((h) => el("th", h, { scope: "col" })));
   $("tbody").replaceChildren(...s.rows.map((r) => {
     const tr = document.createElement("tr");
     tr.append(el("th", name(r.name) + (r.name === s.ours ? " ◀" : ""), { scope: "row" }),
-      ...[number(r.rmse), number(r.bias), share(r.hit_rate), share(r.false_alarms)].map((v) => el("td", v)));
+      ...[number(r.rmse), share(r.hit_rate), share(r.false_alarms)].map((v) => el("td", v)));
     return tr;
   }));
   $("#legend").textContent = T.legend(s.bad_ugm3);

@@ -52,6 +52,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; paddin
 .fine { font-size: .85rem; color: var(--soft); }
 #map { margin: 0 -1rem; }
 canvas { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: crosshair; }
+/* A map without its smoke looks like clean air, so it is not shown until the smoke is on it. */
+#map:not(.loaded) canvas { visibility: hidden; }
 #flag { margin: 0; padding: .35rem 1rem; font-size: .9rem; border-bottom: 1px solid var(--rule); }
 /* Wraps: with large text the button and the time do not fit on one line. */
 #controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; align-items: center; padding: .5rem 1rem 0; }
