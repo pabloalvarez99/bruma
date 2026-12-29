@@ -9,7 +9,7 @@ This guide covers everything required to build, verify, and run what currently w
   rustup target add wasm32-unknown-unknown
   ```
 - **Node.js** (with `node --test` TypeScript support and `WebAssembly` runtime; `web/package.json` uses TypeScript 7 and Vite 8).
-- **Optional, for local episode generation (`web/scripts/build_episode.py`):** Python 3 with `numpy` and `Pillow`, plus a populated local data cache (`$BRUMA_CACHE`).
+- **Optional, for the measured night in a private build (`web/scripts/import_episode.mjs`):** a populated local data cache (`$BRUMA_CACHE`, filled by `scripts/fetch-data.sh`) and the output of `bruma-pipeline` for that episode.
 - **Optional, for Prairie Grass daytime mixing-height spreadsheet conversion:** `libreoffice` (if absent, `scripts/fetch-prairie-grass.sh` leaves `PGrassDaytimeZi.xls` unconverted and the validation benchmark falls back to a 1000 m convective lid).
 - **Optional, for headless offline and visual checks (`web/scripts/offline.mjs`, `web/scripts/shot.mjs`):** `chromium` (runs headless with `--disable-gpu`, software rasterisation only).
 
@@ -24,11 +24,12 @@ This guide covers everything required to build, verify, and run what currently w
 It runs, in order:
 
 1. `cargo fmt --all --check`
-2. `cargo clippy --locked --workspace --all-targets -- -D warnings` (enforcing `#![deny(unsafe_code)]` and `clippy.toml` rules forbidding platform `f32`/`f64` transcendental methods in favour of `libm`)
-3. `cargo test --locked --workspace`
-4. `cargo build --locked --workspace --lib --target wasm32-unknown-unknown`
-5. `scripts/check-wasm-determinism.sh` (verifies identical 64-bit output fingerprint between native and `wasm32-unknown-unknown`)
-6. Inside `web/`: `npm ci`, `npm run lint` (`tsc --noEmit`), `npm test`, and `npm run build`
+2. `python3 -I scripts/third_party.py --check` (`THIRD_PARTY.md` is current and every committed data file has a row in `DATA.md`) and `python3 -I scripts/no_real_readings.py` (fails if a copy of real SINCA readings is in the tree; it scans only when the SINCA cache is found, so set `BRUMA_CACHE` where the cache is, or it says it skipped)
+3. `cargo clippy --locked --workspace --all-targets -- -D warnings` (enforcing `#![deny(unsafe_code)]` and `clippy.toml` rules forbidding platform `f32`/`f64` transcendental methods in favour of `libm`)
+4. `cargo test --locked --workspace`
+5. `cargo build --locked --workspace --lib --target wasm32-unknown-unknown`
+6. `scripts/check-wasm-determinism.sh` (verifies identical 64-bit output fingerprint between native and `wasm32-unknown-unknown`)
+7. Inside `web/`: `npm ci`, `npm run lint` (`tsc --noEmit`), `npm test`, `npm run build`, and `npm run check` (browser checks on the built page: narrow phone, offline reload, broken data, safety words, first-visit weight; needs Chromium)
 
 On a shared machine, limit build parallelism and lower priority:
 
@@ -68,23 +69,20 @@ npm ci
 npm run dev
 ```
 
-Opening `http://127.0.0.1:5173/` without `public/data/temuco/2025-07-03/manifest.json` exercises the honest empty state: the page explains that redistribution permission for the episode readings is pending and links to the official Ministry of the Environment portal (<https://airechile.mma.gob.cl/>).
+Opening `http://127.0.0.1:5173/` shows the **example night** from `public/data/temuco/example`: real terrain and neighbourhood names, invented stoves, weather and three points, smoke computed by our model. Every figure on it is marked "example, not today's air". This is also what the published page shows. If neither the example nor a measured night is found, the page says so and links to the official Ministry of the Environment portal (<https://airechile.mma.gob.cl/>).
 
-### With a local data cache
+### With the measured night (private build only)
 
-If your data cache (`$BRUMA_CACHE`) holds the cached SINCA CSVs, Copernicus GLO-30 tile (`S39_00_W073_00`), and OpenStreetMap places extract:
+If your data cache (`$BRUMA_CACHE`, filled by `scripts/fetch-data.sh`) holds the output of `bruma-pipeline` for the night of 3 July 2025:
 
 ```sh
 cd web
-python3 -I scripts/build_episode.py "$BRUMA_CACHE" public/data/temuco/2025-07-03
+node scripts/import_episode.mjs "$BRUMA_CACHE" 2025-07-03 public/data/temuco/2025-07-03
 npm ci
 npm run dev
 ```
 
-`build_episode.py` writes `manifest.json`, `terrain.bin`, `places.json`, and a synthetic `smoke.bin` (`kind: "illustration"`). Keep two safeguards in mind:
-
-- On screen, `kind: "illustration"` displays a warning that the smoke layer is illustrative and not computed by the dispersion model.
-- `npm run build` automatically strips `smoke.bin` and sets `smoke: null` in `dist/` whenever `kind === "illustration"`, unless `BRUMA_ILLUSTRATION=1` is explicitly passed for a local preview build.
+`import_episode.mjs` averages the smoke onto the page's 48 x 39 grid and writes `manifest.json`, `smoke.gz` (`delta-gzip`), `terrain.bin`, `whatif.json` and `places.json`. `npm run build` leaves that night out of `dist/` unless `BRUMA_MEASURED=1`, because SINCA publishes no open licence for its readings. To remake the public example from it: `node scripts/build_example.mjs public/data/temuco/2025-07-03 public/data/temuco/example`; only the terrain and the place names are copied, no measurement goes in. `kind: "illustration"` (synthetic smoke for interface work) is stripped from builds unless `BRUMA_ILLUSTRATION=1`.
 
 ### Verify offline reload and headless screenshots
 

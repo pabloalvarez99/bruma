@@ -15,18 +15,19 @@ En ciudades del sur de Chile como Temuco y Padre Las Casas, en las tardes y noch
 
 La regla principal de este proyecto es **nunca dar falsa seguridad**. Si algo todavía no está comprobado o falta un dato, la página lo dice de frente:
 
-1. **Muestra un episodio que ya pasó, no el pronóstico de hoy.**
-   En su estado actual, la página revive un día real de invierno usando lo que midieron las estaciones, hora por hora. Arriba avisa con claridad que eso ya ocurrió y deja un enlace directo al aviso oficial de hoy.
-2. **Las horas de «Ventila» y «Cierra» salen solo de mediciones reales.**
-   Ningún cálculo sin comprobar entra en ese resumen para la ciudad:
-   - **Ventila:** busca las dos horas seguidas con menos humo medido entre las 12:00 y las 19:59.
+1. **Muestra una noche de ejemplo inventada: no es un día real ni un pronóstico.**
+   La página publicada muestra una **noche de ejemplo**: el relieve y los nombres de los barrios son reales, pero las estufas, el clima y los tres puntos son inventados. El humo del mapa lo calcula nuestro modelo con esos datos inventados, así que no es el aire de ningún día real. Cada cifra dice «ejemplo, no es el aire de hoy». Arriba va **primero el aviso oficial del Ministerio del Medio Ambiente**, con el enlace a la situación real de hoy.
+2. **Las horas de «Ventila» y «Cierra» son solo una demostración.**
+   Se calculan con los tres puntos de ejemplo, con la misma regla que se aplicaría a una noche real con mediciones reales (la página lo dice junto a las palabras grandes):
+   - **Ventila:** busca las dos horas seguidas con menos humo entre las 12:00 y las 19:59.
    - **Cierra:** marca la primera hora más tarde en que el humo llega al doble de ese nivel de la tarde y supera al menos los $50\ \mu\text{g/m}^3$.
-   - Si ese día el aire estuvo tan cargado que ni en la mejor hora bajó de $50\ \mu\text{g/m}^3$, la página te avisa sin rodeos: es solo la ventana *menos mala*, para ventilar corto.
+   - Si ni en la mejor hora bajó de $50\ \mu\text{g/m}^3$, la página te avisa sin rodeos: es solo la ventana *menos mala*, para ventilar corto.
+   Solo una copia privada que tenga la noche medida del 3 de julio de 2025 las calcula con lecturas de estaciones; esa noche no se publica (ver punto 4).
 3. **Todavía no damos consejos específicos por barrio.**
-   Puedes tocar tu barrio en el mapa (o escribir su nombre) para ver cuál es la estación oficial más cercana, a cuántos kilómetros queda y cuánto midió a esa hora. Pero la página **todavía no da recomendaciones distintas por barrio**.
-   ¿Por qué? Porque aunque ya programamos el motor físico que calcula el viento del valle y el movimiento del humo, **todavía falta demostrar con inviernos completos que acierta mejor que métodos más simples**. Mientras no les gane con pruebas limpias y podamos mostrarte su margen de error real, preferimos decir *«todavía no»* antes que inventar certezas.
+   Toca tu barrio en el mapa (o escribe su nombre). A más de 1 km de una estación, la página **no muestra ningún número**: dice «no se sabe», cuántos kilómetros queda la estación oficial más cercana y enlaza a SINCA, donde esa estación publica sus mediciones. No copia ninguna.
+   ¿Por qué? Porque aunque ya programamos el motor físico del viento del valle y el humo, **todavía no demostramos con inviernos completos que acierte mejor que métodos más simples**. En nuestras pruebas, para un lugar sin estación, ganó la estación más cercana. Mientras el modelo no les gane con pruebas limpias y podamos mostrarte su margen de error real, preferimos decir *«todavía no»* antes que inventar certezas.
 4. **Por qué en algunas copias no vienen los datos del episodio.**
-   La red oficial SINCA todavía no publica una licencia abierta que permita volver a distribuir sus archivos de mediciones. Mientras no exista autorización expresa, no subimos esos datos crudos y la pantalla explica el motivo.
+   La red oficial SINCA todavía no publica una licencia abierta que permita volver a distribuir sus archivos de mediciones. Mientras no exista autorización expresa, no subimos esos datos crudos: la página pública muestra en su lugar la noche de ejemplo inventada, con esa etiqueta.
 
 ## Qué significan los números en pantalla
 

@@ -9,7 +9,8 @@ The web viewer (`web/`) reads static files from `data/<city>/<episode>/` with no
 | `manifest.json` | Yes | UTF-8 JSON | Episode metadata, hourly timestamps, station readings, grid dimensions, and source attributions |
 | `places.json` | Yes | UTF-8 JSON | Named neighbourhoods/places (`[{"name": string, "lat": number, "lon": number}, ...]`) |
 | `terrain.bin` | Yes (`manifest.terrain.file`) | Binary (`int16` LE) | Area-averaged elevation in metres above sea level, `nx * ny` cells |
-| `smoke.bin` | Only when `manifest.smoke !== null` | Binary (`uint8`) | Log-encoded hourly ground-level $\text{PM}_{2.5}$ frames, `T * ny * nx` bytes |
+| `smoke.bin` or `smoke.gz` | Only when `manifest.smoke !== null` (its name is `manifest.smoke.file`) | Binary (`uint8`); `smoke.gz` is the `"delta-gzip"` form below | Log-encoded hourly ground-level $\text{PM}_{2.5}$ frames, `T * ny * nx` bytes once decoded |
+| `whatif.json` | No (without it the wind exercise button is hidden) | UTF-8 JSON | `{"invented": bool, "sources": [[lon, lat, z_m, g_s, spread_m], ...], "hourly_factor": [T], "met": [T hourly meteorology of the model]}`; sources aggregated to about 400 m |
 
 ---
 
@@ -27,8 +28,9 @@ The web viewer (`web/`) reads static files from `data/<city>/<episode>/` with no
   "times": ["2025-07-03T16:00:00Z", "2025-07-03T17:00:00Z"],
   "bbox": [-72.72, -38.81, -72.50, -38.67],
   "terrain": { "file": "terrain.bin", "nx": 240, "ny": 196 },
-  "smoke": { "file": "smoke.bin", "nx": 64, "ny": 52, "max_ugm3": 800 },
+  "smoke": { "file": "smoke.gz", "nx": 48, "ny": 39, "max_ugm3": 800, "encoding": "delta-gzip", "sha256": "<hex>" },
   "uncertainty": null,
+  "wind": null,
   "stations": [
     {
       "id": "901",
@@ -55,7 +57,10 @@ The web viewer (`web/`) reads static files from `data/<city>/<episode>/` with no
 - **`kind`:** one of:
   - `"reconstruction"` — historical episode with measured station series.
   - `"forecast"` — forward run (note: forecast generation is not yet implemented on `main`).
+  - `"example"` — the made-up night the published page shows (`web/public/data/temuco/example`, written by `web/scripts/build_example.mjs`): real terrain and neighbourhood names, invented stoves, weather and points, smoke computed by the model. Its `stations` are three invented points (`A`, `B`, `C`), not stations. The page marks every figure "example, not today's air" and does not show the model's value at those points.
   - `"illustration"` — contains a synthetic smoke raster for local UI inspection. Labelled on screen as non-model output, and automatically stripped (`smoke` set to `null`, file deleted, `kind` converted to `"reconstruction"`) by `npm run build` unless `BRUMA_ILLUSTRATION=1` is set.
+- **`smoke.encoding`, `smoke.sha256`:** optional. `"delta-gzip"` is the only encoding: see `smoke.gz` below. `sha256` is written by `npm run build` (`web/vite.config.ts`) over the bytes after gunzip, and `web/src/worker.ts` refuses a smoke file whose digest differs.
+- **`wind`:** `null`, or an array of length $T$ of `{"u": m/s east, "v": m/s north, "mixing_height_m": number | null}` (see `CONTRATO.md`). The page does not read it today (`web/src/data.ts` has no such field); producers may write it, and the example writes `null`.
 - **`advice_allowed`:** boolean gate. Must remain `false` until the dispersion model is calibrated and beats persistence, hourly climatology, and CAMS on full winter station hold-outs. While `false`, the UI suppresses neighbourhood advice and warns whenever `smoke !== null`.
 - **`utc_offset_minutes`:** fixed local offset from UTC for the episode (e.g. `-240` for Chile continental winter time, UTC−4). Display clocks use this offset rather than the visitor's browser time zone (`clock()` in `web/src/data.ts`).
 - **`times`:** array of $T$ hourly ISO-8601 UTC timestamps.
@@ -76,7 +81,7 @@ Unlike the internal Rust physics grids (`bruma-wind` and `bruma-dispersion`, whi
 - **Byte length:** `2 * terrain.nx * terrain.ny` (checked on load by `web/src/worker.ts`).
 - **Layout:** row-major, index `j * terrain.nx + i`, `j = 0` at `north`, `i = 0` at `west`.
 
-### `smoke.bin`
+### `smoke.bin` and `smoke.gz`
 
 - **Element type:** unsigned 8-bit integer (`Uint8Array`).
 - **Byte length:** `times.length * smoke.ny * smoke.nx` (checked on load by `web/src/worker.ts`).
@@ -90,3 +95,7 @@ Unlike the internal Rust physics grids (`bruma-wind` and `bruma-dispersion`, whi
   $$c = \exp\!\left(\frac{b}{255}\ln(1 + c_{\max})\right) - 1.$$
 
   At $c_{\max} = 500\ \mu\text{g/m}^3$, quantisation error stays within $2\% + 0.01\ \mu\text{g/m}^3$ across $[0, 500]$ (`web/test/core.test.ts`). Byte `255` indicates saturation ($c \ge c_{\max}$).
+
+### `smoke.gz` (`"delta-gzip"`)
+
+What the example and `import_episode.mjs` write (`web/scripts/smoke.mjs`, read back by `undelta` in `web/src/data.ts` and `web/src/worker.ts`). The bytes `q` are the log encoding above, rounded down to a multiple of 4 (`& 0xfc`). Per cell, frame 0 is stored as is and each later frame as `(q[t] - q[t-1]) mod 256`; the whole array is then gzipped (level 9). Decoding: gunzip, then `q[i] += q[i - nx*ny]` (mod 256) for every `i >= nx*ny`. A server may already have undone the gzip; the first two bytes (`0x1f 0x8b`) tell. The page's grid is 48 x 39 and stays under 30 kB.

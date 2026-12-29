@@ -1,6 +1,6 @@
 # Architecture and numerical methods (`main`)
 
-This document describes the physics, numerical methods, determinism guarantees, and web architecture currently implemented and tested on `main`. Crates that remain stubs on `main` (`bruma-emissions`, `bruma-pipeline`, `bruma-assimilation`, `bruma-bindings`) are noted as such and excluded from performance or accuracy claims.
+This document describes the physics, numerical methods, determinism guarantees, and web architecture currently implemented and tested on `main`. `bruma-assimilation` is still an empty crate; the others below have code. Claims of accuracy rest only on what `docs/` shows with its method, never on a crate merely existing.
 
 ## Workspace layout
 
@@ -9,12 +9,12 @@ This document describes the physics, numerical methods, determinism guarantees, 
 | `crates/wind` (`bruma-wind`) | Working, tested | Surface-layer stability, nocturnal drainage, mass-consistent 3D valley wind via geometric multigrid |
 | `crates/dispersion` (`bruma-dispersion`) | Working, tested | 3D Langevin particle dispersion (Thomson well-mixed vertical drift), Philox RNG, Prairie Grass validation |
 | `web` | Working, tested | Static Vite + strict TypeScript viewer, Web Worker rendering, hindsight station advice, offline Service Worker |
-| `crates/emissions` | Stub | Spatial and temporal smoke sources (not yet on `main`) |
-| `crates/pipeline` | Stub | Scheduled forecast/reconstruction tile generator (not yet on `main`) |
-| `crates/assimilation` | Stub | Ensemble parameter estimation against monitoring stations (not yet on `main`) |
-| `crates/bindings` | Stub | Browser WebAssembly bindings (not yet on `main`) |
+| `crates/emissions` (`bruma-emissions`) | Working, tested | Wood-smoke sources: official inventory shared by census blocks, days (heating degrees) and hours |
+| `crates/pipeline` (`bruma-pipeline`) | Working, tested | Turns cached public data into the page's static files; the evaluation bench and the bad-nights measure (`bruma-eval`), the winter hindcast (`bruma-hindcast`) |
+| `crates/bindings` (`bruma-bindings`) | Working, tested | WebAssembly interface of the model for the page (the wind exercise), through one shared `f32` buffer |
+| `crates/assimilation` | Empty | Ensemble estimation from public monitors (a doc comment only) |
 
-Both working Rust crates forbid `unsafe` (`unsafe_code = "deny"`) and depend solely on `libm = "0.2"`.
+Every Rust crate of the workspace forbids `unsafe` (`unsafe_code = "deny"`). The two physics crates, `bruma-wind` and `bruma-dispersion`, depend solely on `libm = "0.2"` (and the second on the first).
 
 ---
 
@@ -115,11 +115,14 @@ Identical inputs and seed produce identical IEEE-754 `f32` bits on 1 to 32 threa
 The web client is a zero-backend static application built with Vite and strict TypeScript:
 
 - **Honesty and safety gates (`advice.ts`, `main.ts`, `vite.config.ts`):**
-  - City-wide *"Ventila"* / *"Cierra"* (*Open up* / *Shut*) windows are computed exclusively from measured station $\text{PM}_{2.5}$ arrays (`advise()`), skipping `null` entries rather than treating missing data as zero.
-  - Past episodes display a top banner stating the date range has already occurred and linking to <https://airechile.mma.gob.cl/>.
-  - Neighbourhood advice is gated behind `manifest.advice_allowed`; while `false`, tapping any neighbourhood reports only the nearest station, its distance, and its measured reading, plus an explicit notice that the model is unvalidated.
+  - The published page shows an **example night** (`kind: "example"`, `web/public/data/temuco/example`): real terrain and neighbourhood names, invented stoves, weather and three points, smoke computed by the model. Its values are examples, not measurements, and every figure is marked so on screen. A measured night is only in private builds (`BRUMA_MEASURED=1`), because SINCA publishes no open licence.
+  - City-wide *"Ventila"* / *"Cierra"* (*Open up* / *Shut*) windows are computed by `advise()` from the `pm25` arrays of the manifest's stations, skipping `null` entries rather than treating missing data as zero. With the example they come from the three invented points and say so beside the big words; only a private build holds measured readings.
+  - The official notice of the Ministry of the Environment comes first on the page, with the link to <https://airechile.mma.gob.cl/>; a past episode is marked as past.
+  - A neighbourhood within 1 km of a station (`NEAR_KM` in `barrios.ts`) shows that station's reading, or says "no data". Farther away the page says "not known", how far the nearest official station is, and links to SINCA; it shows no reading there.
+  - The model's value at a station is shown only when `kind` is neither `"example"` nor `"illustration"` (`showModel`).
+  - `manifest.advice_allowed` stays `false` until validation beats the three rivals; while it is `false` the page says it gives no neighbourhood advice and that the model is not validated.
   - Production builds strip `kind: "illustration"` smoke layers automatically (`bruma-publish` plugin in `vite.config.ts`).
 - **Off-main-thread rendering without `SharedArrayBuffer` (`worker.ts`, `draw.ts`):**
-  - An ES module Web Worker fetches and validates `terrain.bin` (`int16` little-endian elevations) and optional `smoke.bin` (`uint8` log-encoded concentrations $b = \operatorname{round}(255 \ln(1 + c) / \ln(1 + c_{\max}))$).
+  - An ES module Web Worker fetches and validates `terrain.bin` (`int16` little-endian elevations) and optional smoke (`smoke.gz`, `delta-gzip`, or `smoke.bin`; `uint8` log-encoded concentrations $b = \operatorname{round}(255 \ln(1 + c) / \ln(1 + c_{\max}))$).
   - The Worker computes shaded relief contours once per theme change and interpolates smoke frames at up to 10 Hz (`setInterval(..., 100)` when visible and motion is permitted), transferring `Uint8ClampedArray` pixel buffers (`Transferable`) back to the main thread so UI controls remain responsive on low-end phones without requiring cross-origin isolation headers.
 - **Offline capability:** at build time, `vite.config.ts` hashes every emitted asset with SHA-256 and generates a cache-first Service Worker (`sw.js`) verified by `web/scripts/offline.mjs`.

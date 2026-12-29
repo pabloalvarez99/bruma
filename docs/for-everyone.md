@@ -15,18 +15,19 @@ In southern Chilean cities such as Temuco and Padre Las Casas, cold winter night
 
 We never pretend a number is more accurate than it really is. Here is the exact state of the project today:
 
-1. **Past winter nights, not today's forecast.**
-   Right now the web page replays a **past winter day** so you can see how measured smoke rose and fell hour by hour. It clearly warns at the top that you are looking at the past, not a live forecast for today.
-2. **City-wide hours come strictly from real sensors.**
-   The **"Open up"** and **"Shut"** hours at the top of the page are calculated afterwards from actual readings at Temuco and Padre Las Casas monitoring stations:
+1. **A made-up example night, not a real day and not a forecast.**
+   The published page shows an **example night**: real terrain and real neighbourhood names, but invented stoves, invented weather and three invented points. The smoke on the map is computed by our model from those inventions, so it is not the air of any real day. Every figure on the page is marked "example, not today's air". The page puts the **official notice of the Ministry of the Environment first**, with a link to today's real situation.
+2. **The "Open up" and "Shut" hours are only a demonstration.**
+   They are calculated from the three example points, with the same rule that a real night would get from real readings (the page says so beside the big words):
    - **Open up (*Ventila*):** the two cleanest back-to-back afternoon hours (between 12:00 and 19:59).
    - **Shut (*Cierra*):** the first later hour when smoke doubles from that afternoon level and reaches at least $50\ \mu\text{g/m}^3$.
-   - If even the cleanest hours of a bad winter day never dropped to $50\ \mu\text{g/m}^3$, the page tells you plainly that the air stayed dirty all day and that this window was simply the least bad time to air out briefly.
+   - If even the cleanest hours never dropped to $50\ \mu\text{g/m}^3$, the page says plainly that the air stayed dirty all day and that this window was simply the least bad time to air out briefly.
+   Only a private build that holds the measured night of 3 July 2025 calculates them from monitoring-station readings; that night is not published (see point 4).
 3. **No neighbourhood-by-neighbourhood advice yet.**
-   You can tap your neighbourhood on the map to see how far away the nearest official station is and what it measured at that hour (or whether a reading is missing). However, **the page refuses to give neighbourhood-specific advice yet**.
-   Why? Because although our physics engine already simulates valley winds and drifting smoke particles, **we have not yet proven on full winter records that it predicts a neighbourhood's air better than simpler methods**. Until it passes that test and can show an honest margin of error, we do not guess on your behalf.
+   Tap your neighbourhood on the map. Farther than 1 km from a station, the page does **not** show a number: it says "not known", tells you how far the nearest official station is and links to SINCA, where that station publishes its readings. It copies none of them.
+   Why? Because although our physics engine already simulates valley winds and drifting smoke particles, **we have not shown on full winter records that it predicts a neighbourhood's air better than simpler methods**. In our tests, for a place without a station, the nearest station beat the model. Until the model passes that test and can show an honest margin of error, we do not guess on your behalf.
 4. **Why episode data may not appear in every copy.**
-   Chile's official air-monitoring network (SINCA) does not yet publish an open licence allowing others to redistribute its raw station series. Rather than republish data without permission, public builds omit those files and explain why on screen.
+   Chile's official air-monitoring network (SINCA) does not yet publish an open licence allowing others to redistribute its raw station series. Rather than republish data without permission, public builds leave those files out and show the made-up example night instead, labelled as such.
 
 ## What the numbers on the page mean
 
