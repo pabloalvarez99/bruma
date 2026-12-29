@@ -7,12 +7,16 @@ import { readFileSync } from "node:fs";
 import { open, sleep } from "./browser.mjs";
 
 const HEADING = { es: "Esta noche", en: "Tonight" };
-const UNKNOWN = { es: /^no se sabe; la estación oficial más cercana está a \d+,\d km$/, en: /^not known; the nearest official station is \d+\.\d km away$/ };
+const UNKNOWN = { es: /^no se sabe; la estación oficial más cercana está a \d+,\d km\. (Las Encinas|Padre Las Casas II|Ñielol) \(SINCA\)$/, en: /^not known; the nearest official station is \d+\.\d km away\. (Las Encinas|Padre Las Casas II|Ñielol) \(SINCA\)$/ };
 const EXAMPLE = { es: "ejemplo, no es el aire de hoy", en: "example, not today's air" };
 const json = (name) => JSON.parse(readFileSync(`dist/data/temuco/example/${name}`, "utf8"));
 const { stations } = json("manifest.json");
 const km = (a, b) => Math.hypot((b.lon - a.lon) * 111.32 * Math.cos((a.lat * Math.PI) / 180), (b.lat - a.lat) * 111.2);
 const away = Object.fromEntries(json("places.json").map((p) => [p.name, Math.min(...stations.map((s) => km(p, s)))]));
+// The pages of the three stations at SINCA, and where each station stands.
+const OFFICIAL = [["186", -72.619012, -38.748651], ["263", -72.598796, -38.764768], ["237", -72.580002, -38.727003]];
+const where = Object.fromEntries(json("places.json").reverse().map((p) => [p.name, p]));
+const pageOf = (name) => "/estacion/index/id/" + OFFICIAL.map(([id, lon, lat]) => [km(where[name], { lon, lat }), id]).sort((a, b) => a[0] - b[0])[0][1];
 const failures = [];
 for (const lang of ["es", "en"]) {
   const page = await open({ lang: lang === "es" ? "es-CL" : "en-US" });
@@ -31,6 +35,8 @@ for (const lang of ["es", "en"]) {
   await sleep(500);
   const rows = await page.value(`[...document.querySelectorAll("#list tbody tr")].map((r) => [r.cells[0].textContent, r.cells[1].textContent])`);
   const far = rows.filter(([name]) => away[name] > 1), near = rows.filter(([name]) => away[name] <= 1);
+  const links = await page.value(`[...document.querySelectorAll("#list tbody tr")].map((r) => [r.cells[0].textContent, r.querySelector("a")?.href ?? ""])`);
+  for (const [name, to] of links) if (away[name] > 1 && !to.endsWith(pageOf(name))) failures.push(`${lang}: ${name} links to "${to}"`);
   if (!far.length || !near.length) failures.push(`${lang}: the list has ${near.length} neighbourhoods beside a station and ${far.length} away`);
   for (const [name, said] of far) if (!UNKNOWN[lang].test(said)) failures.push(`${lang}: ${name}, ${away[name].toFixed(1)} km from a station, is given "${said}"`);
   for (const [name, said] of near) if (/\d/.test(said) && !said.includes(EXAMPLE[lang])) failures.push(`${lang}: ${name} has a bare figure "${said}"`);
@@ -40,9 +46,10 @@ for (const lang of ["es", "en"]) {
     const bare = lines.filter((l) => /µg/.test(l) && !l.includes(EXAMPLE[lang]));
     if (bare.length) failures.push(`${lang}: ${name}: "${bare[0]}"`);
     if (away[name] > 1 && lines.some((l) => /µg/.test(l))) failures.push(`${lang}: ${name} is away from every station and has a figure`);
-    const sinca = await page.value(`!!document.querySelector('#place a[href*="sinca.mma.gob.cl"]')`);
-    if (away[name] > 1 && !(sinca && lines.some((l) => UNKNOWN[lang].test(l.split(/\. /)[0].replace(/^./, (c) => c.toLowerCase())))))
-      failures.push(`${lang}: ${name} is not told where to read the official station: ${lines.join(" | ")}`);
+    // Its own station's page, not only the general one.
+    const to = await page.value(`document.querySelector('#place a')?.href ?? ""`);
+    if (away[name] > 1 && !(to.endsWith(pageOf(name)) && lines.some((l) => UNKNOWN[lang].test(l.replace(/^./, (c) => c.toLowerCase())))))
+      failures.push(`${lang}: ${name} is not sent to its sector's station: ${to} ${lines.join(" | ")}`);
   }
   // What a screen reader is given, in order.
   const { nodes } = await page.send("Accessibility.getFullAXTree");

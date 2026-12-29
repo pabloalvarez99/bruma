@@ -3,7 +3,7 @@ export const TEXT = {
   es: {
     lead: "El humo de leña en Temuco, hora por hora.",
     past: (d: string) => `Esto ya pasó: ${d}. No es el pronóstico de hoy.`,
-    official: "Aviso de hoy (MMA)", today: "Medición de hoy (SINCA)", officialTitle: "Esta noche", mask: "", quote: "«Se recomienda en días de preemergencia y emergencia ambiental el uso de mascarillas en adultos mayores, niños, embarazadas y enfermos crónicos.»", ill: "¿Te sientes mal? Salud Responde", fire: "MINSAL: humo de incendios forestales", invented: "ejemplo, no es el aire de hoy", guide: "Qué hacer con humo", trust: "Qué tan confiable es",
+    official: "Aviso oficial (MMA)", today: "Medición de hoy (SINCA)", officialTitle: "Esta noche", mask: "", quote: "«Se recomienda en días de preemergencia y emergencia ambiental el uso de mascarillas en adultos mayores, niños, embarazadas y enfermos crónicos.»", ill: "¿Te sientes mal? Salud Responde", fire: "MINSAL: humo de incendios forestales", invented: "ejemplo, no es el aire de hoy", guide: "Qué hacer con humo", trust: "Qué tan confiable es",
     open: "Ventila", close: "Cierra",
     hindsight: "Ese día convenía (calculado después, con lo medido):",
     absent: "Los datos de este episodio no vienen en esta copia: falta autorización para redistribuir las mediciones.",

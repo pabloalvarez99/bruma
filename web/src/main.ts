@@ -1,7 +1,7 @@
 import { mayAlarm, sendAlarm, thisPhone } from "./alarm.ts";
 import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
-import { hasStation, MODEL_BETWEEN_STATIONS, NEAR_KM, OFFICIAL, SINCA, UNKNOWN } from "./barrios.ts";
+import { hasStation, MODEL_BETWEEN_STATIONS, NEAR_KM, OFFICIAL, stationPage, UNKNOWN } from "./barrios.ts";
 import { card } from "./card.ts";
 import { DAY, fill, HATCH, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, unusable, type Manifest, type Place } from "./data.ts";
@@ -365,8 +365,11 @@ function aimByDragging() {
 }
 
 /** What is said of a place that no reading reaches. */
-const unknown = (lon: number, lat: number) =>
-  UNKNOWN[lang](nearest(OFFICIAL, lon, lat)!.km.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+function unknown(lon: number, lat: number): (string | Node)[] {
+  const { item, km } = nearest(OFFICIAL, lon, lat)!;
+  const text = UNKNOWN[lang](km.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+  return [`${text}. `, Object.assign(document.createElement("a"), { href: stationPage(item.page), textContent: `${item.name} (SINCA)` })];
+}
 
 const paragraph = (text: string) => Object.assign(document.createElement("p"), { textContent: text });
 
@@ -385,9 +388,14 @@ function drawPlace() {
     v == null ? tx.missing(hhmm(t)) : tx.measured(Math.round(v), hhmm(t)),
     showModel() ? tx.atStation(Math.round(modelled![manifest.stations.indexOf(station.item)]![t]!)) : "",
     tx.near(tx.stationName(station.item.name), station.km.toLocaleString(lang, { maximumFractionDigits: 1 })),
-  ] : [unknown(picked.lon, picked.lat).replace(/^./, (c) => c.toUpperCase()) + "."];
+  ] : [];
   const lines = [manifest.advice_allowed ? "" : tx.noAdvice, ...figures].filter(Boolean).map(paragraph);
-  if (!near) lines.at(-1)!.append(" ", Object.assign(document.createElement("a"), { href: SINCA, textContent: tx.today }));
+  if (!near) {
+    const line = document.createElement("p");
+    line.append(...unknown(picked.lon, picked.lat));
+    line.firstChild!.textContent = line.firstChild!.textContent!.replace(/^./, (c) => c.toUpperCase());
+    lines.push(line);
+  }
   el.replaceChildren(h2, ...lines);
 }
 
@@ -445,8 +453,7 @@ function drawList() {
   if (el.dataset.shown === key) return;
   el.dataset.shown = key;
   const note = [tx.listNote(hhmm(t)), manifest.kind === "example" ? tx.listInvented : ""];
-  el.querySelector("p")!.replaceChildren(`${note.filter(Boolean).join(" ")} `,
-    Object.assign(document.createElement("a"), { href: SINCA, textContent: tx.today }));
+  el.querySelector("p")!.textContent = note.filter(Boolean).join(" ");
   const head = el.querySelectorAll("th");
   head[0]!.textContent = tx.listPlace;
   head[1]!.textContent = tx.listValue;
@@ -459,11 +466,13 @@ function drawList() {
   el.querySelector("tbody")!.replaceChildren(...rows.map(({ name, v }) => {
     const row = document.createElement("tr");
     const th = Object.assign(document.createElement("th"), { scope: "row", textContent: name });
-    let text = tx.noData;
+    let said: (string | Node)[] = [tx.noData];
     const at = places.find((p) => p.name === name)!;
-    if (!hasStation(nearest(manifest.stations, at.lon, at.lat)!.km)) text = unknown(at.lon, at.lat);
-    else if (v != null) text = `${Math.round(v)}${mark()}`;
-    row.append(th, Object.assign(document.createElement("td"), { textContent: text }));
+    if (!hasStation(nearest(manifest.stations, at.lon, at.lat)!.km)) said = unknown(at.lon, at.lat);
+    else if (v != null) said = [`${Math.round(v)}${mark()}`];
+    const td = document.createElement("td");
+    td.append(...said);
+    row.append(th, td);
     return row;
   }));
 }

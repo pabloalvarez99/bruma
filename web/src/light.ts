@@ -17,7 +17,6 @@ export const nightness = (elevation: number): number => Math.min(Math.max((8 - e
 export const DAY = { low: [195, 207, 214], high: [238, 241, 242], line: [102, 117, 127], smoke: [93, 80, 73], ink: "#1c2630", halo: "#dde3e8" };
 export const NIGHT = { low: [23, 34, 44], high: [52, 69, 79], line: [109, 129, 143], smoke: [205, 191, 178], ink: "#e3e9ee", halo: "#121a22" };
 
-/** Smoke and lettering turn pale over a short stretch of dusk, so neither sinks into a mid grey. */
 /** Ground between stations: a neutral grey, striped, so it is no shade of clean or dirty air. */
 export const HATCH = { ground: "#a8a8a8", stripe: "#5a5a5a" };
 
@@ -27,6 +26,7 @@ export function fill(ugm3: number): string {
   return `rgb(${[238, 241, 242].map((c, i) => Math.round(c + ([93, 80, 73][i]! - c) * f)).join(", ")})`;
 }
 
+/** Smoke and lettering turn pale over a short stretch of dusk, so neither sinks into a mid grey. */
 export const paleness = (night: number): number => Math.min(Math.max((night - 0.3) / 0.1, 0), 1);
 export const smokeColor = (night: number): number[] =>
   DAY.smoke.map((d, i) => Math.round(d + (NIGHT.smoke[i]! - d) * paleness(night)));

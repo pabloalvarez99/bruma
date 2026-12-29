@@ -48,7 +48,7 @@ for (const lang of ["es", "en"]) {
       const at = `${lang}, hour ${t}, ${name}`;
       if (hatched === figure) failures.add(`${at}: the map is ${hatched ? "hatched" : `rgb(${rgb})`} and the list says "${row}"`);
       // The panel is of one of the points of that name; where the list is silent, so is it.
-      if (!figure && (/µg/.test(panel) || (row.startsWith(SAID[lang]) && !panel.toLowerCase().includes(row))))
+      if (!figure && (/µg/.test(panel) || (row.startsWith(SAID[lang]) && !panel.toLowerCase().includes(row.toLowerCase()))))
         failures.add(`${at}: the list says "${row}" and the panel "${panel}"`);
       if (figure && !/µg/.test(panel)) failures.add(`${at}: the list says "${row}" and the panel has no figure`);
       // The colour is that of the figure, except under a station's own marker.
