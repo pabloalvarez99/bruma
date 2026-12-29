@@ -1,0 +1,86 @@
+//! A winter night and day in a synthetic valley.
+#![allow(clippy::disallowed_methods)] // expected values only
+
+use bruma_dispersion::{Config, HourlyMet, Model, Source, Terrain};
+
+fn valley() -> Terrain {
+    let (nx, ny) = (40, 30);
+    let h = (0..ny)
+        .flat_map(|_| (0..nx).map(|i| 100.0 + 0.12 * (i as f32 - 20.0).powi(2) * 5.0))
+        .collect();
+    Terrain::new(nx, ny, 200.0, h)
+}
+
+#[test]
+fn a_calm_night_holds_more_smoke_than_a_windy_afternoon() {
+    let night = HourlyMet {
+        time: 0,
+        u10: 0.5,
+        v10: 0.0,
+        u_top: 2.0,
+        v_top: 0.0,
+        z_top_m: 850.0,
+        t2m_c: 2.0,
+        t_top_c: 6.0,
+        cloud_cover: 0.0,
+        shortwave_w_m2: 0.0,
+        mixing_height_m: 30.0,
+    };
+    let afternoon = HourlyMet {
+        u10: 4.0,
+        u_top: 9.0,
+        shortwave_w_m2: 400.0,
+        mixing_height_m: 600.0,
+        ..night
+    };
+    // Chimneys on the western slope of the valley.
+    let sources: Vec<Source> = (0..10)
+        .map(|k| Source {
+            x_m: 2500.0,
+            y_m: 2000.0 + 200.0 * k as f32,
+            z_m: 8.0,
+            rate_g_s: 1.0,
+            release_spread_m: 200.0,
+        })
+        .collect();
+    let run = |met: HourlyMet| {
+        let mut model = Model::new(
+            valley(),
+            Config {
+                particles_per_hour: 5000,
+                threads: 4,
+                ..Config::default()
+            },
+        );
+        model.hour(&met, &sources).unwrap();
+        model.hour(&met, &sources).unwrap()
+    };
+    let total = |c: &[f32]| c.iter().map(|&v| f64::from(v)).sum::<f64>();
+    let (still, windy) = (run(night), run(afternoon));
+    assert!(total(&still.concentration) > 5.0 * total(&windy.concentration));
+
+    // Cold air drains east, towards the valley floor at x = 4 km.
+    let mean_x = |c: &[f32]| {
+        let moment: f64 = c
+            .iter()
+            .enumerate()
+            .map(|(k, &v)| f64::from(v) * ((k % 40) as f64 + 0.5) * 200.0)
+            .sum();
+        moment / total(c)
+    };
+    let x = mean_x(&still.concentration);
+    assert!(x > 3000.0, "smoke should move downhill from 2.5 km: {x}");
+
+    // A gap is an error, never calm air.
+    let mut model = Model::new(valley(), Config::default());
+    let gap = HourlyMet {
+        mixing_height_m: f32::NAN,
+        ..night
+    };
+    assert_eq!(model.hour(&gap, &sources).unwrap_err().0, "mixing_height_m");
+    let gap = HourlyMet {
+        u10: f32::NAN,
+        ..night
+    };
+    assert_eq!(model.hour(&gap, &sources).unwrap_err().0, "u10");
+}
