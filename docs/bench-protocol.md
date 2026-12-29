@@ -37,3 +37,8 @@ field experiments, not on this winter). A to F run at 1.0, the model as it was.
 A seventh run G is the chosen settings plus the 30 s floor plus the factor 1.5.
 It is compared on the choosing weeks with whichever of the chosen setting and F
 has the lower RMSE there, and replaces it only if lower. All are published.
+
+**Found on 2026-12-29, before any score was seen.** The cached meteorology ends
+on 30 September GMT, so the model stops at the local midnight that starts that
+day: the last night (29 September) has no hours from 00:00 to 10:00, for any
+method, in either winter. That night is not in a choosing week.

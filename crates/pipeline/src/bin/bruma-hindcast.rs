@@ -82,7 +82,9 @@ fn run(
     let mut out = fs::File::create(&part)?;
     writeln!(out, "time,{}", STATIONS.map(|s| s.0).join(","))?;
     let first = unix(year, 4, 1, 0) - UTC_OFFSET_S;
-    let end = unix(year, 9, 30, 12) - UTC_OFFSET_S;
+    // The meteorology ends on 30 September GMT, so that local day has no mean:
+    // the run stops at its midnight and the last night has no hours after it.
+    let end = unix(year, 9, 30, 0) - UTC_OFFSET_S;
     for time in (first..end).step_by(3600) {
         // An hour without meteorology stops the run: the air has a memory.
         let now = met.get(&time).ok_or("missing meteorology")?;
