@@ -1,0 +1,41 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { defineConfig, type Plugin } from "vite";
+
+const walk = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]);
+
+/** Drops synthetic smoke from published builds and writes the offline worker. */
+function publish(): Plugin {
+  return {
+    name: "bruma-publish",
+    apply: "build",
+    closeBundle() {
+      const out = "dist";
+      // SINCA publishes no open licence: its series leave this machine only when asked for.
+      if (!process.env.BRUMA_MEASURED) rmSync(join(out, "data/temuco/2025-07-03"), { recursive: true, force: true });
+      for (const file of walk(out).filter((f) => f.endsWith("manifest.json"))) {
+        const manifest = JSON.parse(readFileSync(file, "utf8"));
+        if (manifest.kind !== "illustration" || process.env.BRUMA_ILLUSTRATION) continue;
+        if (manifest.smoke) rmSync(join(file, "..", manifest.smoke.file));
+        manifest.smoke = null;
+        manifest.kind = "reconstruction";
+        writeFileSync(file, JSON.stringify(manifest));
+      }
+      const files = walk(out).filter((f) => !f.endsWith("sw.js")).sort();
+      const hash = createHash("sha256");
+      for (const f of files) hash.update(f).update(readFileSync(f));
+      const list = ["./", ...files.map((f) => "./" + relative(out, f))];
+      writeFileSync(join(out, "sw.js"),
+        `const CACHE="bruma-${hash.digest("hex").slice(0, 12)}",FILES=${JSON.stringify(list)};
+addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>skipWaiting())));
+addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("bruma-")&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>clients.claim())));
+addEventListener("fetch",e=>e.respondWith(caches.match(e.request,{ignoreSearch:true,ignoreVary:true}).then(r=>r??fetch(e.request))));
+`);
+    },
+  };
+}
+
+export default defineConfig({ appType: "mpa", base: "./", plugins: [publish()], worker: { format: "es" } });

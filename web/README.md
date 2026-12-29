@@ -1,0 +1,19 @@
+# bruma web
+
+Static page: Vite and strict TypeScript, data decoding and drawing in a Worker, the wind exercise
+running our Rust model as WebAssembly, offline after the first visit.
+
+    npm ci && npm run dev
+
+That serves the example night in `public/data/temuco/example`: real terrain and neighbourhood
+names, made-up stoves, weather and points, smoke computed by our model. It is what gets published.
+
+The measured night of 3 July 2025 stays on this machine, because SINCA publishes no open licence:
+
+    node scripts/import_episode.mjs ~/.cache/bruma 2025-07-03 public/data/temuco/2025-07-03
+    node scripts/build_example.mjs public/data/temuco/2025-07-03 public/data/temuco/example   # to remake the example
+
+`npm run dev` shows it when it is there. `npm run build` leaves it out unless `BRUMA_MEASURED=1`.
+
+Checks against a served build: `scripts/shot.mjs` (screenshots), `scripts/offline.mjs`,
+`scripts/drag.mjs` (wind exercise timing with a slowed CPU).
