@@ -109,3 +109,12 @@ published like that. 2026 is not opened to make up the difference.
    Copernicus notice).
 8. **The page.** `advice_allowed` stays false unless the model beats all three
    rivals (yesterday, hourly mean, CAMS) with this rule.
+
+## Answer to rule 6, written before downloading
+
+`datos`, 2026-12-29: its cache and commits hold no SINCA, CAMS or weather reading
+of 2023 or 2024 (the `openaq` files numbered 2023 and 2024 are location ids from
+2025-07-03, not years). It cannot vouch for what other roles may have read in
+reports or news. `motor` has read nothing of those winters. Cost given by
+`datos`: one winter with one setting is one thread, about 94 minutes on a loaded
+machine; two winters in parallel, two threads, 1.5 to 2 hours.
