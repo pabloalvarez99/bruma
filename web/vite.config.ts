@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import { gunzipSync } from "node:zlib";
 
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -15,13 +16,20 @@ function publish(): Plugin {
     closeBundle() {
       const out = "dist";
       // SINCA publishes no open licence: its series leave this machine only when asked for.
-      if (!process.env.BRUMA_MEASURED) rmSync(join(out, "data/temuco/2025-07-03"), { recursive: true, force: true });
+      if (process.env.BRUMA_MEASURED !== "1") rmSync(join(out, "data/temuco/2025-07-03"), { recursive: true, force: true });
       for (const file of walk(out).filter((f) => f.endsWith("manifest.json"))) {
         const manifest = JSON.parse(readFileSync(file, "utf8"));
-        if (manifest.kind !== "illustration" || process.env.BRUMA_ILLUSTRATION) continue;
-        if (manifest.smoke) rmSync(join(file, "..", manifest.smoke.file));
-        manifest.smoke = null;
-        manifest.kind = "reconstruction";
+        if (manifest.kind === "illustration" && !process.env.BRUMA_ILLUSTRATION) {
+          if (manifest.smoke) rmSync(join(file, "..", manifest.smoke.file));
+          manifest.smoke = null;
+          manifest.kind = "reconstruction";
+        }
+        if (manifest.smoke) {
+          // Of the bytes after gunzip, which a server may already have done.
+          const bytes = readFileSync(join(file, "..", manifest.smoke.file));
+          manifest.smoke.sha256 = createHash("sha256")
+            .update(manifest.smoke.encoding ? gunzipSync(bytes) : bytes).digest("hex");
+        }
         writeFileSync(file, JSON.stringify(manifest));
       }
       const files = walk(out).filter((f) => !f.endsWith("sw.js")).sort();
@@ -32,10 +40,19 @@ function publish(): Plugin {
         `const CACHE="bruma-${hash.digest("hex").slice(0, 12)}",FILES=${JSON.stringify(list)};
 addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>skipWaiting())));
 addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("bruma-")&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>clients.claim())));
+addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.matchAll({type:"window"}).then(w=>w[0]?w[0].focus():clients.openWindow("./")))});
 addEventListener("fetch",e=>e.respondWith(caches.match(e.request,{ignoreSearch:true,ignoreVary:true}).then(r=>r??fetch(e.request))));
 `);
     },
   };
 }
 
-export default defineConfig({ appType: "mpa", base: "./", plugins: [publish()], worker: { format: "es" } });
+// Decided here so that a published page never asks for a file it was not given.
+export default defineConfig(({ command }) => ({
+  appType: "mpa", base: "./", plugins: [publish()], worker: { format: "es" },
+  build: { rolldownOptions: { input: ["index.html", "humo.html", "confianza.html", "hoja.html"] } },
+  define: {
+    __BARRIOS__: String(process.env.BRUMA_BARRIOS === "1"),
+    __MEASURED__: String((command === "serve" || process.env.BRUMA_MEASURED === "1") && existsSync("public/data/temuco/2025-07-03/manifest.json")),
+  },
+}));

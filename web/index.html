@@ -13,17 +13,21 @@
   <h1>bruma</h1>
   <button id="lang" type="button"></button>
   <p id="lead"></p>
-  <p id="past"><span></span> <a href="https://airechile.mma.gob.cl/"></a></p>
 </header>
 <main>
-  <section id="advice" aria-live="polite">
-    <h2 id="hindsight"></h2>
-    <p class="open"><b></b> <span></span></p>
-    <p class="close"><b></b> <span></span></p>
+  <section id="official" aria-labelledby="tonight">
+    <h2 id="tonight"></h2>
+    <ol>
+      <li><span></span> <a id="look" href="https://airechile.mma.gob.cl/"></a> · <a id="today" href="https://sinca.mma.gob.cl/index.php/region/index/id/IX"></a></li>
+      <li><span lang="es">«Se recomienda en días de preemergencia y emergencia ambiental el uso de mascarillas en adultos mayores, niños, embarazadas y enfermos crónicos.»</span> <a href="https://airechile.mma.gob.cl/recomendaciones">MMA</a></li>
+      <li><span></span> <span lang="es">Salud Responde</span> <a href="tel:6003607777">600 360 7777</a> · <a href="https://degreyd.minsal.cl/que-hacer-ante-presencia-de-humo-de-un-incendio/">MINSAL</a> · <a href="humo.html" class="more"></a></li>
+    </ol>
+    <p id="lost" hidden><a href="confianza.html"></a></p>
   </section>
+  <p id="past"><span></span> <a id="trustlink" href="confianza.html"></a></p>
   <section id="map">
+    <p id="flag" role="status">Cargando el humo. Mientras no aparezca el mapa, no sabemos cómo está el aire: mira la <a href="https://airechile.mma.gob.cl/">fuente oficial</a>.</p>
     <canvas id="canvas" width="720" height="586" role="img"></canvas>
-    <p id="flag"></p>
     <div id="controls">
       <button id="play" type="button"></button>
       <output id="now"></output>
@@ -31,6 +35,7 @@
     </div>
     <div id="blow" hidden>
       <button id="mode" type="button" aria-pressed="false"></button>
+      <button id="swap" type="button" aria-pressed="false"></button>
       <div id="wind" hidden>
         <output id="windnow"></output>
         <label><span></span><input id="from" type="range" min="0" max="345" step="15" value="270"></label>
@@ -38,22 +43,36 @@
       </div>
     </div>
   </section>
+  <section id="advice" aria-live="polite">
+    <h2 id="hindsight"></h2>
+    <p class="open"><b></b> <span></span> <em></em></p>
+    <p class="close"><b></b> <span></span> <em></em></p>
+  </section>
   <section id="why">
     <p id="dirty"></p>
     <p id="basis" class="fine"></p>
+    <button id="share" type="button" hidden></button>
+    <button id="alarm" type="button" hidden></button>
+    <p id="alarmed" class="fine" role="status"></p>
   </section>
   <section id="series">
     <h2></h2>
     <svg viewBox="0 0 360 220" role="img"></svg>
     <ul></ul>
   </section>
+  <details id="list" hidden>
+    <summary></summary>
+    <p class="fine"></p>
+    <table><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody></tbody></table>
+  </details>
   <section id="barrio">
     <label for="find"></label>
     <input id="find" list="names" autocomplete="off">
     <datalist id="names"></datalist>
     <div id="place" aria-live="polite"></div>
+    <p id="credit"><span></span> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL 1.0</a></p>
   </section>
-  <details>
+  <details id="about">
     <summary></summary>
     <p></p>
     <ul></ul>

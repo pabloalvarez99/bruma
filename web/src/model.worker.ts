@@ -8,7 +8,8 @@ export interface Job {
   terrain: { url: string; nx: number; ny: number };
   bbox: [number, number, number, number];
   exercise: WhatIf;
-  wind: Wind;
+  /** A steady wind to try; null runs the episode's own weather up to `hour`. */
+  wind: Wind | null;
   hour: number;
   /** Only the quick look, while the finger is still moving. */
   preview: boolean;
@@ -53,7 +54,6 @@ self.onmessage = async ({ data: job }: MessageEvent<Job>) => {
     };
     const [west, south, east, north] = job.bbox;
     const widthM = (east - west) * 111_320 * Math.cos((((south + north) / 2) * Math.PI) / 180);
-    const met = job.exercise.met[job.hour]!, { u, v } = job.wind;
     const passes = job.preview ? [PASSES.quick] : [PASSES.quick, PASSES.fine];
     for (const pass of passes) {
       const { nx, ny, particles, hours } = pass;
@@ -61,13 +61,20 @@ self.onmessage = async ({ data: job }: MessageEvent<Job>) => {
       if (!w.domain(nx, ny, widthM / nx, particles)) throw new Error("bad model domain");
       put(modelSources(job.exercise.sources, job.bbox));
       if (!w.sources()) throw new Error("bad model sources");
-      for (let h = 1; h <= hours; h++) {
-        put([u, v, 1.5 * u, 1.5 * v, met.z_top_m, met.t2m_c, met.t_top_c, met.cloud_cover, met.shortwave_w_m2, met.mixing_height_m]);
-        if (!w.hour(job.exercise.hourly_factor[job.hour]!)) throw new Error("the model refused its input");
+      const first = Math.max(job.hour - 3, 0);
+      const run = job.wind ? Array<number>(hours).fill(job.hour) : Array.from({ length: job.hour - first + 1 }, (_, i) => first + i);
+      for (let h = 1; h <= run.length; h++) {
+        const at = run[h - 1]!, met = job.exercise.met[at]!;
+        const { u10, v10, u_top, v_top } = job.wind
+          ? { u10: job.wind.u, v10: job.wind.v, u_top: 1.5 * job.wind.u, v_top: 1.5 * job.wind.v } : met;
+        put([u10, v10, u_top, v_top, met.z_top_m, met.t2m_c, met.t_top_c, met.cloud_cover, met.shortwave_w_m2, met.mixing_height_m]);
+        if (!w.hour(job.exercise.hourly_factor[at]!)) throw new Error("the model refused its input");
+        // Without a wind to watch, only the hour that was asked for means anything.
+        if (!job.wind && h < run.length) continue;
         const frame = encodeFrame(new Float32Array(w.memory.buffer, w.output(), nx * ny), nx, ny);
         const pixels = smoke(frame, frame, 0, nx, ny, MAX_UGM3, job.w, job.h, 0, job.color);
-        reply({ w: job.w, h: job.h, pixels, fine: pass === PASSES.fine ? h : 0, of: PASSES.fine.hours,
-          last: pass === passes.at(-1) && h === hours }, [pixels.buffer]);
+        reply({ w: job.w, h: job.h, pixels, fine: pass === PASSES.fine ? h : 0, of: run.length,
+          last: pass === passes.at(-1) && h === run.length }, [pixels.buffer]);
       }
     }
   } catch (e) {

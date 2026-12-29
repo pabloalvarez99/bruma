@@ -59,16 +59,32 @@ export function opacity(c: number): number {
   return Math.min(Math.max(f, 0), 1) * 0.9;
 }
 
+/** Cubic B-spline along each axis: rounds off the grid's blocks and, being a weighted
+ *  average, never goes past the values it came from. */
+export function upsample(grid: ArrayLike<number>, nx: number, ny: number, w: number, h: number): Float32Array {
+  const taps = (n: number, m: number) => Array.from({ length: m }, (_, i) => {
+    const x = ((i + 0.5) / m) * n - 0.5, k = Math.floor(x), t = x - k;
+    const weight = [(1 - t) ** 3, 3 * t ** 3 - 6 * t * t + 4, -3 * t ** 3 + 3 * t * t + 3 * t + 1, t ** 3];
+    return weight.map((v, j) => [Math.min(Math.max(k + j - 1, 0), n - 1), v / 6] as const);
+  });
+  const across = new Float32Array(w * ny), out = new Float32Array(w * h), xs = taps(nx, w);
+  for (let j = 0; j < ny; j++)
+    for (let x = 0; x < w; x++) for (const [i, v] of xs[x]!) across[j * w + x]! += v * grid[j * nx + i]!;
+  taps(ny, h).forEach((column, y) => {
+    for (const [j, v] of column) for (let x = 0; x < w; x++) out[y * w + x]! += v * across[j * w + x]!;
+  });
+  return out;
+}
+
 /** Smoke between two hourly frames. `drift` only moves the texture, never the values. */
 export function smoke(a: Uint8Array, b: Uint8Array, mix: number, nx: number, ny: number, max: number,
   w: number, h: number, drift: number, color: number[]): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(w * h * 4);
   const log = Math.log1p(max) / 255;
+  const field = upsample(Float32Array.from(a, (p, i) => p + (b[i]! - p) * mix), nx, ny, w, h);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
-      const u = (x + 0.5) / w, v = (y + 0.5) / h;
-      const p = sample(a, nx, ny, u, v), q = sample(b, nx, ny, u, v);
-      const alpha = opacity(Math.expm1((p + (q - p) * mix) * log));
+      const alpha = opacity(Math.expm1(field[y * w + x]! * log));
       if (alpha === 0) continue;
       const texture = 0.65 * noise(x / 22 - drift, y / 16) + 0.35 * noise(x / 9 - drift * 1.7, y / 8 + drift * 0.4);
       const k = (y * w + x) * 4;

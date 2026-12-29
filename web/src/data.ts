@@ -13,7 +13,7 @@ export interface Manifest {
   times: string[];
   bbox: [number, number, number, number];
   terrain: Grid;
-  smoke: (Grid & { max_ugm3: number; encoding?: "delta-gzip" }) | null;
+  smoke: (Grid & { max_ugm3: number; encoding?: "delta-gzip"; sha256?: string }) | null;
   uncertainty: { lo: number; hi: number }[] | null;
   stations: Station[];
   sources: Source[];
@@ -26,6 +26,17 @@ export function checkManifest(m: Manifest): Manifest {
     if (s.pm25.length !== m.times.length) throw new Error(`station ${s.id}: wrong series length`);
   if (m.uncertainty && m.uncertainty.length !== m.times.length) throw new Error("wrong uncertainty length");
   return m;
+}
+
+/** A forecast older than this is not shown, nor one that does not say when it was made. */
+export const MAX_AGE_HOURS = 6;
+
+/** Why data that reads well must still not be shown: another city's, or a forecast that is old or past. */
+export function unusable(m: Manifest, city: string, now: number): "city" | "stale" | null {
+  if (m.city !== city) return "city";
+  if (m.kind !== "forecast") return null;
+  const current = now - Date.parse(m.generated_at) <= MAX_AGE_HOURS * 3_600_000 && now < Date.parse(m.times.at(-1)!) + 3_600_000;
+  return current ? null : "stale";
 }
 
 /** Inverse of round(255 * ln(1 + c) / ln(1 + max)). */
