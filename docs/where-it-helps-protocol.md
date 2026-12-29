@@ -67,3 +67,28 @@ if the chosen setting gives a worse night, that is shown.
 **What does not change.** Settings of the model are those at the end of the A to G
 runs, fixed before these tests. Nothing is tuned on the scored weeks. A tie or a
 loss is published as it comes out.
+
+## Test 1b: one more attempt, and the last one
+
+Written after test 1 was scored (the model lost to the nearest station), and
+committed before this method is computed. Decided by the project's orchestrator:
+one attempt, then the subject is closed if it does not win.
+
+Method: the nearest station's reading at that hour, moved by the model's spatial
+pattern:
+
+    obs(n, t) x clamp(p(s, h) / p(n, h), 1/3, 3)
+
+`s` is the hidden station, `n` the nearest of the others, `h` the hour of day of
+`t`, and `p(x, h)` the sum of the model's concentration at `x` at hour `h` over
+the choosing nights. No measurement enters the ratio and the emission factor
+cancels. Where `p(n, h)` is zero the ratio is 1. Model setting F, winter 2025,
+the same station-hours as test 1, the three hidden cases pooled.
+
+Rule: it wins if the 95 % interval of its RMSE minus that of the nearest station
+alone, on the whole night (18:00 to 10:59) of the report weeks, resampling whole
+weeks 10,000 times with the same seed, lies entirely below zero. Night and
+morning are shown beside it. A tie or a loss closes the subject, and is said.
+The report weeks were already seen, so a win would be calibration, not proof,
+and would not by itself put any model value on the map. No other variant of
+this ratio or of this method is tried.
