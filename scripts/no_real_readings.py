@@ -13,10 +13,11 @@ commit message of every branch:
     whose date and hour exist in a station file with the same value in the
     same column.
 
-2026 files are never opened. Without the downloaded files, only the self-test
-runs, and it says so.
+2026 files are never opened. The files are looked for in CACHE_SINCA_DIR, or in
+`$BRUMA_CACHE/sinca`. With neither, only the self-test runs, and it says so; a
+directory that was named and holds no file is a failure.
 
-    scripts/no_real_readings.py [CACHE_SINCA_DIR]   # default ~/.cache/bruma/sinca
+    scripts/no_real_readings.py [CACHE_SINCA_DIR]
     scripts/no_real_readings.py --history           # also every line any commit ever added
     scripts/no_real_readings.py --self-test
 """
@@ -191,11 +192,15 @@ def main():
         print("\n".join(mistakes))
         return 1
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
-    directory = os.path.expanduser(args[0] if args else "~/.cache/bruma/sinca")
+    cache = os.environ.get("BRUMA_CACHE")
+    directory = args[0] if args else cache and os.path.join(cache, "sinca")
+    if not directory:
+        print("no_real_readings: self-test ok; SKIPPED the scan, set BRUMA_CACHE to run it")
+        return 0
     series, rows = load(directory)
     if not series:
-        print(f"no_real_readings: self-test ok; SKIPPED the scan, no SINCA files in {directory}")
-        return 0
+        print(f"no_real_readings: no SINCA files in {directory}")
+        return 1
     count = index(series)
     source = history() if "--history" in sys.argv else texts()
     found = [f for label, text in source for f in look(label, text, count, rows)]
