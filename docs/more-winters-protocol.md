@@ -136,3 +136,23 @@ service has no `boundary_layer_height` for 2023, and for 2024 only from
 ERA5 archive of the same provider has it for all of 2023 and, in 2024, only for
 July to September. Using it would change an input of the model; that is not
 decided here. Nothing has been computed on 2023 or 2024.
+
+## Amendment: the mixing height is not in the 2023 and 2024 forecasts
+
+`datos`, 2026-12-29, counting before any error: the stations are fine (at most
+2.8 % of hours missing), but the historical forecast service has no boundary
+layer height in 2023 and, in 2024, before 1 September. The model is not run on
+those winters as it was on 2025. ERA5 has it (2023 whole; 2024 only July to
+September as downloaded). Changing the source is changing an input of the model,
+so it is not decided here: the orchestrator decides. Whatever is chosen, written
+now so that nothing depends on a result:
+
+1. Rule 1 holds in spirit only if 2025 is run again with the **same** source of
+   mixing height, once, and the factors and coefficients are fitted again on the
+   choosing weeks of that run. The 2025 report weeks then show what the change of
+   source did, before 2023 or 2024 is run. If that change alone loses the tie with
+   the model of the main table, it is said and the next step stops.
+2. A winter or part of a winter where the source is missing is not filled with
+   another one: 2024 is then only the months that have it, and the count of nights
+   is printed.
+3. Nothing about 2023 and 2024 is computed before the orchestrator has chosen.
