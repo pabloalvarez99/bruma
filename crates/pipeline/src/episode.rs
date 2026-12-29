@@ -15,6 +15,21 @@ pub fn unix(year: i64, month: i64, day: i64, hour: i64) -> i64 {
     (era * 146_097 + doe - 719_468) * 86_400 + hour * 3600
 }
 
+/// `AAAA-MM-DD` of an instant, in GMT.
+pub fn date(time: i64) -> String {
+    // Howard Hinnant's civil-from-days.
+    let z = time.div_euclid(86_400) + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
 /// Hourly meteorology from an Open-Meteo answer in GMT with wind in m/s,
 /// keyed by time. Hours with any missing value are left out.
 pub fn meteorology(json: &Value) -> BTreeMap<i64, HourlyMet> {
@@ -97,6 +112,9 @@ mod tests {
         assert_eq!(unix(1970, 1, 1, 0), 0);
         assert_eq!(unix(2000, 3, 1, 0), 951_868_800);
         assert_eq!(unix(2025, 7, 3, 16), 1_751_558_400);
+        assert_eq!(date(1_751_558_400), "2025-07-03");
+        assert_eq!(date(unix(2024, 2, 29, 23)), "2024-02-29");
+        assert_eq!(date(unix(2027, 1, 1, 0)), "2027-01-01");
     }
 
     #[test]
