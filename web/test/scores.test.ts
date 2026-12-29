@@ -1,19 +1,34 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { beatenBy, checkScores } from "../src/scores.ts";
+import { checkScores, outcome, provenBetter } from "../src/scores.ts";
 
-const row = (name: string, rmse: number) => ({ name, rmse, hit_rate: 0.5, false_alarms: null });
-const made = (ours: number) => checkScores({
+const row = (name: string, rmse: number, verdict?: string) => ({ name, rmse, hit_rate: 0.5, false_alarms: null, ...(verdict && { verdict }) });
+const made = (ours: number, ...said: string[]) => checkScores({
   version: 1, status: "test", winter: 2026, generated_at: "2000-01-01", nights: 180, bad_ugm3: 80, ours: "bruma", tendency: { night: "over", morning: "mixed" },
-  rows: [row("persistence", 60), row("hourly mean", 50), row("CAMS", 70), row("bruma", ours)],
+  rows: [row("persistence", 57.1, said[0] ?? "win"), row("hourly mean", 57.9, said[1] ?? "win"), row("CAMS", 56.8, said[2] ?? "win"), row("bruma", ours)],
 }) as Extract<ReturnType<typeof checkScores>, { rows: unknown }>;
 
-test("it says who beats us, and a tie is not a win", () => {
-  assert.deepEqual(beatenBy(made(40)), []);
-  assert.deepEqual(beatenBy(made(55)), ["hourly mean"]);
-  assert.deepEqual(beatenBy(made(50)), ["hourly mean"]);
-  assert.deepEqual(beatenBy(made(90)), ["persistence", "hourly mean", "CAMS"]);
+test("the verdicts decide, not the errors: 56.7 against 56.8 is a tie", () => {
+  assert.equal(outcome(made(56.7, "tie", "tie", "tie")), "tie");
+  assert.equal(outcome(made(40, "win", "tie", "win")), "tie");
+  assert.equal(outcome(made(40, "win", "tie", "lose")), "lose");
+  assert.equal(outcome(made(40)), "win");
+});
+
+test("only a win on unused nights proves anything", () => {
+  assert.equal(provenBetter(made(40)), true);
+  assert.equal(provenBetter(made(40, "tie")), false);
+  assert.equal(provenBetter({ ...made(40), status: "calibration" }), false);
+  assert.equal(provenBetter({ version: 1, status: "pending" }), false);
+});
+
+test("a rival without its verdict, or with another word, is refused", () => {
+  const all = made(40);
+  const change = (name: string, extra: object) => ({ ...all, rows: all.rows.map((r) => (r.name === name ? { ...r, ...extra } : r)) });
+  assert.throws(() => checkScores(change("CAMS", { verdict: undefined })), /verdict/);
+  assert.throws(() => checkScores(change("CAMS", { verdict: "better" })), /verdict/);
+  assert.throws(() => checkScores(change("bruma", { verdict: "win" })), /verdict/);
 });
 
 test("a result without all three rivals is refused", () => {

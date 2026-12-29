@@ -171,8 +171,8 @@ export function startLang(): Lang {
   return chosen === "es" || chosen === "en" ? chosen : navigator.language.startsWith("es") ? "es" : "en";
 }
 
-/** Said in large type, on the map and on the results page, when the model loses. */
-export const LOST = {
-  es: { persistence: "Nuestro modelo pierde contra repetir lo de ayer.", other: "Nuestro modelo pierde contra otro método." },
-  en: { persistence: "Our model loses to repeating yesterday.", other: "Our model loses to another method." },
+/** Said in large type, on the map and on the results page, unless the model has clearly won. */
+export const NOT_BETTER = {
+  es: "Hoy nuestro modelo no predice mejor que métodos simples. No lo uses para decidir.",
+  en: "Today our model does not forecast better than simple methods. Do not use it to decide.",
 };

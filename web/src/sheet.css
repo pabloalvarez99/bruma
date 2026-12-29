@@ -3,13 +3,15 @@
 :root { color-scheme: light; }
 body { margin: 0 auto; max-width: 182mm; padding: 1rem; background: #fff; color: #000; font: 13pt/1.35 system-ui, sans-serif; overflow-wrap: break-word; }
 a { color: inherit; }
-h1 { font-size: 26pt; margin: 0 0 6pt; border-bottom: 3pt solid #000; }
-h2 { font-size: 13pt; margin: 10pt 0 4pt; border-bottom: 1pt solid #000; }
+/* Read from a metre away: title and steps at 22 pt or more, the rest small and below. */
+h1 { font-size: 40pt; line-height: 1.1; margin: 0; border-bottom: 3pt solid #000; }
+h2 { font-size: 24pt; margin: 8pt 0 2pt; }
 p { margin: 4pt 0; }
-ul { margin: 0; padding-left: 14pt; }
-li { margin-bottom: 3pt; }
-.from { font-size: 9pt; }
-.big { font-size: 16pt; }
+ul { margin: 0; padding-left: 22pt; }
+.steps li { font-size: 22pt; line-height: 1.2; margin-bottom: 6pt; }
+.call { font-size: 24pt; line-height: 1.2; border: 3pt solid #000; padding: 4pt 8pt; margin: 6pt 0; }
+.today { font-size: 22pt; }
+.from, footer { font-size: 8pt; }
+.rest { font-size: 9.5pt; border-top: 1pt solid #000; }
 cite { font-style: normal; font-size: 9pt; }
-footer { margin-top: 10pt; border-top: 1pt solid #000; font-size: 9pt; }
 @media print { body { padding: 0; } .screen { display: none; } a { text-decoration: none; } }

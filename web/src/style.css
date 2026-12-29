@@ -20,6 +20,7 @@
 #guide dd { margin: 0 0 .5rem; }
 #lost { font-size: 1.6rem; line-height: 1.2; font-weight: 700; margin: .5rem 0; }
 #lost a { color: inherit; }
+#official #lost { font-size: 1.15rem; }
 #instead ul { padding-left: 1.1rem; }
 #instead li { margin-bottom: .5rem; }
 #verdict { font-size: 1.15rem; border-inline-start: 3px solid var(--ink); padding-inline-start: .75rem; }

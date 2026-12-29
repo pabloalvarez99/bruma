@@ -28,6 +28,8 @@
     { "kind": "carbon-monoxide", "page": "hoja.html", "over": "footer", "es": "Estufas a gas y parafina", "en": "Estufas a gas y parafina" },
     { "kind": "authority", "page": "hoja.html", "over": "#smoke", "href": "tel:6003607777", "es": "600 360 7777", "en": "600 360 7777" },
     { "kind": "limit", "page": "hoja.html", "over": "#smoke", "es": "no es un documento del MINSAL ni del Ministerio del Medio Ambiente", "en": "no es un documento del MINSAL ni del Ministerio del Medio Ambiente" },
+    { "kind": "limit", "page": "", "over": "#advice .open", "es": "Hoy nuestro modelo no predice mejor que métodos simples. No lo uses para decidir.", "en": "Today our model does not forecast better than simple methods. Do not use it to decide." },
+    { "kind": "limit", "page": "confianza.html", "over": "#instead", "es": "Hoy nuestro modelo no predice mejor que métodos simples. No lo uses para decidir.", "en": "Today our model does not forecast better than simple methods. Do not use it to decide." },
     { "kind": "unvalidated", "page": "confianza.html", "over": "#guide h2", "es": "Hasta que gane, bruma no da consejos por barrio.", "en": "Until it wins, bruma gives no neighbourhood advice." }
   ]
 }

@@ -4,9 +4,9 @@ import { advise, NORM_UGM3 } from "./advice.ts";
 import { card } from "./card.ts";
 import { DAY, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, unusable, type Manifest, type Place } from "./data.ts";
-import { checkScores, lostTo } from "./scores.ts";
+import { checkScores, provenBetter } from "./scores.ts";
 import { keep, stored } from "./store.ts";
-import { EXAMPLE, LOST, startLang, TEXT, type Lang } from "./i18n.ts";
+import { EXAMPLE, NOT_BETTER, startLang, TEXT, type Lang } from "./i18n.ts";
 import { amount, byName } from "./places-list.ts";
 import { chooseStoves, comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
 import type { Answer, Job } from "./model.worker.ts";
@@ -32,16 +32,15 @@ const dark = matchMedia("(prefers-color-scheme: dark)");
 declare const __MEASURED__: boolean;
 
 let lang: Lang = startLang();
-// A result that cannot be read says nothing here; the results page reports that.
-let lost: ReturnType<typeof lostTo> = null;
-const sayLost = () => {
-  if (!lost) return;
+// Said unless a readable result shows a clear win: silence would read as trust.
+let proven = false;
+const sayNotBetter = () => {
   const line = document.querySelector<HTMLElement>("#lost")!;
-  line.querySelector("a")!.textContent = LOST[lang][lost];
-  line.hidden = false;
+  line.querySelector("a")!.textContent = NOT_BETTER[lang];
+  line.hidden = proven;
 };
 fetch("data/temuco/scores.json").then((r) => r.json()).then(checkScores)
-  .then((s) => { lost = lostTo(s); sayLost(); }).catch(() => {});
+  .then((s) => { proven = provenBetter(s); sayNotBetter(); }).catch(() => {});
 let manifest: Manifest;
 let places: Place[] = [];
 let picked: { lon: number; lat: number } | null = null;
@@ -456,8 +455,11 @@ function render() {
   $("#official .more").textContent = tx.guide;
   $("#trustlink").textContent = tx.trust;
   $("#today").textContent = tx.today;
-  sayLost();
-  const a = advise(manifest.stations, manifest.times, manifest.utc_offset_minutes);
+  sayNotBetter();
+  // No advice and no warning about a day that has not happened: no model has earned it.
+  const ahead = manifest.kind === "forecast";
+  $("#advice").hidden = ahead;
+  const a = ahead ? null : advise(manifest.stations, manifest.times, manifest.utc_offset_minutes);
   $("#hindsight").textContent = tx.hindsight;
   $(".open b").textContent = tx.open;
   $(".close b").textContent = tx.close;
