@@ -1,3 +1,4 @@
+import { mayAlarm, sendAlarm, thisPhone } from "./alarm.ts";
 import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
 import { card } from "./card.ts";
@@ -164,19 +165,6 @@ function describeWind() {
     Math.hypot(aim.u, aim.v).toLocaleString(lang, { maximumFractionDigits: 1 }));
   $<HTMLInputElement>("#from").value = String((Math.round(degrees / 15) * 15) % 360);
   $<HTMLInputElement>("#speed").value = String(Math.round(Math.hypot(aim.u, aim.v) * 2) / 2);
-}
-
-/** A notification shown by this phone itself; nothing is sent anywhere. */
-async function notify(title: string, body: string): Promise<boolean> {
-  try {
-    if ((await Notification.requestPermission()) !== "granted") return false;
-    const registration = await navigator.serviceWorker?.getRegistration();
-    if (registration) await registration.showNotification(title, { body, tag: "bruma-example" });
-    else new Notification(title, { body, tag: "bruma-example" });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /** The phone's share sheet where it takes files; a download otherwise. */
@@ -420,13 +408,15 @@ function render() {
     share.onclick = () => void pass(new File([svg], "bruma.svg", { type: "image/svg+xml" }), text);
   }
   const alarm = $<HTMLButtonElement>("#alarm");
-  // Only with the made-up night: no advice for today until the model has earned it.
-  alarm.hidden = manifest.kind !== "example" || !("Notification" in window) || !a || a.close == null;
+  alarm.hidden = !mayAlarm(manifest.kind) || !("Notification" in window) || !a || a.close == null;
   alarm.textContent = tx.alarm;
   $("#alarmed").textContent = "";
   if (a && a.close != null) {
     const body = tx.alarmBody(hhmm(a.close));
-    alarm.onclick = async () => { $("#alarmed").textContent = (await notify(tx.alarmTitle, body)) ? tx.alarmSent : tx.alarmDenied; };
+    alarm.onclick = async () => {
+      const sent = await sendAlarm(manifest.kind, tx.alarmTitle, body, thisPhone);
+      $("#alarmed").textContent = sent === "sent" ? tx.alarmSent : sent === "denied" ? tx.alarmDenied : "";
+    };
   }
   showFlag();
   $("#mode").textContent = aim ? tx.back : tx.blow;

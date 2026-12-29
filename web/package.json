@@ -9,7 +9,8 @@
     "predev": "node scripts/wasm.mjs",
     "prebuild": "node scripts/wasm.mjs",
     "build": "vite build",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "check": "node scripts/narrow.mjs && node scripts/offline.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
