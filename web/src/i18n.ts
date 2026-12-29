@@ -68,7 +68,7 @@ export const TEXT = {
   en: {
     lead: "Wood smoke in Temuco, Chile, hour by hour.",
     past: (d: string) => `This already happened: ${d}. It is not today's forecast.`,
-    official: "Today's official notice (Chile's Environment Ministry)", today: "Today's readings (SINCA)", officialTitle: "Tonight", mask: "Pre-emergency or emergency:", quote: "«el uso de mascarillas en adultos mayores, niños, embarazadas y enfermos crónicos.»", ill: "Unwell? Salud Responde", fire: "MINSAL: wildfire smoke", invented: "example, not today's air", guide: "What to do about smoke (in Spanish)", trust: "How far to trust it",
+    official: "Official notice (Chile's Environment Ministry)", today: "Today's readings (SINCA)", officialTitle: "Tonight", mask: "Pre-emergency or emergency:", quote: "«el uso de mascarillas en adultos mayores, niños, embarazadas y enfermos crónicos.»", ill: "Unwell? Salud Responde", fire: "MINSAL: wildfire smoke", invented: "example, not today's air", guide: "What to do about smoke (in Spanish)", trust: "How far to trust it",
     open: "Open up", close: "Shut",
     hindsight: "What would have worked that day (worked out afterwards, from the readings):",
     absent: "This copy does not include the data for this episode: permission to redistribute the readings is pending.",
