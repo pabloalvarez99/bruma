@@ -2,7 +2,8 @@
 //! its rivals did on every winter night. Without the option only the
 //! calibration winter (2025) is read. With it, 2026 is scored; that is meant to
 //! be done once, at the end, and is written down (`docs/test-winter.md`).
-//! `--scores PATH` also writes what the page may show (`scores.rs`).
+//! `--scores PATH` also writes what the page may show (`scores.rs`): of 2025,
+//! only the weeks that chose nothing, marked as calibration and not as a test.
 //! Calm-air candidates found in the cache are compared as
 //! `docs/bench-protocol.md` says.
 
@@ -230,7 +231,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?;
         let today = date(i64::try_from(now.as_secs())?);
         let winter = if test { 2026 } else { 2025 };
-        let file = scores(&s, factor, test, winter, &today)?;
+        // Of 2025 only the weeks that chose nothing are published.
+        let published: Vec<Sample> = s
+            .into_iter()
+            .filter(|s| test || !chooses(s.night))
+            .collect();
+        let file = scores(&published, factor, test, winter, &today)?;
         fs::write(path, format!("{file}\n"))?;
         println!("\nScores written. Model emission factor {factor:.2}.");
     }
