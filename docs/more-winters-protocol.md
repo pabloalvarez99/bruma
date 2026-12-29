@@ -1,0 +1,120 @@
+# How many nights, and which winters, before any more data is downloaded
+
+Written on 2026-12-29, before a single value of any winter other than 2025 was
+fetched or read by `motor`. 2026 stays closed; nothing here needs it.
+
+## The question
+
+"Model plus floor" (`background-protocol.md`) scores 54.3 µg/m³ on the 90 report
+nights of 2025 and ties with all five rivals. Its point estimate is below each
+rival's, so the tie is a matter of how wide the interval is. How many nights
+would it take to tell a real gain of 2, 3 or 5 µg/m³ from nothing?
+
+## The calculation
+
+The statistic is the one the bench already uses: RMSE of ours minus RMSE of the
+rival over the whole night (18:00 to 10:59), resampling whole nights, and also
+whole weeks (blocks of 7 nights). The size of the interval comes from how much
+the difference moves from night to night, which is what the 90 nights give us.
+
+For each night *i* with *n_i* station-hours, take the sum of
+`(our error)² − (rival error)²`, remove the average difference times *n_i*, and
+divide by the mean hours per night and by twice the RMSE (the first-order
+expression of an RMSE difference). The standard deviation *s* of that quantity
+across nights, or across weeks, gives a standard error `s/√n`. To exclude zero at
+95 % with 80 % power when the true gain is *d*: `n = (2.8 s / d)²`.
+
+Check against the bench: this standard error reproduces the intervals the bench
+printed (against yesterday, 95 % half-width 4.3 by this formula and 4.3 by the
+night bootstrap; against the model alone 1.9 and 1.65). With 13 weeks the week
+figure is rough.
+
+Script: `scripts/power/background-power.patch`, a function added to `datos`
+`background.rs` at c77b913 (`git apply`, then `bruma-eval CACHE --model 2025-B`).
+Only the setting-B run was used, as in `background-results-2025.md`; if F or G
+replaces B the figures must be run again. It prints only differences of errors,
+standard errors and counts, nothing from which a station reading can be rebuilt.
+
+## What 90 nights allow, and what each gain needs
+
+Report weeks of 2025, whole night, model plus floor against each rival. "Needed"
+is the number of nights for 80 % power, the larger of the night and the week
+estimate.
+
+| Against | Difference now (µg/m³) | 95 % half-width, nights / weeks | Needed for 2 | for 3 | for 5 |
+|---|---|---|---|---|---|
+| Model alone | −2.3 | 1.9 / 2.8 | 350 | 160 | 56 |
+| Last hour | −2.1 | 3.5 / 3.6 | 590 | 260 | 95 |
+| Yesterday | −2.9 | 4.3 / 3.9 | 850 | 380 | 140 |
+| CAMS × hour factor | −2.5 | 5.2 / 6.0 | 1 640 | 730 | 260 |
+| CAMS × factor | −5.0 | 6.3 / 6.2 | 1 810 | 800 | 290 |
+| Hourly mean | −4.2 | 4.3 / 7.0 | 2 260 | 1 000 | 360 |
+
+So 90 nights are enough only to see a gain of about 5 over the model alone. For
+the rivals that matter (yesterday, hourly mean, CAMS) 90 nights cannot tell 3
+from nothing, and the figures come from the same 90 nights, so they are rough:
+read them as orders of magnitude, not as promises.
+
+## Which other winters can be used
+
+- **2023 and 2024.** Open-Meteo serves the CAMS global forecast, the rival and
+  the floor's source, from August 2022 on ([Open-Meteo, air quality
+  API](https://open-meteo.com/en/docs/air-quality-api)). That gives two full
+  April–September winters, about 180 nights each. The weather the model needs
+  comes from the same historical forecast service as in 2025.
+- **2022:** only August and September have CAMS in that form. Left out.
+- **Before 2022:** left out. CAMS reanalysis exists, but it is another product
+  (coarser in time and space) and would change the rival and the floor, so the
+  comparison would no longer be the one that was scored in 2025.
+- **Other cities:** left out. Another inventory, another valley.
+
+Two winters, if they come with most of their nights, give about 300 to 360 nights
+that nobody has used. By the table that is enough for a gain of 5 against every
+rival except the hourly mean at its limit, and for a gain of 3 against the model
+alone, and the last hour, and nearly for yesterday (380 needed). It is not enough for 3 against the
+hourly mean or CAMS, nor for 2 against anything but the model alone. If that is
+what comes out, the answer is "cannot be told with the data there is", and it is
+published like that. 2026 is not opened to make up the difference.
+
+## Rule, fixed before downloading
+
+1. **Nothing is fitted again.** Emission factor, the two coefficients of the
+   floor, every rival's single factor, the hourly means and the CAMS hour factor:
+   all as fitted on the choosing weeks of 2025 and used for the report weeks. The
+   model has the setting that the A to G runs leave. No setting is changed after
+   a 2023 or 2024 night has been seen.
+2. **Nights first, errors later.** `datos` fetches the three stations' readings
+   and the CAMS and weather series for 2023 and 2024 and prints only how many
+   nights are complete (the 13-of-17-hour rule and the 24 CAMS hours for the
+   floor, as in the bench). No error is computed or printed before that count is
+   written down. If it is under 200 nights in total, the verdict can speak only
+   of gains of 5 and the page says so.
+3. **Same verdict as before.** Whole nights resampled 10 000 times with a fixed
+   seed, and whole weeks of 7 nights (inside each winter); 95 % interval
+   including zero is a tie; a win needs both intervals to exclude zero. Over the
+   whole night, then night and morning separately.
+4. **Both winters must agree.** A win needs the point difference to have the same
+   sign in 2023 and in 2024; otherwise it is a tie and the disagreement is
+   printed.
+5. **One check against a changed city.** For each winter, the mean of our night
+   forecast over the mean measured is printed beside 2025's 0.82. The inventory
+   is the 2025 one; if a winter is far from it (outside 0.6 to 1.1) the loss
+   would be the inventory's, not the model's, and the text says so.
+6. **Seen or not.** Before downloading, `datos` writes down whether any of these
+   winters was ever looked at by anyone on the project. If one was, it is
+   calibration, as the 2025 report weeks are.
+7. **What may leave the bench.** Verdicts and whole-winter errors, as now. No
+   SINCA reading is committed; the new files go in `DATA.md` with their licence
+   (SINCA: no open licence, bench only; CAMS and Open-Meteo: CC BY 4.0, with the
+   Copernicus notice).
+8. **The page.** `advice_allowed` stays false unless the model beats all three
+   rivals (yesterday, hourly mean, CAMS) with this rule.
+
+## Answer to rule 6, written before downloading
+
+`datos`, 2026-12-29: its cache and commits hold no SINCA, CAMS or weather reading
+of 2023 or 2024 (the `openaq` files numbered 2023 and 2024 are location ids from
+2025-07-03, not years). It cannot vouch for what other roles may have read in
+reports or news. `motor` has read nothing of those winters. Cost given by
+`datos`: one winter with one setting is one thread, about 94 minutes on a loaded
+machine; two winters in parallel, two threads, 1.5 to 2 hours.

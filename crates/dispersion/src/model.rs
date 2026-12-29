@@ -134,6 +134,12 @@ impl Model {
                 ..AdjustOptions::default()
             },
         );
+        // A wind that is not a number would move every particle to nowhere and the
+        // hour would still come back as if it had worked.
+        let finite = |a: &[f32]| a.iter().all(|v| v.is_finite());
+        if !(finite(&wind.u) && finite(&wind.v) && finite(&wind.omega)) {
+            return Err(InputError("wind"));
+        }
         let flow = ValleyFlow {
             field: &wind,
             stability,

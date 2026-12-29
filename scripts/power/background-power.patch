@@ -1,0 +1,68 @@
+diff --git i/crates/pipeline/src/background.rs w/crates/pipeline/src/background.rs
+index 8e367db..6f1ab19 100644
+--- i/crates/pipeline/src/background.rs
++++ w/crates/pipeline/src/background.rs
+@@ -173,12 +173,63 @@ fn against(fit: &Fit, ours: usize, rival: usize) {
+     println!();
+ }
+ 
++
++/// Scratch: how many nights tell a gain of `delta` from nothing.
++pub fn power(fit: &Fit) {
++    let ours = FLOOR;
++    for rival in 0..=MODEL {
++        // Per night: hours, and the sum of squared-error differences.
++        let mut nights: BTreeMap<i64, (f64, f64, f64, f64)> = BTreeMap::new();
++        for s in fit.samples.iter().filter(|s| !chooses(s.night)) {
++            let e = nights.entry(s.night).or_default();
++            let (a, b) = (s.forecasts[ours] - s.observed, s.forecasts[rival] - s.observed);
++            e.0 += 1.0;
++            e.1 += a * a - b * b;
++            e.2 += a * a;
++            e.3 += b * b;
++        }
++        let tot = nights.values().fold((0.0, 0.0, 0.0, 0.0), |t, e| (t.0 + e.0, t.1 + e.1, t.2 + e.2, t.3 + e.3));
++        let (ra, rb) = ((tot.2 / tot.0).sqrt(), (tot.3 / tot.0).sqrt());
++        let delta_mse = tot.1 / tot.0;
++        let diff = ra - rb;
++        // Linearised: rmse_a - rmse_b ~ (mean of per-hour d) / (2 rmse), d_i - delta n_i.
++        let scale = 2.0 * (ra + rb) / 2.0;
++        let se = |groups: Vec<(f64, f64)>| {
++            let g = groups.len() as f64;
++            let nbar = groups.iter().map(|x| x.0).sum::<f64>() / g;
++            let terms: Vec<f64> = groups.iter().map(|x| (x.1 - delta_mse * x.0) / nbar / scale).collect();
++            let m = terms.iter().sum::<f64>() / g;
++            let var = terms.iter().map(|t| (t - m).powi(2)).sum::<f64>() / (g - 1.0);
++            ((var / g).sqrt(), (var).sqrt())
++        };
++        let by_night: Vec<(f64, f64)> = nights.values().map(|e| (e.0, e.1)).collect();
++        let mut weeks: BTreeMap<i64, (f64, f64)> = BTreeMap::new();
++        for (n, e) in &nights {
++            let w = weeks.entry(n / 7).or_default();
++            w.0 += e.0;
++            w.1 += e.1;
++        }
++        let by_week: Vec<(f64, f64)> = weeks.values().copied().collect();
++        let (se_n, sd_n) = se(by_night.clone());
++        let (se_w, sd_w) = se(by_week.clone());
++        // per-group SD is of one group's term; nights needed for effect d at 80 % power, 5 % two-sided.
++        let need = |d: f64, sd: f64| (2.8 * sd / d).powi(2);
++        let wk_nights = by_night.len() as f64 / by_week.len() as f64;
++        print!("POWER {:<20} diff {:+.2} (nights {}, weeks {}) se_nights {:.2} se_weeks {:.2} half95 {:.1}/{:.1}", NAMES[rival], diff, by_night.len(), by_week.len(), se_n, se_w, 1.96 * se_n, 1.96 * se_w);
++        for d in [2.0, 3.0, 5.0] {
++            print!(" | d={d}: nights {:.0}, weeks-> {:.0} nights", need(d, sd_n), need(d, sd_w) * wk_nights);
++        }
++        println!();
++    }
++}
++
+ /// Prints the rule's tables and checks.
+ pub fn report(w: &Winter) {
+     if w.model.is_none() {
+         return;
+     }
+     let fit = with_background(w);
++    power(&fit);
+     let count = |choosing: bool| {
+         let mut nights: Vec<i64> = fit
+             .samples
