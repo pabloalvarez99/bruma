@@ -17,7 +17,7 @@ export function findPlace<T extends { name: string }>(places: T[], typed: string
   const q = plain(typed);
   const place = places.find((p) => p.name === typed) ?? places.find((p) => plain(p.name) === q) ?? null;
   const like = place || q.length < 3 ? [] : [...new Set(places.filter((p) => plain(p.name).includes(q)).map((p) => p.name))];
-  return { place, like: like.sort((a, b) => a.localeCompare(b, "es")).slice(0, 5) };
+  return { place, like: like.sort((a, b) => a.localeCompare(b, "es")) };
 }
 
 /** Alphabetical, one row per name. Some are mapped as two points: the worse one is shown, and none if either lacks a figure. */

@@ -386,7 +386,8 @@ function drawPlace() {
     if (!unmatched) { el.textContent = tx.pick; return; }
     // Never the last neighbourhood's answer under another name.
     el.replaceChildren(paragraph(tx.notFound(unmatched.typed)), ...(unmatched.like.length ? [paragraph(tx.didYouMean)] : []),
-      ...unmatched.like.map((name) => Object.assign(document.createElement("button"), { type: "button", textContent: name, onclick: () => choose(name) })));
+      ...unmatched.like.slice(0, 5).map((name) => Object.assign(document.createElement("button"), { type: "button", textContent: name, onclick: () => choose(name) })),
+      ...(unmatched.like.length > 5 ? [paragraph(tx.more)] : []));
     return;
   }
   const barrio = nearest(places, picked.lon, picked.lat);
