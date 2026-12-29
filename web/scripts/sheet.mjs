@@ -9,6 +9,8 @@ await page.send("Page.enable");
 await page.send("Page.navigate", { url: page.url + "hoja.html" });
 await page.until(`document.readyState === "complete" && !!document.querySelector("footer")`);
 const wrong = [];
+// Measured with a wide font, as narrow.mjs does: the one at home may be.
+await page.value(`document.head.insertAdjacentHTML("beforeend", '<style>body { font-family: "DejaVu Sans", Verdana, monospace !important }</style>')`);
 await page.send("Emulation.setEmulatedMedia", { media: "print" });
 // A CSS point is 4/3 of a CSS pixel.
 const small = await page.value(`[...document.querySelectorAll("h1, .steps li, .call")]
