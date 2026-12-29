@@ -234,8 +234,9 @@ fn warnings(cache: &Path, years: &str) -> Result<(), Box<dyn Error>> {
         }
         let scored = run(year)?;
         if scored.model.is_none() {
-            println!("{year}: no ERA5 run in the cache; not scored.");
-            continue;
+            // A winter that was asked for and has no run is a fault, not a
+            // smaller table: the script lists the winters it did not run.
+            return Err(format!("no ERA5 run of {year} in the cache; it was asked for").into());
         }
         let index = i64::try_from(others.len())? + 1;
         others.push(warnrun::winter_rows(
