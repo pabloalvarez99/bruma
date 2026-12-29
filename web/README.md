@@ -1,7 +1,7 @@
 # bruma web
 
 Static page: Vite and strict TypeScript, data decoding and drawing in a Worker, the wind exercise
-running our Rust model as WebAssembly, offline after the first visit.
+running our Rust model as WebAssembly (both off for now, see below), offline after the first visit.
 
     npm ci && npm run dev
 
@@ -23,7 +23,7 @@ and MINSAL, each with its link and the date they were read. Do not paraphrase or
 text at 200 % scrolls sideways, if the page does not reload offline, or if the first visit on slow
 3G passes 150 kB, 4 s to the advice or 9 s to the map. By hand, against a
 served build: `scripts/shot.mjs` (screenshots), `scripts/drag.mjs` (wind exercise timing with a
-slowed CPU).
+slowed CPU; only with the exercises on).
 
 `confianza.html` shows `public/data/temuco/scores.json` (format in the contract). It refuses a result that lacks any of the three rivals, and says so when one of them beats the model.
 
@@ -33,5 +33,9 @@ slowed CPU).
 `scripts/tonight.mjs` checks that the three steps for tonight come first. Its screen reader check reads
 Chromium's accessibility tree only: it has not been tried with TalkBack or VoiceOver, nor on a real phone.
 A forecast made more than six hours ago, or that does not say when, is not shown.
-A neighbourhood more than 1 km from a station is told "not known", with no figure; the smoke on the map
-still covers it.
+The map is coloured only within 1 km of a station (of an example point, in the example), with that
+reading; everywhere else it is hatched grey and the neighbourhood is told "not known".
+`scripts/cover.mjs` fails if the map and the words disagree on any neighbourhood.
+Nothing the model computes between stations is drawn: the smoke layer and the wind and stove
+exercises stay off (`MODEL_BETWEEN_STATIONS` in `src/barrios.ts`) until the hide-one-station test of
+`docs/where-it-helps-protocol.md` is passed and its error is shown.

@@ -1,14 +1,14 @@
 import { mayAlarm, sendAlarm, thisPhone } from "./alarm.ts";
 import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
-import { hasStation, UNKNOWN } from "./barrios.ts";
+import { hasStation, MODEL_BETWEEN_STATIONS, NEAR_KM, UNKNOWN } from "./barrios.ts";
 import { card } from "./card.ts";
-import { DAY, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
+import { DAY, fill, HATCH, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, unusable, type Manifest, type Place } from "./data.ts";
 import { checkScores, provenBetter } from "./scores.ts";
 import { keep, stored } from "./store.ts";
 import { EXAMPLE, NOT_BETTER, startLang, TEXT, type Lang } from "./i18n.ts";
-import { amount, byName } from "./places-list.ts";
+import { byName } from "./places-list.ts";
 import { chooseStoves, comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
 import type { Answer, Job } from "./model.worker.ts";
 import type { Reply, Request } from "./worker.ts";
@@ -58,7 +58,6 @@ let progress = "";
 let model: Worker | null = null;
 let modelBusy = false;
 let modelled: number[][] | null = null;
-let atPlaces: (number[] | null)[] | null = null;
 
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 const ask = (r: Request) => worker.postMessage(r);
@@ -70,7 +69,7 @@ let ticking: number | undefined;
 /** The smoke is on the map, or there is none and the map says so. */
 function reveal() {
   $("#map").classList.add("loaded");
-  $("#blow").hidden = !exercise;
+  $("#blow").hidden = !(MODEL_BETWEEN_STATIONS && exercise);
   showFlag();
 }
 
@@ -102,7 +101,7 @@ function askRelief() {
 }
 
 function askSmoke() {
-  if (!manifest.smoke || !ready || aim) return;
+  if (!MODEL_BETWEEN_STATIONS || !manifest.smoke || !ready || aim) return;
   if (busy) { dirty = true; return; }
   busy = true;
   ask({ type: "smoke", w: 360, h: 294, time, drift, color: smokeColor(night()) });
@@ -128,7 +127,8 @@ function drawMap() {
   ctx.globalAlpha = dusk;
   ctx.drawImage(nightLayer, 0, 0, canvas.width, canvas.height);
   ctx.globalAlpha = 1;
-  if (!aim && manifest.smoke) ctx.drawImage(smokeLayer, 0, 0, canvas.width, canvas.height);
+  if (!MODEL_BETWEEN_STATIONS) drawCover(Math.round(time), k);
+  else if (!aim && manifest.smoke) ctx.drawImage(smokeLayer, 0, 0, canvas.width, canvas.height);
   if ((aim || swap) && computed) ctx.drawImage(windLayer, 0, 0, canvas.width, canvas.height);
   if (swap) {
     ctx.fillStyle = paleness(dusk) > 0.5 ? "#86c7ee" : "#14537a";
@@ -142,7 +142,7 @@ function drawMap() {
     label(name, x, y, 13 * k);
   }
   if (manifest.kind === "example") label(words().invented, canvas.width / 2, 16 * k, 13 * k);
-  if (!manifest.smoke) label(words().noSmokeLabel, canvas.width / 2, canvas.height / 2, 22 * k);
+  if (MODEL_BETWEEN_STATIONS && !manifest.smoke) label(words().noSmokeLabel, canvas.width / 2, canvas.height / 2, 22 * k);
   // Measurements belong to what happened, not to the exercise.
   const t = Math.round(time);
   if (aim) drawArrow(aim, k);
@@ -150,7 +150,7 @@ function drawMap() {
     const [x, y] = project(s.lon, s.lat);
     const v = s.pm25[t];
     ctx.beginPath();
-    ctx.arc(x, y, 15 * k, 0, 2 * Math.PI);
+    ctx.arc(x, y, 12 * k, 0, 2 * Math.PI);
     ctx.fillStyle = color("--paper");
     ctx.fill();
     ctx.lineWidth = 2 * k;
@@ -159,13 +159,41 @@ function drawMap() {
     ctx.fillStyle = color("--ink");
     ctx.font = `600 ${12 * k}px system-ui, sans-serif`;
     ctx.fillText(v == null ? "–" : String(Math.round(v)), x, y + 4 * k);
-    if (words().circle) label(words().circle, x, y - 19 * k, 11 * k);
+    if (words().circle) label(words().circle, x, y - 23 * k, 11 * k);
   }
   if (picked && !swap) {
     const [x, y] = project(picked.lon, picked.lat);
     ctx.lineWidth = 3 * k;
     ctx.strokeStyle = paleness(dusk) > 0.5 ? NIGHT.ink : DAY.ink;
     ctx.strokeRect(x - 7 * k, y - 7 * k, 14 * k, 14 * k);
+  }
+}
+
+/** Grey hatching everywhere, and a disc of colour only where a reading reaches. */
+function drawCover(t: number, k: number) {
+  const { width: w, height: h } = canvas;
+  ctx.fillStyle = HATCH.ground;
+  ctx.fillRect(0, 0, w, h);
+  ctx.beginPath();
+  for (let x = -h; x < w; x += 8 * k) {
+    ctx.moveTo(x, h);
+    ctx.lineTo(x + h, 0);
+  }
+  ctx.lineWidth = 2.5 * k;
+  ctx.strokeStyle = HATCH.stripe;
+  ctx.stroke();
+  const [west, south, east, north] = manifest.bbox;
+  for (const s of manifest.stations) {
+    const v = s.pm25[t];
+    if (v == null) continue;
+    const [x, y] = project(s.lon, s.lat);
+    // The same flat-earth kilometres that nearest() measures with.
+    const rx = (NEAR_KM / (111.32 * Math.cos((s.lat * Math.PI) / 180)) / (east - west)) * w;
+    const ry = (NEAR_KM / 111.2 / (north - south)) * h;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI);
+    ctx.fillStyle = fill(v);
+    ctx.fill();
   }
 }
 
@@ -405,9 +433,9 @@ function drawChart() {
 /** Written only while open: a few hundred rows that follow the hour. */
 function drawList() {
   const el = $<HTMLDetailsElement>("#list"), tx = words();
-  el.hidden = !atPlaces;
+  el.hidden = !places.length;
   el.querySelector("summary")!.textContent = tx.list;
-  if (!el.open || !atPlaces) return;
+  if (!el.open || el.hidden) return;
   const t = Math.round(time), key = `${t} ${lang}`;
   if (el.dataset.shown === key) return;
   el.dataset.shown = key;
@@ -416,17 +444,19 @@ function drawList() {
   const head = el.querySelectorAll("th");
   head[0]!.textContent = tx.listPlace;
   head[1]!.textContent = tx.listValue;
-  const rows = byName(places, atPlaces.map((s) => s?.[t] ?? null), lang);
+  // What the map shows at each point: the reading that reaches it, or nothing.
+  const read = places.map((p) => {
+    const s = nearest(manifest.stations, p.lon, p.lat)!;
+    return hasStation(s.km) ? s.item.pm25[t] ?? null : null;
+  });
+  const rows = byName(places, read, lang);
   el.querySelector("tbody")!.replaceChildren(...rows.map(({ name, v }) => {
     const row = document.createElement("tr");
     const th = Object.assign(document.createElement("th"), { scope: "row", textContent: name });
     let text = tx.noData;
     const at = places.find((p) => p.name === name)!;
     if (!hasStation(nearest(manifest.stations, at.lon, at.lat)!.km)) text = UNKNOWN[lang].short;
-    else if (v != null) {
-      const a = amount(v, manifest.smoke!.max_ugm3);
-      text = ("below" in a ? tx.below(a.below) : "atLeast" in a ? tx.atLeast(a.atLeast) : tx.about(a.about)) + mark();
-    }
+    else if (v != null) text = `${Math.round(v)}${mark()}`;
     row.append(th, Object.assign(document.createElement("td"), { textContent: text }));
     return row;
   }));
@@ -524,7 +554,7 @@ function render() {
   const sample = places.find((p) => p.name === "Pueblo Nuevo") ?? places[0];
   $<HTMLInputElement>("#find").placeholder = sample ? tx.example_(sample.name) : "";
   $("#about summary").textContent = tx.how;
-  $("#about p").textContent = `${tx.howText(NORM_UGM3)} ${tx.softened}`;
+  $("#about p").textContent = `${tx.howText(NORM_UGM3)}${MODEL_BETWEEN_STATIONS ? ` ${tx.softened}` : ""}`;
   $("#about ul").replaceChildren(...manifest.sources.map((s) => {
     const li = document.createElement("li");
     li.append(Object.assign(document.createElement("a"), { href: s.url, textContent: s.name }), `. ${s.license}. ${s.retrieved}.`);
@@ -565,13 +595,13 @@ async function start() {
     if (r.type === "ready") {
       ready = true;
       modelled = r.modelled;
-      atPlaces = r.atPlaces;
       drawList();
       drawChart();
       drawPlace();
-      askRelief();
-      askSmoke();
-      if (!manifest.smoke) reveal();
+      // The cover between stations is opaque: no relief or smoke would show through it.
+      if (MODEL_BETWEEN_STATIONS) { askRelief(); askSmoke(); }
+      else drawMap();
+      if (!MODEL_BETWEEN_STATIONS || !manifest.smoke) reveal();
       return;
     }
     const target = r.type === "smoke" ? smokeLayer : r.night ? nightLayer : reliefLayer;
@@ -585,7 +615,7 @@ async function start() {
       if (dirty) { dirty = false; askSmoke(); }
     }
   };
-  ask({ type: "load", base: new URL(BASE, location.href).href, manifest, places });
+  ask({ type: "load", base: new URL(BASE, location.href).href, manifest });
   // The chosen neighbourhood is remembered on this phone only.
   const find = $<HTMLInputElement>("#find");
   const choose = (name: string) => {
@@ -641,6 +671,7 @@ async function start() {
 }
 
 function smokeFlag(tx: ReturnType<typeof words>): string {
+  if (!MODEL_BETWEEN_STATIONS) return tx.cover;
   if (manifest.kind === "example") return tx.modelled;
   if (manifest.kind === "illustration") return tx.illustration;
   if (!manifest.smoke) return tx.noSmoke;
