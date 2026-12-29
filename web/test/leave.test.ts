@@ -57,8 +57,8 @@ test("on paper, the page of the signs carries its own source and date: it may be
 
 // Somebody may read only one of these four places, or find only that sheet on the wall.
 const leaveNow = {
-  es: "Humo de incendio: sal ya si te lo piden (también por Alerta SAE) o si notas UNA sola de estas señales: humo denso, poca visibilidad, olor fuerte a humo, te cuesta respirar, te arden los ojos o la garganta, cenizas, brasas o pavesas, viento que empuja el humo hacia ti, fuego cerca o que avanza hacia ti, o focos nuevos, calor intenso o ruido de fuego.",
-  en: "Wildfire smoke: get out now if you are told to (also by an SAE alert) or if you notice a SINGLE one of these signs: dense smoke, poor visibility, a strong smell of smoke, trouble breathing, stinging eyes or throat, ash, embers or burning fragments, wind pushing the smoke towards you, fire nearby or moving towards you, or new fires, intense heat or the noise of fire."
+  es: "Humo de incendio: sal ya si te lo piden (también por Alerta SAE) o si notas UNA sola de estas señales: humo denso, poca visibilidad, olor fuerte a humo, te cuesta respirar, te arden los ojos o la garganta, cenizas, brasas o pavesas, viento que empuja humo, cenizas o pavesas hacia ti, aunque todavía no caigan, fuego cerca o que avanza hacia ti, o focos nuevos, calor intenso del fuego o su ruido.",
+  en: "Wildfire smoke: get out now if you are told to (also by an SAE alert) or if you notice a SINGLE one of these signs: dense smoke, poor visibility, a strong smell of smoke, trouble breathing, stinging eyes or throat, ash, embers or burning fragments, wind pushing smoke, ash or burning fragments towards you, even if none has landed yet, fire nearby or moving towards you, or new fires, intense heat from the fire, or its noise."
 };
 
 test("the line that sends people out is one and the same in all four places, and names every sign", () => {
@@ -69,9 +69,9 @@ test("the line that sends people out is one and the same in all four places, and
   assert.deepEqual(english, [leaveNow.en, leaveNow.en]);
   // SENAPRED's six signs, and its order to evacuate.
   for (const words of ["Alerta SAE", "humo denso", "poca visibilidad", "olor fuerte a humo", "te cuesta respirar", "arden los ojos o la garganta",
-    "cenizas, brasas o pavesas", "viento que empuja el humo", "fuego cerca", "avanza hacia ti", "focos nuevos", "calor intenso", "ruido de fuego"]) assert.ok(leaveNow.es.includes(words), words);
+    "cenizas, brasas o pavesas", "viento que empuja humo, cenizas o pavesas hacia ti, aunque todavía no caigan", "fuego cerca", "avanza hacia ti", "focos nuevos", "calor intenso del fuego o su ruido"]) assert.ok(leaveNow.es.includes(words), words);
   for (const words of ["SAE alert", "dense smoke", "poor visibility", "strong smell of smoke", "trouble breathing", "eyes or throat",
-    "ash, embers or burning fragments", "wind pushing the smoke", "fire nearby", "moving towards you", "new fires", "intense heat", "noise of fire"]) assert.ok(leaveNow.en.includes(words), words);
+    "ash, embers or burning fragments", "wind pushing smoke, ash or burning fragments towards you, even if none has landed yet", "fire nearby", "moving towards you", "new fires", "intense heat from the fire, or its noise"]) assert.ok(leaveNow.en.includes(words), words);
 });
 
 test("every sheet gives 131 before Salud Responde, and the page does so at the top", () => {
@@ -83,17 +83,30 @@ test("every sheet gives 131 before Salud Responde, and the page does so at the t
   }
 });
 
-// What no sheet may lose to make room, by its words.
+// What may not be lost to make room, by its words: on each sheet, and on the page in each language.
+const symptoms = "dolor de cabeza, mareos, náuseas, confusión o debilidad";
+const also = "Si alguien no puede moverse solo, pide ayuda por él a esos números y a los vecinos.";
+const dry = "Use siempre leña seca", smoking = "No fume al interior de su casa", draught = "Nunca cierre completamente el tiraje de su calefactor.";
+const heat = "Si no se puede estar al interior del inmueble por altas temperaturas";
 const kept = [
-  [leaveNow.es, "131 (SAMU)", "Se recomienda en días de preemergencia", "Nunca cierre completamente el tiraje de su calefactor.", "sal al aire libre y llama al 131", "No uses braseros en lugares cerrados", "es un gas venenoso"],
-  ["131 (SAMU)", ...signs, "EVACUE", "130", "132", "133", "No regreses por objetos personales", "pide ayuda ya", "Si no hay salida"],
-  [leaveNow.es, "131 (SAMU)", "quédate adentro", "Protege tus vías respiratorias (boca y nariz), usa mascarill", "concurre a un servicio de urgencias", "dolor de pecho"]
+  [leaveNow.es, "131 (SAMU)", "Se recomienda en días de preemergencia", draught, dry, smoking, symptoms, "salgan todos al aire libre y llamen al 131", "No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales.", "es un gas venenoso"],
+  ["131 (SAMU)", ...signs, "Pavesas: Corresponden", "EVACUE", "130", "132", "133", "No regreses por objetos personales", "pide ayuda ya", also, "Si no hay salida"],
+  [leaveNow.es, "131 (SAMU)", "quédate adentro", heat, "En lo posible, intenta trasladarse", "Protege tus vías respiratorias (boca y nariz), usa mascarill", "concurre a un servicio de urgencias", "dolor de pecho"]
+];
+const onThePage = [
+  leaveNow.es, "131 (SAMU)", symptoms, "salgan todos al aire libre y llamen al 131", "No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales.", draught, dry, smoking, also, heat,
+  leaveNow.en, "if you notice a single one of these signs", "headache, dizziness, nausea, confusion or weakness", "everyone get outside and call 131",
+  "Do not use braziers in closed places: the gases from combustion can be fatal.", "If someone cannot move on their own, ask those numbers and the neighbours for help for them.", "high temperatures of summer", "go to an emergency service"
 ];
 
-test("each sheet names what it may never be without", () => {
+test("each sheet, and the page in both languages, names what it may never be without", () => {
   const sheets = read("hoja.html").replace(/<head>[\s\S]*<\/head>/, "").split('<section class="wildfire"').map(bare);
   assert.equal(sheets.length, kept.length);
   kept.forEach((list, i) => { for (const words of list) assert.ok(sheets[i]!.includes(words), `sheet ${i + 1}: ${words}`); });
+  for (const words of onThePage) assert.ok(said("humo.html").includes(words), `humo.html: ${words}`);
+  assert.doesNotMatch(said("humo.html"), /found no official carbon monoxide advice|you see a single one/);
+  // The meaning of «pavesas» is inside the list of signs, so no page break can take it away.
+  assert.ok(part("hoja.html", "go").indexOf("Pavesas: Corresponden") < part("hoja.html", "go").indexOf(signs[3]!));
 });
 
 test("part B begins with its condition, and comes after part A", () => {
@@ -126,7 +139,7 @@ test("the guide and the sheets say the same, in the same order", () => {
   let from = 0;
   // The sheet is a selection: every quote of it is in the guide, in the guide's order.
   for (const quote of order("hoja.html")) {
-    // A footnote: on paper it closes part A, so that the signs stay on the first side.
+    // A footnote: on paper it sits under its own sign, not after the last one.
     if (quote.startsWith("«Pavesas")) { assert.ok(guide.includes(quote)); continue; }
     const at = guide.indexOf(quote, from);
     assert.ok(at >= 0, `missing or out of order: ${quote}`);

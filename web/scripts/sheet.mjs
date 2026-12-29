@@ -28,7 +28,7 @@ for (const [name, paperWidth, paperHeight] of [["carta", 8.5, 11], ["oficio", 8.
   if (process.env.KEEP) writeFileSync(`${process.env.KEEP}/hoja-${name}.pdf`, pdf);
   const pages = pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length;
   // A page that spills over shows as one more.
-  if (pages !== 5) wrong.push(`${name}: ${pages} pages`);
+  if (pages !== 6) wrong.push(`${name}: ${pages} pages`);
   const texts = pageTexts(pdf);
   // Read wrong, every page would pass for having nothing to source.
   if (texts.length !== pages || !texts.some((t) => t.includes("Humodensoybajo")) || texts.some((t) => t.includes("\uFFFD")))
@@ -42,5 +42,5 @@ for (const [name, paperWidth, paperHeight] of [["carta", 8.5, 11], ["oficio", 8.
   }
 }
 await page.close();
-console.log(wrong.length ? `printed sheet FAILED: ${wrong.join(", ")}` : "printed sheets: wood smoke, leaving on two, distant smoke on two, each with 8 % to spare on carta, oficio and A4, main steps at 22 pt or more");
+console.log(wrong.length ? `printed sheet FAILED: ${wrong.join(", ")}` : "printed sheets: wood smoke on two, wildfire A and B on two each, each with 8 % to spare on carta, oficio and A4, main steps at 22 pt or more");
 process.exit(wrong.length ? 1 : 0);

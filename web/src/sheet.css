@@ -30,7 +30,7 @@ cite { font-style: normal; font-size: 9pt; }
 .wildfire h1 { font-size: 24pt; line-height: 1.05; }
 .fire .turn { border-top: 1pt solid #000; margin: 0; }
 .next { break-before: page; }
-.wildfire .source { font-size: 8pt; }
-.fire #gloss { font-size: 11pt; }
+.source { font-size: 8pt; }
+#gloss { display: block; font-size: 11pt; }
 @media screen { .wildfire { border-top: 3pt solid #000; margin-top: 2rem; } }
 @media print { body { padding: 0; max-width: none; } .screen { display: none; } a { text-decoration: none; } }
