@@ -1,0 +1,157 @@
+//! `bruma-eval CACHE_DIR [--unseal-2026 "reason"]`: prints how the model and
+//! its rivals did on every winter night. Without the option only the
+//! calibration winter (2025) is read. With it, 2026 is scored; that is meant to
+//! be done once, at the end, and is written down (`docs/test-winter.md`).
+//! Calm-air candidates found in the cache are compared as
+//! `docs/bench-protocol.md` says.
+
+use bruma_pipeline::bench::{
+    BAD_UGM3, CANDIDATES, Sample, Series, Winter, chooses, emission_factor, names, samples, score,
+};
+use bruma_pipeline::episode::{series, unix};
+use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, measurements, read_json};
+use bruma_pipeline::seal::{Key, unseal};
+use std::error::Error;
+use std::fs;
+use std::path::Path;
+
+fn winter(cache: &Path, year: i64, key: Option<&Key>) -> Result<Winter, Box<dyn Error>> {
+    let cams = read_json(
+        &cache.join(format!("openmeteo/cams_winter_{year}.json")),
+        key,
+    )?;
+    let model = hindcast(cache, &year.to_string())?;
+    // Nights from 2 April, which has a day before it, to 29 September.
+    let first = unix(year, 4, 2, 0) - UTC_OFFSET_S;
+    Ok(Winter {
+        first,
+        nights: (unix(year, 9, 30, 0) - UTC_OFFSET_S - first) / 86_400,
+        observed: measurements(cache, year, key)?,
+        cams: series(&cams, "pm2_5"),
+        model,
+    })
+}
+
+fn hindcast(cache: &Path, name: &str) -> Result<Option<Series>, Box<dyn Error>> {
+    match fs::read_to_string(cache.join(format!("model/{name}.csv"))) {
+        Ok(csv) => Ok(Some(model_series(&csv)?)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Each candidate on the nights that choose and on the others, with the one
+/// emission factor fitted on the former.
+fn candidates(cache: &Path) -> Result<(), Box<dyn Error>> {
+    const MODEL: usize = 4;
+    let choosing = |s: &Sample| chooses(s.night);
+    let held_out = |s: &Sample| !chooses(s.night);
+    let mut header = false;
+    for (name, ..) in CANDIDATES {
+        let mut w = winter(cache, 2025, None)?;
+        let Some(series) = hindcast(cache, &format!("2025-{name}"))? else {
+            continue;
+        };
+        w.model = Some(series);
+        let s = samples(&w, &w);
+        let k = emission_factor(&s, MODEL, &choosing);
+        if !header {
+            println!(
+                "\nCalm-air candidates, whole night, RMSE (CSI). Factor fitted on the choosing weeks.\n{:<10} {:>6} {:>14} {:>14} {:>14} {:>14}",
+                "candidate", "factor", "choose, as is", "choose, x", "other, as is", "other, x"
+            );
+            header = true;
+        }
+        let cell = |scale, keep: &dyn Fn(&Sample) -> bool| {
+            let x = score(&s, MODEL, scale, keep);
+            format!("{:.1} ({:.2})", x.rmse, x.csi)
+        };
+        println!(
+            "{name:<10} {k:>6.2} {:>14} {:>14} {:>14} {:>14}",
+            cell(1.0, &choosing),
+            cell(k, &choosing),
+            cell(1.0, &held_out),
+            cell(k, &held_out)
+        );
+    }
+    Ok(())
+}
+
+/// The file `bruma-hindcast` writes: `time,<station>,<station>,<station>`.
+fn model_series(csv: &str) -> Result<Series, Box<dyn Error>> {
+    let mut out: Series = vec![Default::default(); STATIONS.len()];
+    for line in csv.lines().skip(1) {
+        let mut cells = line.split(',');
+        let time: i64 = cells.next().ok_or("empty model row")?.parse()?;
+        for station in &mut out {
+            station.insert(time, cells.next().ok_or("short model row")?.parse()?);
+        }
+    }
+    Ok(out)
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let (cache, reason) = match args.as_slice() {
+        [cache] => (cache, None),
+        [cache, flag, reason] if flag == "--unseal-2026" => (cache, Some(reason)),
+        _ => return Err("usage: bruma-eval CACHE_DIR [--unseal-2026 REASON]".into()),
+    };
+    let test = reason.is_some();
+    let key = reason.map(|r| unseal(r)).transpose()?;
+    let cache = Path::new(cache);
+    let calibration = winter(cache, 2025, None)?;
+    let scored = if test {
+        winter(cache, 2026, key.as_ref())?
+    } else {
+        winter(cache, 2025, None)?
+    };
+    let s = samples(&calibration, &scored);
+    let with_model = calibration.model.is_some() && scored.model.is_some();
+    println!(
+        "{}, nights 18:00-10:00, {} station-hours, all forecasts on the same ones.",
+        if test {
+            "TEST winter 2026"
+        } else {
+            "Calibration winter 2025 (each night left out of its own fit)"
+        },
+        s.len()
+    );
+    println!("Errors in µg/m³. Bad hour: {BAD_UGM3} µg/m³ or more.");
+    if !with_model {
+        println!("No model hindcast in the cache: rivals only.");
+    }
+    type Keep = fn(&Sample) -> bool;
+    let mut parts: Vec<(&str, Keep)> = vec![
+        ("whole night", |_| true),
+        ("18:00-23:00", |s| s.hour_of_night < 24),
+        ("00:00-05:00", |s| (24..30).contains(&s.hour_of_night)),
+        ("06:00-10:00", |s| s.hour_of_night >= 30),
+    ];
+    if test {
+        // 18 May 2026, counted from 2 April (`docs/test-winter.md`).
+        parts.push(("without 18 May", |s| s.night != 46));
+    }
+    for (title, keep) in parts {
+        println!(
+            "\n{title:<20} {:>6} {:>6} {:>6} {:>8} {:>8} {:>6}",
+            "RMSE", "MAE", "bias", "caught", "false", "CSI"
+        );
+        for (k, name) in names(with_model).iter().enumerate() {
+            let x = score(&s, k, 1.0, &keep);
+            println!(
+                "{name:<20} {:>6.1} {:>6.1} {:>6.1} {:>7.0}% {:>7.0}% {:>6.2}",
+                x.rmse,
+                x.mae,
+                x.bias,
+                100.0 * x.hit_rate,
+                100.0 * x.false_alarms,
+                x.csi
+            );
+        }
+    }
+    if !test {
+        candidates(cache)?;
+    }
+    Ok(())
+}

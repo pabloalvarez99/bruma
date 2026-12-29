@@ -84,3 +84,36 @@ fn a_calm_night_holds_more_smoke_than_a_windy_afternoon() {
     };
     assert_eq!(model.hour(&gap, &sources).unwrap_err().0, "u10");
 }
+
+#[test]
+fn the_town_floors_reach_the_stability_that_moves_the_particles() {
+    let night = HourlyMet {
+        time: 0,
+        u10: 0.3,
+        v10: 0.0,
+        u_top: 0.0,
+        v_top: 0.0,
+        z_top_m: 800.0,
+        t2m_c: 3.0,
+        t_top_c: 10.0,
+        cloud_cover: 0.3,
+        shortwave_w_m2: 0.0,
+        mixing_height_m: 15.0,
+    };
+    let run = |config: Config| {
+        let mut model = Model::new(Terrain::new(8, 8, 200.0, vec![0.0; 64]), config);
+        model.hour(&night, &[]).expect("complete input").stability
+    };
+    let as_is = run(Config::default());
+    let town = run(Config {
+        min_ustar: 0.2,
+        min_mixing_m: 120.0,
+        max_inv_l: 0.01,
+        ..Config::default()
+    });
+    assert!(as_is.mixing_height < 25.0 && as_is.ustar < 0.1 && as_is.inv_l > 0.03);
+    assert_eq!(
+        (town.ustar, town.mixing_height, town.inv_l),
+        (0.2, 120.0, 0.01)
+    );
+}

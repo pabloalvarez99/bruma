@@ -8,9 +8,10 @@ running our Rust model as WebAssembly, offline after the first visit.
 That serves the example night in `public/data/temuco/example`: real terrain and neighbourhood
 names, made-up stoves, weather and points, smoke computed by our model. It is what gets published.
 
-The measured night of 3 July 2025 stays on this machine, because SINCA publishes no open licence:
+The measured night of 3 July 2025 is not published, because SINCA publishes no open licence.
+`CACHE` is the directory filled by `scripts/fetch-data.sh`:
 
-    node scripts/import_episode.mjs ~/.cache/bruma 2025-07-03 public/data/temuco/2025-07-03
+    node scripts/import_episode.mjs "$CACHE" 2025-07-03 public/data/temuco/2025-07-03
     node scripts/build_example.mjs public/data/temuco/2025-07-03 public/data/temuco/example   # to remake the example
 
 `npm run dev` shows it when it is there. `npm run build` leaves it out unless `BRUMA_MEASURED=1`.

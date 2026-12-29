@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# Vendored with git subtree from terreno; it is its own workspace.
+exclude = ["crates/terreno"]
 
 [workspace.package]
 version = "0.1.0"
