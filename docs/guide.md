@@ -89,7 +89,7 @@ npm run dev
 
 `import_episode.mjs` averages the smoke onto the page's 48 x 39 grid and writes `manifest.json`, `smoke.gz` (`delta-gzip`), `terrain.bin`, `whatif.json` and `places.json`. `npm run build` leaves that night out of `dist/` unless `BRUMA_MEASURED=1`, because SINCA publishes no open licence for its readings. No script downloads the OpenStreetMap place names, so unless the cache already has them the list kept with the example is used.
 
-To remake the public example from the measured night, after `npm run dev` or `npm run build` has compiled `public/bruma.wasm`: `node scripts/build_example.mjs public/data/temuco/2025-07-03 public/data/temuco/example`. Only the terrain and the place names are copied, no measurement goes in. The committed example was made with an earlier version of the dispersion model, so remaking it today changes its figures. `kind: "illustration"` (synthetic smoke for interface work) is stripped from builds unless `BRUMA_ILLUSTRATION=1`.
+To remake the public example from the measured night, after `npm run dev` or `npm run build` has compiled `public/bruma.wasm`: `node scripts/build_example.mjs public/data/temuco/2025-07-03 public/data/temuco/example`. Only the terrain and the place names are copied, no measurement goes in. `kind: "illustration"` (synthetic smoke for interface work) is stripped from builds unless `BRUMA_ILLUSTRATION=1`.
 
 ### Verify offline reload and headless screenshots
 
