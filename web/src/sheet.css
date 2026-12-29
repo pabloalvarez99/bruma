@@ -19,7 +19,7 @@ ul { margin: 0; padding-left: 18pt; }
 cite { font-style: normal; font-size: 9pt; }
 /* Wildfire smoke, in the order to follow it. */
 .wildfire { break-before: page; }
-.fire { font-size: 17pt; line-height: 1.15; padding-left: 18pt; }
+.fire { font-size: 15.5pt; line-height: 1.15; padding-left: 18pt; }
 .fire li { margin-bottom: 3pt; }
 @media screen { .wildfire { border-top: 3pt solid #000; margin-top: 2rem; } }
 @media print { body { padding: 0; } .screen { display: none; } a { text-decoration: none; } }
