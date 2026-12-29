@@ -21,7 +21,7 @@ which commit.
    saying what it is and where it comes from (`--list-binaries --history`
    prints the lines). Nothing derived from readings is ever listed.
 4. `./ci.sh` passes (through the shared quota on the shared machine).
-5. Then the change goes to the queue Pablo approves.
+5. Then the change goes to the merge queue.
 
 What the GitHub self-test does: the binary list and the network-name rule, which
 need no readings. It does NOT compare with readings (they are not there) and

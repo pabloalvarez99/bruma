@@ -38,9 +38,10 @@ fb55ad7d032105ba7cabb83cf220655c4a0af41b62e548c22957112c081c4c79  crates/terreno
 # Example night: int16 terrain of the area, from the elevation model in DATA.md. No readings.
 724e56aca555cd6257ac6957ab4839eda5a0ace37b32e804395cf8fbd7d2e084  web/public/data/temuco/example/terrain.bin  # 94080 bytes
 
-# Screenshots of the page showing the invented example night (five versions in history). No readings.
+# Screenshots of the page showing the invented example night (six versions in history). No readings.
 299f843eae99d5f72563b3bba036bf815778ce6f7d58bbbe0694203372ec06d9  docs/screenshot.png  # 136164 bytes
 bc798eb980e33986ee1f34904b38aefeaf8652f311b447412f0233d322250802  docs/screenshot.png  # 134904 bytes
 cbd69b7de08c56031324b96e6c935ae018562f50621aa710340cff5540615bf3  docs/screenshot.png  # 522019 bytes
 d39f3eaa6c82520a46afdf90f8521b724dd55a0d3d718023808148d732669b5f  docs/screenshot.png  # 134895 bytes
 f9f274b84eac09fcbb769280849267246c121dcd27bb6a5159c91da9fc060af2  docs/screenshot.png  # 133296 bytes
+5be42411eccc9ebea1b1f64c3c399bc9449c5e3abb0e32741d42cb0d7c1a7c1f  docs/screenshot.png  # 141986 bytes
