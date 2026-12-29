@@ -20,6 +20,11 @@ yesterday, hourly mean, CAMS x factor, CAMS x hour factor.
 This mapping adds nothing to the rule; it says which paragraph goes out. All six
 verdicts are printed in every case.
 
+Decided by the orchestrator on 2026-12-29, before any figure: ERA5 does not
+change the rule, and even with a **Win** the page gives no warning until it has
+been tried with the forecast mixing height. So `advice_allowed` stays false
+whatever this run says.
+
 ## What every version carries (es)
 
 > Probamos en inviernos que no habíamos mirado (____ [inviernos con noches
@@ -52,7 +57,8 @@ verdicts are printed in every case.
 > En los inviernos probados, a bruma se le escaparon menos noches malas que a los
 > cuatro métodos simples que fijamos de antemano. Aun así se le escaparon ____
 > [perdidas] de ____ [malas]: que bruma no avise no significa que la noche vaya a
-> estar limpia.
+> estar limpia. Esta página todavía no avisa: antes hay que repetir la prueba
+> con la altura de mezcla pronosticada.
 
 **Tie**
 
@@ -84,7 +90,8 @@ resultado depende de cuántas veces avisa cada método.»
 >
 > **Win:** bruma missed fewer bad nights than the four simple methods we fixed
 > beforehand. It still missed ____ of ____: no warning from bruma does not mean
-> the night will be clean.
+> the night will be clean. This page does not warn yet: the test has first to be
+> repeated with the forecast mixing height.
 >
 > **Tie:** it could not be shown that bruma warns of bad nights better than the
 > simple methods. That does not show they warn equally well: these nights can
