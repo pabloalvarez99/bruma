@@ -16,7 +16,7 @@ use bruma_pipeline::episode::{date, series, unix};
 use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, measurements, read_json};
 use bruma_pipeline::scores::scores;
 use bruma_pipeline::seal::{Key, unseal};
-use bruma_pipeline::{helps, mixed};
+use bruma_pipeline::{background, helps, mixed};
 use std::error::Error;
 use std::fs;
 use std::path::Path;
@@ -250,6 +250,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             with_station(&calibration, &s);
             let at: Vec<(f64, f64)> = STATIONS.iter().map(|s| (s.2, s.3)).collect();
             helps::report(&calibration, &at);
+            background::report(&calibration);
         }
         candidates(cache)?;
     }

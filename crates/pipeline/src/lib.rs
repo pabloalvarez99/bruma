@@ -1,5 +1,6 @@
 //! Turns cached public data into the static files the page reads.
 
+pub mod background;
 pub mod bench;
 pub mod episode;
 pub mod grid;

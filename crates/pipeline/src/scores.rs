@@ -247,6 +247,7 @@ mod tests {
         (0..nights)
             .flat_map(|night| {
                 [(20, 200.0), (32, 50.0)].map(|(hour_of_night, model)| Sample {
+                    station: 0,
                     night: report_night(night),
                     hour_of_night,
                     observed: 100.0,
@@ -274,6 +275,7 @@ mod tests {
                 let swing = if night % 2 == 0 { 10.0 } else { -10.0 };
                 let (ours, theirs) = (156.7 + swing, 156.7 + gap - swing);
                 Sample {
+                    station: 0,
                     night: report_night(night),
                     hour_of_night: 20,
                     observed: 100.0,
@@ -309,6 +311,7 @@ mod tests {
     fn the_weeks_that_chose_are_left_out_until_the_test_winter() {
         let both: Vec<Sample> = (0..182)
             .map(|night| Sample {
+                station: 0,
                 night,
                 hour_of_night: 20,
                 observed: 100.0,
