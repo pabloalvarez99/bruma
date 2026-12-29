@@ -85,6 +85,13 @@ The 2026 files are sealed: see `docs/test-winter.md`.
 
 ## Outputs that must not be published yet
 
+**There is no permission to redistribute SINCA's measurements.** Ask again, and
+review this section and the git history, before the repository is made public.
+What may be shown meanwhile is how each method did against them, pooled over a
+whole winter: its error, how often it was right and over how many nights, naming
+SINCA as the source of the comparison. No series, no value of an hour or a day,
+no concentration average of a station, and nothing they can be computed from.
+
 `manifest.json` carries the SINCA series of the three stations. Until there is
 permission or an openly licensed copy, do not commit or publish it with those
 values.
