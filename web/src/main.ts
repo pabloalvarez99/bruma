@@ -547,6 +547,7 @@ function tonight() {
   $("#answer").textContent = unreviewed(new Date()) ? tx.answer : tx.answerDated;
   $("#official li:last-child span").textContent = tx.ill;
   $("#official .more").textContent = tx.guide;
+  $("#wild").textContent = tx.wild;
   sayNotBetter();
 }
 

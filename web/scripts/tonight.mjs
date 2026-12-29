@@ -85,5 +85,18 @@ for (const [today, stated] of [["2026-12-29", true], ["2030-05-01", false]]) {
   if (said.includes("abril") !== stated || said.includes("revisa las fechas") === stated) failures.push(`on ${today}: "${said}"`);
   await page.close();
 }
+// December is fire season: on a small phone, with no script and a wide font, the guide's
+// first screen says to leave and links to the wildfire part, in both languages.
+const small = await open();
+await small.send("Page.enable");
+await small.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 640, deviceScaleFactor: 1, mobile: true });
+await small.send("Emulation.setScriptExecutionDisabled", { value: true });
+await small.send("Page.navigate", { url: small.url + "humo.html" });
+await small.until(`document.readyState === "complete" && !!document.querySelector("#incendio")`);
+await small.value(`document.head.insertAdjacentHTML("beforeend", '<style>* { font-family: "DejaVu Sans", Verdana, monospace !important }</style>')`);
+await sleep(500);
+const strip = await small.value(`[...document.querySelectorAll('.alert a[href="#incendio"]')].map((a) => Math.round(a.getBoundingClientRect().bottom))`);
+if (strip.length !== 2 || strip.some((end) => end > 640)) failures.push(`the wildfire strip of the guide ends at ${strip} px of 640`);
+await small.close();
 console.log(failures.length ? `tonight FAILED\n${failures.join("\n")}` : "tonight: three steps on the first screen, also at 200 %; no figure away from a station");
 process.exit(failures.length ? 1 : 0);
