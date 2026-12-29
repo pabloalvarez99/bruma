@@ -1,0 +1,23 @@
+{
+  "comment": "The words that protect people. A copy on purpose: the page keeps its own, so deleting a warning there fails scripts/safety.mjs. `over` is what the words warn about: they may not sit lower than it.",
+  "texts": [
+    { "kind": "example", "page": "", "over": "#map canvas", "es": "Noche de ejemplo, inventada: no es un día real ni un pronóstico.", "en": "A made-up example night: not a real day and not a forecast." },
+    { "kind": "example", "page": "", "over": "#advice .open", "es": "En esta noche inventada convendría:", "en": "On this made-up night it would be best to:" },
+    { "kind": "example", "page": "", "over": "#list table", "state": "list", "es": "Noche de ejemplo: estufas y clima inventados.", "en": "Example night: made-up stoves and weather." },
+    { "kind": "unvalidated", "page": "", "over": "#map canvas", "es": "Humo calculado por el modelo, sin validar, con estufas y clima inventados.", "en": "Smoke computed by the model, not validated, with made-up stoves and weather." },
+    { "kind": "unvalidated", "page": "", "over": "#map canvas", "state": "swap", "es": "Ejercicio con modelo sin validar", "en": "An exercise with an unvalidated model" },
+    { "kind": "limit", "page": "", "over": "#place p:nth-of-type(2)", "state": "place", "es": "Todavía no damos consejos por barrio: el modelo no está validado.", "en": "No neighbourhood advice yet: the model is not validated." },
+    { "kind": "limit", "page": "", "over": "#map canvas", "state": "wind", "es": "Ejercicio, no es un pronóstico", "en": "An exercise, not a forecast" },
+    { "kind": "limit", "page": "", "over": "#map canvas", "state": "wind", "es": "No decidas nada con esto.", "en": "Decide nothing from this." },
+    { "kind": "authority", "page": "", "over": "#advice .open", "href": "https://airechile.mma.gob.cl/", "es": "Aviso oficial de hoy (MMA)", "en": "Today's official notice (Chile's Environment Ministry)" },
+    { "kind": "authority", "page": "", "over": "#advice .open", "href": "https://airechile.mma.gob.cl/recomendaciones", "es": "MMA", "en": "MMA" },
+    { "kind": "authority", "page": "", "over": "#advice .open", "href": "tel:6003607777", "es": "600 360 7777", "en": "600 360 7777" },
+    { "kind": "authority", "page": "", "over": "#advice .open", "es": "el uso de mascarillas en adultos mayores, niños, embarazadas y enfermos crónicos", "en": "el uso de mascarillas en adultos mayores, niños, embarazadas y enfermos crónicos" },
+    { "kind": "carbon-monoxide", "page": "humo.html", "over": "#stoves", "es": "El monóxido de carbono se genera durante la combustión y es un gas venenoso", "en": "Carbon monoxide from burning is a poisonous gas you cannot see or smell." },
+    { "kind": "carbon-monoxide", "page": "humo.html", "over": "#stoves", "href": "https://www.sec.cl/consejos-calefaccion/", "es": "SEC, consejos de calefacción", "en": "SEC, consejos de calefacción" },
+    { "kind": "limit", "page": "humo.html", "over": "#fire", "es": "no para el de las estufas", "en": "for wildfire smoke, not stove smoke" },
+    { "kind": "limit", "page": "humo.html", "over": "#guide ul", "es": "bruma no agrega consejos propios", "en": "bruma adds no advice of its own" },
+    { "kind": "authority", "page": "humo.html", "over": "#fire", "href": "tel:6003607777", "es": "600 360 7777", "en": "600 360 7777" },
+    { "kind": "unvalidated", "page": "confianza.html", "over": "#guide h2", "es": "Hasta que gane, bruma no da consejos por barrio.", "en": "Until it wins, bruma gives no neighbourhood advice." }
+  ]
+}

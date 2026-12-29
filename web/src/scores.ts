@@ -3,6 +3,10 @@
 
 export const RIVALS = ["persistence", "hourly mean", "CAMS"] as const;
 
+/** Which way our model errs, in words only: no figure to work readings back from. */
+export const LEANS = ["over", "under", "mixed"] as const;
+export type Lean = (typeof LEANS)[number];
+
 export interface Row {
   name: string;
   rmse: number;
@@ -21,6 +25,8 @@ export type Scores = { version: 1; status: "pending" } | {
   bad_ugm3: number;
   /** The row that is our model. */
   ours: string;
+  /** `night` is 18:00 to 05:59, `morning` 06:00 to 10:00. */
+  tendency: { night: Lean; morning: Lean };
   rows: Row[];
 };
 
@@ -40,7 +46,10 @@ export function checkScores(x: unknown): Scores {
     return s;
   }
   if (s.status !== "test" && s.status !== "calibration") throw new Error("unknown scores status");
-  only(s, ["version", "status", "winter", "generated_at", "nights", "bad_ugm3", "ours", "rows"]);
+  only(s, ["version", "status", "winter", "generated_at", "nights", "bad_ugm3", "ours", "tendency", "rows"]);
+  only(s.tendency ?? {}, ["night", "morning"]);
+  if (![s.tendency?.night, s.tendency?.morning].every((t) => LEANS.includes(t!)))
+    throw new Error("scores without the tendency");
   const share = (v: number | null) => v === null || (typeof v === "number" && v >= 0 && v <= 1);
   for (const r of s.rows) {
     only(r, ["name", "rmse", "hit_rate", "false_alarms"]);

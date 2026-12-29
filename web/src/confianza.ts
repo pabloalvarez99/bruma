@@ -1,6 +1,7 @@
+import { startLang } from "./i18n.ts";
 import { beatenBy, checkScores, type Scores } from "./scores.ts";
 
-const es = navigator.language.startsWith("es");
+const es = startLang() === "es";
 const NAMES: Record<string, [string, string]> = {
   persistence: ["Repetir lo de ayer", "Repeat yesterday"],
   "hourly mean": ["Promedio de cada hora", "Average for the hour"],
@@ -23,6 +24,8 @@ const T = es
       win: "Por error típico, bruma se equivocó menos que todos los demás métodos.",
       calibration: "Ojo: es el invierno usado para ajustar el modelo, así que no sirve como prueba.",
       caption: (winter: number, n: number, date: string) => `Invierno ${winter}: ${n} noches, de 18:00 a 10:00. Comparado con las mediciones de SINCA (Ministerio del Medio Ambiente). Calculado el ${date}.`,
+      lean: { over: "suele pasarse", under: "suele quedarse corto", mixed: "sin tendencia clara" },
+      tendency: (night: string, morning: string) => `Hacia dónde se equivoca bruma. De noche (18:00 a 06:00): ${night}. De mañana (06:00 a 10:00): ${morning}.`,
       head: ["Método", "Error típico (µg/m³)", "Horas malas avisadas", "Falsas alarmas"],
       legend: (bad: number) => `Error típico (RMSE): menos es mejor. Hora mala: ${bad} µg/m³ de MP2,5 o más. Falsas alarmas: parte de los avisos que no se cumplió.` }
   : { back: "← bruma, the map", title: "How far to trust it", rivals: "The three simple methods",
@@ -33,6 +36,8 @@ const T = es
       win: "By typical error, bruma erred less than every other method.",
       calibration: "Note: this is the winter used to tune the model, so it is not a test.",
       caption: (winter: number, n: number, date: string) => `Winter ${winter}: ${n} nights, 18:00 to 10:00. Compared with the readings of SINCA (Chile's Environment Ministry). Computed on ${date}.`,
+      lean: { over: "usually too high", under: "usually too low", mixed: "no clear tendency" },
+      tendency: (night: string, morning: string) => `Which way bruma errs. At night (18:00 to 06:00): ${night}. In the morning (06:00 to 10:00): ${morning}.`,
       head: ["Method", "Typical error (µg/m³)", "Bad hours announced", "False alarms"],
       legend: (bad: number) => `Typical error (RMSE): lower is better. Bad hour: ${bad} µg/m³ of PM2.5 or more. False alarms: share of announcements that did not happen.` };
 
@@ -63,6 +68,7 @@ function show(s: Scores) {
       ...[number(r.rmse), share(r.hit_rate), share(r.false_alarms)].map((v) => el("td", v)));
     return tr;
   }));
+  $("#tendency").textContent = T.tendency(T.lean[s.tendency.night], T.lean[s.tendency.morning]);
   $("#legend").textContent = T.legend(s.bad_ugm3);
   $("#scores").hidden = false;
 }

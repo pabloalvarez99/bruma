@@ -4,7 +4,7 @@ import { advise, NORM_UGM3 } from "./advice.ts";
 import { card } from "./card.ts";
 import { DAY, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, unusable, type Manifest, type Place } from "./data.ts";
-import { EXAMPLE, TEXT, type Lang } from "./i18n.ts";
+import { EXAMPLE, startLang, TEXT, type Lang } from "./i18n.ts";
 import { amount, byName } from "./places-list.ts";
 import { chooseStoves, comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
 import type { Answer, Job } from "./model.worker.ts";
@@ -29,7 +29,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
 declare const __MEASURED__: boolean;
 
-let lang: Lang = navigator.language.startsWith("es") ? "es" : "en";
+let lang: Lang = startLang();
 let manifest: Manifest;
 let places: Place[] = [];
 let picked: { lon: number; lat: number } | null = null;
@@ -329,10 +329,10 @@ function drawPlace() {
   const h2 = document.createElement("h2");
   h2.textContent = barrio && barrio.km < 0.6 ? `${tx.barrio} ${barrio.item.name}` : tx.here;
   const lines = [
+    manifest.advice_allowed ? "" : tx.noAdvice,
     tx.near(tx.stationName(station.item.name), station.km.toLocaleString(lang, { maximumFractionDigits: 1 })),
     v == null ? tx.missing(hhmm(t)) : tx.measured(Math.round(v), hhmm(t)),
     showModel() ? tx.atStation(Math.round(modelled![manifest.stations.indexOf(station.item)]![t]!)) : "",
-    manifest.advice_allowed ? "" : tx.noAdvice,
   ];
   el.replaceChildren(h2, ...lines.filter(Boolean).map((text) => Object.assign(document.createElement("p"), { textContent: text })));
 }
@@ -440,7 +440,8 @@ function render() {
   const day = new Intl.DateTimeFormat(lang === "es" ? "es-CL" : "en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   $("#past span").textContent = tx.past(day.formatRange(first, new Date(Date.parse(manifest.times.at(-1)!))));
   $("#past a").textContent = tx.official;
-  $("#guidelink").textContent = tx.guide;
+  $("#official h2").textContent = tx.officialTitle;
+  $("#official .more").textContent = tx.guide;
   $("#trustlink").textContent = tx.trust;
   const a = advise(manifest.stations, manifest.times, manifest.utc_offset_minutes);
   $("#hindsight").textContent = tx.hindsight;
@@ -566,7 +567,11 @@ async function start() {
   slider.oninput = () => { setPlaying(false); setTime(Number(slider.value)); };
   $("#list").ontoggle = drawList;
   $("#play").onclick = () => setPlaying(!playing);
-  $("#lang").onclick = () => { lang = lang === "es" ? "en" : "es"; render(); };
+  $("#lang").onclick = () => {
+    lang = lang === "es" ? "en" : "es";
+    localStorage.setItem("idioma", lang);
+    render();
+  };
   $("#mode").onclick = () => setMode(!aim);
   $("#swap").onclick = () => setSwap(!swap);
   aimByDragging();
