@@ -65,6 +65,7 @@ svg { width: 100%; height: auto; overflow: visible; font-size: 10px; fill: var(-
 details { font-size: .9rem; }
 summary { min-height: 2.75rem; cursor: pointer; }
 #series li.norm { color: var(--close); }
+#series li.model::before { border-top: 6px solid var(--smoke); opacity: .45; }
 @media (min-width: 56rem) {
   main { grid-template-columns: 24rem 1fr; grid-template-rows: repeat(4, auto) 1fr; column-gap: 2rem; }
   #advice { grid-column: 1; grid-row: 1; }

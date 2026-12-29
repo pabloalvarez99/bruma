@@ -6,7 +6,7 @@ export interface Manifest {
   version: 1;
   city: string;
   episode: string;
-  kind: "reconstruction" | "forecast" | "illustration";
+  kind: "reconstruction" | "forecast" | "illustration" | "example";
   generated_at: string;
   advice_allowed: boolean;
   utc_offset_minutes: number;

@@ -16,10 +16,15 @@ export interface WhatIf {
 /** Wind as the direction it blows towards, m/s. */
 export interface Wind { u: number; v: number }
 
-export const NX = 96, NY = 78, HOURS = 3, MAX_UGM3 = 800, MAX_SPEED = 5;
+export const MAX_UGM3 = 800, MAX_SPEED = 5;
+/** A rough look first, sized to answer within a second on a slow phone, then the finer one. */
+export const PASSES = {
+  quick: { nx: 48, ny: 39, particles: 500, hours: 1 },
+  fine: { nx: 96, ny: 78, particles: 5000, hours: 3 },
+};
 
 /** Block-averages north-first terrain onto the model grid, rows south to north. */
-export function modelTerrain(height: Int16Array, nx: number, ny: number, outX = NX, outY = NY): Float32Array {
+export function modelTerrain(height: Int16Array, nx: number, ny: number, outX: number, outY: number): Float32Array {
   const out = new Float32Array(outX * outY);
   for (let j = 0; j < outY; j++) {
     const y0 = Math.floor(((outY - 1 - j) * ny) / outY), y1 = Math.max(Math.floor(((outY - j) * ny) / outY), y0 + 1);
