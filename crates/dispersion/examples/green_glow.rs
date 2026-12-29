@@ -116,6 +116,7 @@ fn load(dir: &Path) -> Vec<Case> {
 struct Meander {
     sigma: f32,
     time: f32,
+    tw: f32,
 }
 
 struct SurfaceLayer(Stability, Meander);
@@ -143,6 +144,7 @@ impl Flow for SurfaceLayer {
         if self.0.inv_l > 0.0 {
             t.sigma_v = t.sigma_v.max(self.1.sigma);
             t.tl_v = t.tl_v.max(self.1.time);
+            t.tl_w *= self.1.tw;
         }
         t
     }
@@ -226,6 +228,7 @@ fn gaussian(stability: &Stability, release_g_s: f32, release_m: f32) -> [(f64, f
             Meander {
                 sigma: 0.0,
                 time: 0.0,
+                tw: 1.0,
             },
         )
         .speed(2.0),
@@ -281,19 +284,23 @@ fn main() {
     let none = Meander {
         sigma: 0.0,
         time: 0.0,
+        tw: 1.0,
     };
     let chosen = Meander {
         sigma: 0.2,
         time: 30.0,
+        tw: 1.0,
     };
+    let mixed = Meander { tw: 1.5, ..chosen };
     let mut rows = Vec::new();
     for c in &cases {
         let before = particles(c, none);
         let after = particles(c, chosen);
+        let mix = particles(c, mixed);
         let simple = gaussian(&c.stability, 1.0, c.release_m);
         for k in 0..3 {
             if let Some(o) = c.arcs[k] {
-                rows.push((o, before[k], after[k], simple[k]));
+                rows.push((o, before[k], after[k], simple[k], mix[k]));
             }
         }
     }
@@ -309,6 +316,7 @@ fn main() {
         for (name, which) in [
             ("particles, before", 1),
             ("particles, meander", 2),
+            ("particles, meander + T_w x1.5", 4),
             ("Gaussian (Briggs)", 3),
         ] {
             let pairs: Vec<(f64, f64)> = rows
@@ -317,6 +325,7 @@ fn main() {
                     let m = match which {
                         1 => &r.1,
                         2 => &r.2,
+                        4 => &r.4,
                         _ => &r.3,
                     };
                     (pick(&r.0), pick(m))
@@ -330,9 +339,10 @@ fn main() {
         "## Reading\n\n\
          - The meander chosen on Prairie Grass carries over: sigma_y FAC2 0.11 to 0.57, arc \
          maximum 0.01 to 0.26, on a site, tracer and roughness it was not chosen on.\n\
-         - The plain Gaussian plume still scores higher FAC2 than the particle model on all \
-         three quantities here (0.61, 0.62, 0.33 against 0.50, 0.57, 0.26). The particle model \
-         has the lower NMSE on the arc maximum. Neither beats the other clearly.\n\
+         - With the vertical time scale x1.5 (chosen on the odd Prairie Grass runs, not here) \
+         the crosswind-integrated dose FAC2 goes from 0.50 to 0.71 and the arc maximum from \
+         0.26 to 0.34: both above the Gaussian (0.61, 0.33). The lateral spread FAC2 is \
+         still higher for the Gaussian (0.62 against 0.57).\n\
          - Both are high by a factor of about 3 in dose (FB -0.75): the tracer settled out and \
          neither model removes it. This test cannot say which model handles the vertical mixing \
          better. Receptors on arcs of 3 km or more were not used."

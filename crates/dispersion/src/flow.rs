@@ -23,6 +23,9 @@ pub struct ValleyFlow<'a> {
     /// light stable winds swing slowly, much longer than the surface-layer
     /// formulas allow near the ground.
     pub min_tl_h: f32,
+    /// Multiplier on the vertical velocity time scale in stable air (1 leaves
+    /// Hanna's value alone).
+    pub stable_tw_factor: f32,
     /// Turbulence is evaluated no closer to the ground than this: in a city the
     /// air below roof level is stirred by the buildings.
     pub canopy_m: f32,
@@ -40,6 +43,7 @@ impl Flow for ValleyFlow<'_> {
         if self.stability.inv_l > 0.0 {
             t.tl_u = t.tl_u.max(self.min_tl_h);
             t.tl_v = t.tl_v.max(self.min_tl_h);
+            t.tl_w *= self.stable_tw_factor;
         }
         if z < self.canopy_m {
             t.dsigma_w_dz = 0.0;

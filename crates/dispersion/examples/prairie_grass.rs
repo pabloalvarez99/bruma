@@ -297,7 +297,7 @@ fn particles(
     };
     // One second of emission, followed until it has left the last arc.
     plume.release(&[source], PARTICLES, 1.0);
-    let batches = plume.advance(&flow, 1800.0, &Rings::default(), 16);
+    let batches = plume.advance(&flow, 1800.0, &Rings::default(), 5);
     std::array::from_fn(|k| {
         let sum: [f64; 3] = std::array::from_fn(|m| batches.iter().map(|b| b.sums[k][m]).sum());
         let width = 0.08 * f64::from(ARCS[k]);
@@ -560,6 +560,66 @@ fn split(cases: &[Case]) {
     }
 }
 
+/// The grid of the 2026-12-29 addendum to `docs/validation/protocol.md`, odd stable runs.
+fn vertical(cases: &[&Case]) {
+    let stable: Vec<&Case> = cases
+        .iter()
+        .copied()
+        .filter(|c| c.stability.inv_l > 0.0)
+        .collect();
+    println!(
+        "| T_w x | h x | Cy FAC2 | Cy FB | Cy NMSE | mean ln2 Cy | arc max FAC2 | ratio 50..800 |"
+    );
+    println!("|---|---|---|---|---|---|---|---|");
+    for tw_factor in [1.0, 1.25, 1.5, 2.0] {
+        for h_factor in [1.0, 2.0, 4.0] {
+            let rows = evaluate(
+                &stable,
+                Variant {
+                    tw_factor,
+                    h_factor,
+                    ..CALIBRATED
+                },
+            );
+            let cy: Vec<(f64, f64)> = rows.iter().map(|r| (r.2.0, r.3.0)).collect();
+            let max: Vec<(f64, f64)> = rows
+                .iter()
+                .map(|r| {
+                    (
+                        r.2.0 / (r.2.1.max(1e-9) * 2.5066),
+                        r.3.0 / (r.3.1.max(1e-9) * 2.5066),
+                    )
+                })
+                .collect();
+            let log = rows
+                .iter()
+                .map(|r| (r.3.0 / r.2.0).ln().powi(2))
+                .sum::<f64>()
+                / rows.len() as f64;
+            let ratios: Vec<String> = (0..5)
+                .map(|k| {
+                    let mut x: Vec<f64> = rows
+                        .iter()
+                        .filter(|r| r.0 == k)
+                        .map(|r| r.3.0 / r.2.0)
+                        .collect();
+                    x.sort_by(f64::total_cmp);
+                    format!("{:.2}", x[x.len() / 2])
+                })
+                .collect();
+            let fac2 = |p: &[(f64, f64)]| scores(p).split(" | ").nth(1).unwrap().to_string();
+            println!(
+                "| {tw_factor} | {h_factor} | {} | {} | {} | {log:.3} | {} | {} |",
+                fac2(&cy),
+                scores(&cy).split(" | ").nth(2).unwrap(),
+                scores(&cy).split(" | ").nth(3).unwrap(),
+                fac2(&max),
+                ratios.join(" ")
+            );
+        }
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let dir = Path::new(
@@ -570,6 +630,17 @@ fn main() {
     if args.get(2).is_some_and(|a| a == "diagnose") {
         let odd: Vec<&Case> = cases.iter().filter(|c| c.run % 2 == 1).collect();
         diagnose(&odd);
+        return;
+    }
+    if args.get(2).is_some_and(|a| a == "vertical") {
+        let odd: Vec<&Case> = cases.iter().filter(|c| c.run % 2 == 1).collect();
+        vertical(&odd);
+        return;
+    }
+    if args.get(2).is_some_and(|a| a == "vertical-even") {
+        // Test half: the grid is printed for reference, the row chosen on the odd runs is T_w x1.5, h x1.
+        let even: Vec<&Case> = cases.iter().filter(|c| c.run % 2 == 0).collect();
+        vertical(&even);
         return;
     }
     if args.get(2).is_some_and(|a| a == "split") {
