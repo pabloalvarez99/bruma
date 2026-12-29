@@ -1,8 +1,10 @@
 // The printable pages (wood smoke; wildfire A, leaving, on two; wildfire B) each fit, with 8 % of its height to spare, since the
 // font at home may be wider: on the two papers used in Chile and on A4. Its title and main steps can be read from a metre away (22 pt or more).
+// Any page may be pinned up alone: one that quotes says whose the words are and of what date.
 // node scripts/sheet.mjs   (after `npm run build`)
 import { writeFileSync } from "node:fs";
 import { open } from "./browser.mjs";
+import { pageTexts } from "./pdftext.mjs";
 
 const page = await open();
 await page.send("Page.enable");
@@ -27,6 +29,17 @@ for (const [name, paperWidth, paperHeight] of [["carta", 8.5, 11], ["oficio", 8.
   const pages = pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length;
   // A page that spills over shows as one more.
   if (pages !== 4) wrong.push(`${name}: ${pages} pages`);
+  const texts = pageTexts(pdf);
+  // Read wrong, every page would pass for having nothing to source.
+  if (texts.length !== pages || !texts.some((t) => t.includes("Humodensoybajo")) || texts.some((t) => t.includes("\uFFFD")))
+    wrong.push(`${name}: the words of the PDF cannot be read`);
+  for (const [i, text] of texts.entries()) {
+    if (!text.includes("«")) continue;
+    if (!/Fuentes?[:,]/.test(text) || !/\d{1,2}de[a-z]+de20\d\d/.test(text)) wrong.push(`${name}, page ${i + 1}: quotes with no source and date`);
+    // The signs are SENAPRED's: their page says which page of theirs, and of when.
+    if (text.includes("Humodensoybajo") && !text.includes("senapred.cl/evacuacion-ante-incendios-forestales,modificadael23dediciembrede2026"))
+      wrong.push(`${name}, page ${i + 1}: the signs with no SENAPRED page and date`);
+  }
 }
 await page.close();
 console.log(wrong.length ? `printed sheet FAILED: ${wrong.join(", ")}` : "printed sheets: wood smoke, leaving on two, distant smoke on one, each with 8 % to spare on carta, oficio and A4, main steps at 22 pt or more");
