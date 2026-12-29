@@ -33,6 +33,25 @@ for (const lang of ["es", "en"]) {
     const answer = await page.value(`(() => { const r = document.querySelector("#answer").getBoundingClientRect(); return r.height ? r.bottom : Infinity; })()`);
     if (font === 16 && !(answer <= screen)) failures.push(`${lang}: the answer about tonight ends at ${answer} px of ${screen}`);
   }
+  // In the small hours, on a smaller phone with large text and dark mode: the words for
+  // somebody who cannot breathe and both numbers need no scrolling, with the script or without it.
+  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
+  for (const script of [true, false]) {
+    await page.send("Emulation.setScriptExecutionDisabled", { value: !script });
+    await page.send("Page.navigate", { url: page.url });
+    await page.until(script ? `!!document.querySelector("#map.loaded")` : `document.readyState === "complete" && !!document.querySelector("#urgent")`);
+    // With a wide font too: a phone's own may be, and narrow.mjs says why this one.
+    await page.value(`document.head.insertAdjacentHTML("beforeend", '<style>* { font-family: "DejaVu Sans", Verdana, monospace !important }</style>')`);
+    await sleep(500);
+    const [ends, height] = await page.value(`[[...document.querySelectorAll('#urgent, #official a[href^="tel:"]')].map((e) => Math.round(e.getBoundingClientRect().bottom)), innerHeight]`);
+    if (ends.length !== 3 || ends.some((end) => end > height)) failures.push(`${lang}, script ${script}: the urgent words and numbers end at ${ends} px of ${height}`);
+  }
+  await page.send("Emulation.setScriptExecutionDisabled", { value: false });
+  // Loaded again, with the script, for what follows.
+  await page.send("Page.navigate", { url: page.url });
+  await page.until(`!!document.querySelector("#map.loaded")`);
+  await sleep(500);
   // The list and the panel: figures only beside a station, and never bare.
   await page.value(`document.querySelector("#list").open = true`);
   await sleep(500);

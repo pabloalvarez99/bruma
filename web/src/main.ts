@@ -4,7 +4,7 @@ import "./style.css";
 import { advise, NORM_UGM3 } from "./advice.ts";
 import { hasStation, MODEL_BETWEEN_STATIONS, NEAR_KM, OFFICIAL, stationPage, UNKNOWN } from "./barrios.ts";
 import { card } from "./card.ts";
-import { DAY, fill, HATCH, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
+import { DAY, fill, HATCH, HATCH_DARK, NIGHT, nightness, paleness, smokeColor, sunElevation } from "./light.ts";
 import { checkManifest, clock, decodeSmoke, nearest, peak, unusable, type Manifest, type Place } from "./data.ts";
 import { checkScores, provenBetter } from "./scores.ts";
 import { keep, stored } from "./store.ts";
@@ -175,7 +175,8 @@ function drawMap() {
 /** Grey hatching everywhere, and a disc of colour only where a reading reaches. */
 function drawCover(t: number, k: number) {
   const { width: w, height: h } = canvas;
-  ctx.fillStyle = HATCH.ground;
+  const hatch = matchMedia("(prefers-color-scheme: dark)").matches ? HATCH_DARK : HATCH;
+  ctx.fillStyle = hatch.ground;
   ctx.fillRect(0, 0, w, h);
   ctx.beginPath();
   for (let x = -h; x < w; x += 8 * k) {
@@ -183,7 +184,7 @@ function drawCover(t: number, k: number) {
     ctx.lineTo(x + h, 0);
   }
   ctx.lineWidth = 2.5 * k;
-  ctx.strokeStyle = HATCH.stripe;
+  ctx.strokeStyle = hatch.stripe;
   ctx.stroke();
   const [west, south, east, north] = manifest.bbox;
   for (const s of manifest.stations) {
@@ -537,15 +538,17 @@ function setPlaying(on: boolean) {
 function tonight() {
   const tx = TEXT[lang];
   $("#tonight").textContent = tx.officialTitle;
-  $("#official li:nth-child(2) span:not([lang])").textContent = tx.mask;
-  $("#official li:nth-child(2) span[lang]").textContent = tx.quote;
+  $("#mask span:not([lang])").textContent = tx.mask;
+  $("#mask span[lang]").textContent = tx.quote;
   $("#fire").textContent = tx.fire;
   $("#look").textContent = tx.official;
   $("#today").textContent = tx.today;
   $("#season").textContent = tx.season;
   // The dates are stated only while somebody has read them for this season.
   $("#answer").textContent = unreviewed(new Date()) ? tx.answer : tx.answerDated;
-  $("#official li:last-child span").textContent = tx.ill;
+  $("#ill span").textContent = tx.ill;
+  $("#urgent span").textContent = tx.urgent;
+  $("#sources span").textContent = tx.sources;
   $("#official .more").textContent = tx.guide;
   $("#wild").textContent = tx.wild;
   sayNotBetter();
