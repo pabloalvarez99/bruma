@@ -6,6 +6,7 @@
 //! only the weeks that chose nothing, marked as calibration and not as a test.
 //! It writes that file and computes nothing else. `--model 2025-B` takes that
 //! run of 2025 while the chosen one is not yet in place.
+//! `--warnings 2021,2022` scores bad nights (`docs/warnings-protocol.md`).
 //! Calm-air candidates found in the cache are compared as
 //! `docs/bench-protocol.md` says.
 
@@ -17,17 +18,27 @@ use bruma_pipeline::episode::{date, series, unix};
 use bruma_pipeline::scene::{STATIONS, UTC_OFFSET_S, era5_meteorology, measurements, read_json};
 use bruma_pipeline::scores::scores;
 use bruma_pipeline::seal::{Key, unseal};
-use bruma_pipeline::{background, helps, mixed};
+use bruma_pipeline::{background, helps, mixed, warnrun};
 use std::error::Error;
 use std::fs;
 use std::path::Path;
 
 fn winter(cache: &Path, year: i64, key: Option<&Key>) -> Result<Winter, Box<dyn Error>> {
+    winter_with(cache, year, key, &year.to_string())
+}
+
+/// A winter with the model run called `model` in `CACHE/model/`.
+fn winter_with(
+    cache: &Path,
+    year: i64,
+    key: Option<&Key>,
+    model: &str,
+) -> Result<Winter, Box<dyn Error>> {
     let cams = read_json(
         &cache.join(format!("openmeteo/cams_winter_{year}.json")),
         key,
     )?;
-    let model = hindcast(cache, &year.to_string())?;
+    let model = hindcast(cache, model)?;
     // Nights from 2 April, which has a day before it, to 29 September.
     let first = unix(year, 4, 2, 0) - UTC_OFFSET_S;
     Ok(Winter {
@@ -205,9 +216,43 @@ fn coverage(cache: &Path, year: i64) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+/// `--warnings YEARS`: bad nights (`docs/warnings-protocol.md`) on the report
+/// weeks of 2025 and on the given winters, all with the ERA5 runs of setting F
+/// that `scripts/bad-nights-run.sh` leaves, fitted on the choosing weeks of 2025.
+fn warnings(cache: &Path, years: &str) -> Result<(), Box<dyn Error>> {
+    let run = |year: i64| winter_with(cache, year, None, &format!("{year}-F-era5"));
+    let calibration = run(2025)?;
+    if calibration.model.is_none() {
+        return Err("no ERA5 run of 2025 in the cache (scripts/bad-nights-run.sh)".into());
+    }
+    let first = warnrun::winter_rows("2025 report weeks", &calibration, &calibration, 0, true);
+    let mut others = Vec::new();
+    for year in years.split(',') {
+        let year: i64 = year.trim().parse()?;
+        if year >= 2025 {
+            return Err("only winters before 2025 are given here; 2025 is the calibration, 2026 stays closed".into());
+        }
+        let scored = run(year)?;
+        if scored.model.is_none() {
+            println!("{year}: no ERA5 run in the cache; not scored.");
+            continue;
+        }
+        let index = i64::try_from(others.len())? + 1;
+        others.push(warnrun::winter_rows(
+            &year.to_string(),
+            &calibration,
+            &scored,
+            index,
+            false,
+        ));
+    }
+    warnrun::report(&first, &others);
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let usage = "usage: bruma-eval CACHE_DIR [--scores PATH] [--model RUN] [--coverage YEAR] [--unseal-2026 REASON]";
+    let usage = "usage: bruma-eval CACHE_DIR [--scores PATH] [--model RUN] [--coverage YEAR] [--warnings YEARS] [--unseal-2026 REASON]";
     let mut option = |name: &str| match args.iter().position(|a| a == name) {
         Some(i) if i + 1 < args.len() => Ok(args.drain(i..i + 2).nth(1)),
         Some(_) => Err(usage),
@@ -223,6 +268,12 @@ fn main() -> Result<(), Box<dyn Error>> {
             return Err("the test winter is not counted here".into());
         }
         return coverage(Path::new(cache), year);
+    }
+    if let Some(years) = option("--warnings")? {
+        let [cache] = args.as_slice() else {
+            return Err(usage.into());
+        };
+        return warnings(Path::new(cache), &years);
     }
     // A run of the 2025 winter by name, such as 2025-B, instead of the chosen one.
     let run = option("--model")?;

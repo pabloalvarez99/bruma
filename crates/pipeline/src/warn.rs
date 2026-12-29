@@ -33,32 +33,85 @@ pub struct Row {
 /// [`MIN_HOURS`] hours is left out for every method, since a sample exists only
 /// where every forecast does.
 pub fn rows(samples: &[Sample]) -> Vec<Row> {
-    let mut sums: BTreeMap<(i64, usize), (usize, f64, Vec<f64>)> = BTreeMap::new();
+    rows_ranked(samples, &|s| s.forecasts.clone())
+}
+
+/// As [`rows`], with `rank` giving, for each hour, what orders the methods in the
+/// equal-warnings check (averaged over the same hours as the forecasts).
+pub fn rows_ranked(samples: &[Sample], rank: &dyn Fn(&Sample) -> Vec<f64>) -> Vec<Row> {
+    type Sums = (usize, f64, Vec<f64>, Vec<f64>);
+    let mut sums: BTreeMap<(i64, usize), Sums> = BTreeMap::new();
     for s in samples {
-        let e = sums
-            .entry((s.night, s.station))
-            .or_insert_with(|| (0, 0.0, vec![0.0; s.forecasts.len()]));
+        let e = sums.entry((s.night, s.station)).or_insert_with(|| {
+            (
+                0,
+                0.0,
+                vec![0.0; s.forecasts.len()],
+                vec![0.0; s.forecasts.len()],
+            )
+        });
         e.0 += 1;
         e.1 += s.observed;
         for (t, f) in e.2.iter_mut().zip(&s.forecasts) {
             *t += f;
         }
+        for (t, f) in e.3.iter_mut().zip(rank(s)) {
+            *t += f;
+        }
     }
     sums.into_iter()
-        .filter(|(_, (n, _, _))| *n >= MIN_HOURS)
-        .map(|((night, station), (n, observed, forecasts))| {
+        .filter(|(_, (n, ..))| *n >= MIN_HOURS)
+        .map(|((night, station), (n, observed, forecasts, ranking))| {
             let n = n as f64;
-            let forecasts: Vec<f64> = forecasts.iter().map(|f| f / n).collect();
             Row {
                 night,
                 week: night.div_euclid(7),
                 station,
                 observed: observed / n,
-                ranking: forecasts.clone(),
-                forecasts,
+                forecasts: forecasts.iter().map(|f| f / n).collect(),
+                ranking: ranking.iter().map(|f| f / n).collect(),
             }
         })
         .collect()
+}
+
+/// Station-nights that have some hours but fewer than [`MIN_HOURS`]: out for
+/// every method, and said.
+pub fn left_out(samples: &[Sample]) -> usize {
+    let mut hours: BTreeMap<(i64, usize), usize> = BTreeMap::new();
+    for s in samples {
+        *hours.entry((s.night, s.station)).or_default() += 1;
+    }
+    hours.values().filter(|&&n| n < MIN_HOURS).count()
+}
+
+/// Missed and false alarms of `ours` minus those of `rival`, no interval.
+pub fn points(rows: &[Row], ours: usize, rival: usize, level: f64) -> (f64, f64) {
+    let (a, b) = (counts(rows, ours, level), counts(rows, rival, level));
+    (
+        a.missed as f64 - b.missed as f64,
+        a.false_alarms as f64 - b.false_alarms as f64,
+    )
+}
+
+/// Rule 4 of `more-winters-protocol.md`: a win or a loss over winters pooled
+/// stands only if, in every winter, the count that decided it points the same
+/// way and the other is not against it. `winters` holds [`points`] per winter.
+pub fn same_sign(outcome: Outcome, pooled: &Verdict, winters: &[(f64, f64)]) -> Outcome {
+    let by_missed = |w: &(f64, f64), sign: f64| w.0 * sign < 0.0 && w.1 * sign <= 0.0;
+    let by_false = |w: &(f64, f64), sign: f64| w.1 * sign < 0.0 && w.0 * sign <= 0.0;
+    let (sign, lower) = match outcome {
+        Outcome::Wins => (1.0, Margin::lower as fn(&Margin) -> bool),
+        Outcome::Loses => (-1.0, Margin::higher as fn(&Margin) -> bool),
+        other => return other,
+    };
+    let missed = lower(&pooled.missed) && winters.iter().all(|w| by_missed(w, sign));
+    let false_alarms = lower(&pooled.false_alarms) && winters.iter().all(|w| by_false(w, sign));
+    if missed || false_alarms {
+        outcome
+    } else {
+        Outcome::Tie
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -138,11 +191,11 @@ pub struct Margin {
 
 impl Margin {
     /// Lower, with both intervals wholly under zero.
-    fn lower(&self) -> bool {
+    pub fn lower(&self) -> bool {
         self.nights.1 < 0.0 && self.weeks.1 < 0.0
     }
     /// Higher, with both intervals wholly over zero.
-    fn higher(&self) -> bool {
+    pub fn higher(&self) -> bool {
         self.nights.0 > 0.0 && self.weeks.0 > 0.0
     }
 }
@@ -524,5 +577,91 @@ mod tests {
         let (a, b) = (compare(&r, 0, 1, 80.0), compare(&r, 0, 1, 80.0));
         assert_eq!(a.missed, b.missed);
         assert_eq!(a.false_alarms, b.false_alarms);
+    }
+
+    #[test]
+    fn a_win_over_winters_pooled_needs_every_winter_to_point_the_same_way() {
+        // Two winters of 84 nights (ids that do not meet): ours warns the bad
+        // nights, the rival never.
+        let mut r = winter(|_, bad| if bad { 100.0 } else { 20.0 }, |_, _| 0.0);
+        let second: Vec<Row> = r
+            .iter()
+            .cloned()
+            .map(|x| Row {
+                night: x.night + 196,
+                week: x.week + 28,
+                ..x
+            })
+            .collect();
+        r.extend(second);
+        let v = compare(&r, 0, 1, 80.0);
+        assert_eq!(v.outcome, Outcome::Wins);
+        // Each winter on its own: -28 missed, 0 false alarms.
+        assert_eq!(
+            same_sign(v.outcome, &v, &[(-28.0, 0.0), (-28.0, 0.0)]),
+            Outcome::Wins
+        );
+        // One winter where ours misses more, or warns more for nothing, is a tie.
+        assert_eq!(
+            same_sign(v.outcome, &v, &[(-56.0, 0.0), (3.0, 0.0)]),
+            Outcome::Tie
+        );
+        assert_eq!(
+            same_sign(v.outcome, &v, &[(-56.0, 0.0), (0.0, 0.0)]),
+            Outcome::Tie,
+            "zero is not the same way"
+        );
+        assert_eq!(
+            same_sign(v.outcome, &v, &[(-30.0, 0.0), (-26.0, 2.0)]),
+            Outcome::Tie
+        );
+        // A loss is held to the same rule, mirrored; ties and counts stay as they are.
+        let lost = compare(&r, 1, 0, 80.0);
+        assert_eq!(lost.outcome, Outcome::Loses);
+        assert_eq!(
+            same_sign(lost.outcome, &lost, &[(28.0, 0.0), (28.0, 0.0)]),
+            Outcome::Loses
+        );
+        assert_eq!(
+            same_sign(lost.outcome, &lost, &[(28.0, 0.0), (-1.0, 0.0)]),
+            Outcome::Tie
+        );
+        assert_eq!(same_sign(Outcome::Tie, &v, &[(-28.0, 0.0)]), Outcome::Tie);
+        assert_eq!(
+            same_sign(Outcome::CountsOnly, &v, &[(-28.0, 0.0)]),
+            Outcome::CountsOnly
+        );
+    }
+
+    #[test]
+    fn points_and_left_out_match_a_hand_count() {
+        let r = vec![
+            row(0, 90.0, &[100.0, 0.0]),
+            row(1, 90.0, &[100.0, 100.0]),
+            row(2, 10.0, &[100.0, 0.0]),
+        ];
+        // Ours misses none; the rival misses one bad night and warns for nothing never.
+        assert_eq!(points(&r, 0, 1, 80.0), (-1.0, 1.0));
+        // Nights with 12 hours and 13 hours, and one with a single hour.
+        let hours = |night: i64, n: i64| -> Vec<Sample> {
+            (0..n)
+                .map(|h| sample(night, 18 + h, 0, 50.0, &[1.0]))
+                .collect()
+        };
+        let mut s = hours(0, 12);
+        s.extend(hours(1, 13));
+        s.extend(hours(2, 1));
+        assert_eq!(left_out(&s), 2);
+        assert_eq!(rows(&s).len(), 1);
+    }
+
+    #[test]
+    fn the_ranking_given_is_used_and_not_the_forecast() {
+        let s: Vec<Sample> = (0..13)
+            .map(|h| sample(0, 18 + h, 0, 100.0, &[10.0, 20.0]))
+            .collect();
+        let r = rows_ranked(&s, &|_| vec![1.0, 7.0]);
+        assert_eq!(r[0].forecasts, vec![10.0, 20.0]);
+        assert_eq!(r[0].ranking, vec![1.0, 7.0]);
     }
 }

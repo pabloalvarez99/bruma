@@ -81,3 +81,19 @@ about the night's mean, not about any hour.
   leave-one-night-out mean would rank the cleanest nights highest, because the
   night itself is left out of its own mean.) The verdict of rule 2 keeps the
   hourly mean as the bench computes it for the main table.
+
+## How it is run (`bruma-eval CACHE --warnings YEARS`, written before it ran)
+
+- Every factor, the floor's two coefficients and the hourly means are fitted on
+  the choosing weeks of the ERA5 run of 2025 (setting F) and used unchanged on
+  every other winter (`background::with_background_for`).
+- The 2025 report weeks are printed apart, as calibration. The winters given are
+  pooled; their nights and weeks are numbered so that none is shared.
+- Rivals: yesterday, hourly mean, CAMS x hour factor, CAMS x factor, last hour and
+  the model alone. The fitted-CAMS form was dropped by `background-results-2025.md`.
+- Over pooled winters a win or a loss stands only if, in every winter, the count
+  that decided it points the same way and the other is not against it (rule 4 of
+  `more-winters-protocol.md`); otherwise a tie, and the output says the winters
+  do not agree.
+- Printed too: station-nights left out for too few hours, nights without a floor,
+  and the ratio of our night forecast to the measured one in each winter.
