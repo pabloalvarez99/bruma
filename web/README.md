@@ -26,3 +26,5 @@ served build: `scripts/shot.mjs` (screenshots), `scripts/drag.mjs` (wind exercis
 slowed CPU).
 
 `confianza.html` shows `public/data/temuco/scores.json` (format in the contract). It refuses a result that lacks any of the three rivals, and says so when one of them beats the model.
+
+`scripts/safety.json` lists the words that protect people (example, not validated, limits, carbon monoxide, whom to call). `scripts/safety.mjs` fails if one is missing or hidden in Spanish or English, on a phone or a desktop, or sits below what it warns about.
