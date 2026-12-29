@@ -1,23 +1,18 @@
 //! `bruma-pipeline CACHE_DIR OUT_DIR`: reconstructs the Temuco night of
 //! 3 July 2025 and writes the page files. Run `scripts/fetch-data.sh` first.
 
-use bruma_dispersion::{Config, Model, Source, Terrain};
-use bruma_emissions::{Block, annual_grams, heating_degrees, inventory, rate_g_s};
-use bruma_pipeline::episode::{meteorology, station_series, unix};
+use bruma_pipeline::episode::unix;
 use bruma_pipeline::grid::{Local, smoke_byte};
 use bruma_pipeline::pack::{delta_in_time, gzip};
+use bruma_pipeline::scene::{
+    AS_DECLARED, BBOX, CELL_M, RELEASE_M, STATIONS, Scene, UTC_OFFSET_S, day_mean_c,
+    load_meteorology, local_hour, measurements,
+};
 use serde_json::{Value, json};
 use std::error::Error;
 use std::fs;
 use std::path::Path;
-use terreno_cog::{Cog, FileSource};
-use terreno_height::{Grid, LocalPlane};
 
-/// Area shown by the page: west, south, east, north.
-const BBOX: [f64; 4] = [-72.72, -38.81, -72.50, -38.67];
-const MARGIN_M: f64 = 3000.0;
-const CELL_M: f64 = 200.0;
-const UTC_OFFSET_S: i64 = -4 * 3600;
 const SPIN_UP_H: i64 = 8;
 const HOURS: i64 = 25;
 const SMOKE: (usize, usize) = (64, 52);
@@ -25,79 +20,7 @@ const TERRAIN: (usize, usize) = (240, 196);
 const MAX_UGM3: f32 = 500.0;
 /// Side of the aggregated source cells of `whatif.json`, in model cells.
 const WHATIF_BLOCK: usize = 2;
-/// Chimney top plus a small rise, m. Assumption.
-const RELEASE_M: f32 = 7.0;
 const PARTICLES: usize = 100_000;
-const STATIONS: [(&str, &str, f64, f64); 3] = [
-    ("901", "Las Encinas", -72.619012, -38.748651),
-    ("902", "Padre Las Casas II", -72.598796, -38.764768),
-    ("905", "Ñielol", -72.580002, -38.727003),
-];
-
-fn read_json(path: &Path) -> Result<Value, Box<dyn Error>> {
-    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok(serde_json::from_str(&text)?)
-}
-
-/// Area-weighted centroid of a ring of `[lon, lat]`; the mean if it is flat.
-fn centroid(ring: &[Value]) -> Option<(f64, f64)> {
-    let p: Vec<(f64, f64)> = ring
-        .iter()
-        .filter_map(|v| Some((v[0].as_f64()?, v[1].as_f64()?)))
-        .collect();
-    let (x0, y0) = *p.first()?;
-    let (mut a, mut cx, mut cy) = (0.0, 0.0, 0.0);
-    for w in p.windows(2) {
-        let (ax, ay, bx, by) = (w[0].0 - x0, w[0].1 - y0, w[1].0 - x0, w[1].1 - y0);
-        let cross = ax * by - bx * ay;
-        a += cross;
-        cx += (ax + bx) * cross;
-        cy += (ay + by) * cross;
-    }
-    if a.abs() < 1e-14 {
-        let n = p.len() as f64;
-        return Some((
-            p.iter().map(|v| v.0).sum::<f64>() / n,
-            p.iter().map(|v| v.1).sum::<f64>() / n,
-        ));
-    }
-    Some((x0 + cx / (3.0 * a), y0 + cy / (3.0 * a)))
-}
-
-/// A block and its longitude and latitude.
-type Placed = (Block, f64, f64);
-
-/// Census blocks (urban) and entities (rural) with their position.
-fn census(dir: &Path) -> Result<Vec<Placed>, Box<dyn Error>> {
-    let mut out = Vec::new();
-    for (layer, urban) in [(0, true), (1, false)] {
-        let json = read_json(&dir.join(format!("temuco_layer{layer}.geojson")))?;
-        for f in json["features"].as_array().ok_or("census: no features")? {
-            let p = &f["properties"];
-            let g = &f["geometry"];
-            let ring = if g["type"] == "MultiPolygon" {
-                &g["coordinates"][0][0]
-            } else {
-                &g["coordinates"][0]
-            };
-            let commune = p["CUT"].as_u64().ok_or("census: no commune")? as u32;
-            let id = p["MANZENT"].as_u64().ok_or("census: no block id")?;
-            // CUT (4 digits) then district (2), then seven more digits.
-            let district = urban.then_some((id / 10_000_000) as u32);
-            let block = Block {
-                commune,
-                district,
-                wood_households: p["n_comb_calefaccion_lena"].as_u64().unwrap_or(0) as u32,
-            };
-            let (lon, lat) = ring
-                .as_array()
-                .and_then(|r| centroid(r))
-                .ok_or("census: no geometry")?;
-            out.push((block, lon, lat));
-        }
-    }
-    Ok(out)
-}
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -107,99 +30,27 @@ fn main() -> Result<(), Box<dyn Error>> {
     let (cache, out) = (Path::new(cache), Path::new(out));
     fs::create_dir_all(out)?;
 
-    // Domain: the page area plus a margin, origin at its south-west corner.
-    let page = LocalPlane::new(BBOX[0], BBOX[1]);
-    let (width, height) = page.forward(BBOX[2], BBOX[3]);
-    let (lon0, lat0) = page.inverse(-MARGIN_M, -MARGIN_M);
-    let plane = LocalPlane::new(lon0, lat0);
-    let nx = ((width + 2.0 * MARGIN_M) / CELL_M).ceil() as usize;
-    let ny = ((height + 2.0 * MARGIN_M) / CELL_M).ceil() as usize;
-    let dem = [Cog::open(FileSource(
-        cache.join("dem/Copernicus_DSM_COG_10_S39_00_W073_00_DEM.tif"),
-    ))?];
-    let area = |dx: f64, nx, ny| {
-        Grid {
-            plane,
-            x0: 0.0,
-            y0: 0.0,
-            dx,
-            nx,
-            ny,
-        }
-        .average(&dem)
-    };
-    let ground = area(CELL_M, nx, ny)?;
-    if ground.iter().any(|h| !h.is_finite()) {
-        return Err("terrain has gaps".into());
-    }
-
-    // Sources: blocks added up into model cells.
-    let blocks = census(&cache.join("census"))?;
-    let grams = annual_grams(
-        &blocks.iter().map(|b| b.0).collect::<Vec<_>>(),
-        &inventory::TEMUCO_2020,
-    );
-    let mut cells = vec![0.0f64; nx * ny];
-    let mut outside = 0.0;
-    for ((_, lon, lat), g) in blocks.iter().zip(&grams) {
-        let (x, y) = plane.forward(*lon, *lat);
-        let (i, j) = ((x / CELL_M).floor(), (y / CELL_M).floor());
-        if i >= 0.0 && j >= 0.0 && (i as usize) < nx && (j as usize) < ny {
-            cells[j as usize * nx + i as usize] += g;
-        } else {
-            outside += g;
-        }
-    }
-    let inside: f64 = cells.iter().sum();
+    let scene = Scene::load(cache)?;
+    let Scene {
+        plane,
+        nx,
+        ny,
+        width_m,
+        height_m,
+        ..
+    } = scene;
+    let cells = &scene.cells;
     eprintln!(
         "domain {nx}x{ny} at {CELL_M} m; {:.0} t/year inside, {:.0} t/year outside",
-        inside / 1e6,
-        outside / 1e6
+        cells.iter().sum::<f64>() / 1e6,
+        scene.outside_g / 1e6
     );
-
-    let year = read_json(&cache.join("openmeteo/daily_2020.json"))?;
-    let degrees: f64 = year["daily"]["temperature_2m_mean"]
-        .as_array()
-        .ok_or("no daily temperatures")?
-        .iter()
-        .map(|t| t.as_f64().map(heating_degrees).ok_or("gap in 2020"))
-        .sum::<Result<_, _>>()?;
-
-    let met = meteorology(&read_json(
-        &cache.join("openmeteo/episode_2025-07-03.json"),
-    )?);
-    let day_mean = |time: i64| -> Result<f64, Box<dyn Error>> {
-        let day = (time + UTC_OFFSET_S).div_euclid(86_400);
-        let start = day * 86_400 - UTC_OFFSET_S;
-        let temps: Vec<f64> = met
-            .range(start..start + 86_400)
-            .map(|(_, m)| f64::from(m.t2m_c))
-            .collect();
-        if temps.len() != 24 {
-            return Err("incomplete day of meteorology".into());
-        }
-        Ok(temps.iter().sum::<f64>() / 24.0)
-    };
+    let met = load_meteorology(&cache.join("openmeteo/episode_2025-07-03.json"))?;
 
     let first = unix(2025, 7, 3, 12) - UTC_OFFSET_S;
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(3));
-    let heights: Vec<i32> = ground.iter().map(|h| h.round() as i32).collect();
-    let mut model = Model::new(
-        Terrain::new(nx, ny, CELL_M as f32, ground),
-        Config {
-            threads,
-            particles_per_hour: PARTICLES,
-            ..Config::default()
-        },
-    );
-
-    let series: Vec<_> = STATIONS
-        .iter()
-        .map(|s| {
-            let path = cache.join(format!("sinca/{}_pm25_2025w.csv", s.0));
-            fs::read_to_string(path).map(|csv| station_series(&csv, UTC_OFFSET_S))
-        })
-        .collect::<Result<_, _>>()?;
+    let heights: Vec<i32> = scene.ground.iter().map(|h| h.round() as i32).collect();
+    let mut model = scene.model(PARTICLES);
+    let series = measurements(cache, 2025)?;
 
     let (mut smoke, mut times, mut wind) = (Vec::new(), Vec::new(), Vec::new());
     let (mut factors, mut forcing) = (Vec::new(), Vec::new());
@@ -207,22 +58,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     for k in -SPIN_UP_H..HOURS {
         let time = first + k * 3600;
         let now = met.get(&time).ok_or("missing meteorology")?;
-        let local = time + UTC_OFFSET_S;
-        let hour = (local.rem_euclid(86_400) / 3600) as usize;
-        let mean = day_mean(time)?;
-        let sources: Vec<Source> = cells
-            .iter()
-            .enumerate()
-            .filter(|(_, g)| **g > 0.0)
-            .map(|(c, g)| Source {
-                x_m: ((c % nx) as f32 + 0.5) * CELL_M as f32,
-                y_m: ((c / nx) as f32 + 0.5) * CELL_M as f32,
-                z_m: RELEASE_M,
-                rate_g_s: rate_g_s(*g, mean, degrees, hour) as f32,
-                release_spread_m: CELL_M as f32 / 2.0,
-            })
-            .collect();
-        let result = model.hour(now, &sources)?;
+        let hour = local_hour(time);
+        let mean = day_mean_c(&met, time)?;
+        let result = model.hour(now, &scene.sources(mean, time, &AS_DECLARED))?;
         if k < 0 {
             continue;
         }
@@ -262,7 +100,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 .map(|&c| smoke_byte(c, MAX_UGM3)),
         );
         times.push(iso(time));
-        factors.push(rate_g_s(1.0, mean, degrees, hour));
+        factors.push(scene.rate(1.0, mean, time, &AS_DECLARED));
         forcing.push(json!({
             "time": now.time, "u10": now.u10, "v10": now.v10,
             "u_top": now.u_top, "v_top": now.v_top, "z_top_m": now.z_top_m,
@@ -274,10 +112,10 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let fine = 80.0;
     let (fx, fy) = (
-        ((width + 2.0 * MARGIN_M) / fine).ceil() as usize,
-        ((height + 2.0 * MARGIN_M) / fine).ceil() as usize,
+        (width_m / fine).ceil() as usize,
+        (height_m / fine).ceil() as usize,
     );
-    let fine_ground = area(fine, fx, fy)?;
+    let fine_ground = scene.terrain(fine, fx, fy)?;
     let terrain: Vec<u8> = Local {
         plane,
         dx: fine,
@@ -352,6 +190,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
         }
     }
+    let (lon0, lat0) = plane.inverse(0.0, 0.0);
     let whatif = json!({
         "invented": false,
         "domain": {"lon0": lon0, "lat0": lat0, "nx": nx, "ny": ny, "dx_m": CELL_M,

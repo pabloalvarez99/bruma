@@ -51,6 +51,17 @@ pub fn meteorology(json: &Value) -> BTreeMap<i64, HourlyMet> {
         .collect()
 }
 
+/// One variable of an Open-Meteo answer in GMT, keyed by time; gaps left out.
+pub fn series(json: &Value, name: &str) -> BTreeMap<i64, f32> {
+    let hourly = &json["hourly"];
+    let times = hourly["time"].as_array().map_or(&[][..], Vec::as_slice);
+    times
+        .iter()
+        .enumerate()
+        .filter_map(|(k, t)| Some((parse_iso(t.as_str()?)?, hourly[name][k].as_f64()? as f32)))
+        .collect()
+}
+
 /// `YYYY-MM-DDTHH:00` to Unix seconds.
 fn parse_iso(t: &str) -> Option<i64> {
     let n = |r: std::ops::Range<usize>| t.get(r)?.parse::<i64>().ok();

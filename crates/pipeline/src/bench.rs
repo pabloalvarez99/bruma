@@ -1,0 +1,307 @@
+//! The evaluation bench: every winter night, hour by hour and station by
+//! station, against rivals that need no model of ours.
+//!
+//! A forecast is taken to be issued at local noon for the night that follows,
+//! 18:00 to 10:00. Nothing fitted here ever sees the night it is scored on, and
+//! the test winter is never used to fit anything.
+
+use std::collections::BTreeMap;
+
+/// Hourly values keyed by UTC seconds, one map per station.
+pub type Series = Vec<BTreeMap<i64, f32>>;
+
+/// Local hours of a night, counted from the midnight that opens its first day.
+pub const NIGHT: std::ops::RangeInclusive<i64> = 18..=34;
+/// An hour at or above this is a bad hour, µg/m³. Our own choice: the level at
+/// which Chile's daily norm declares an alert, applied to a single hour.
+pub const BAD_UGM3: f64 = 80.0;
+
+/// Everything known about one winter.
+pub struct Winter {
+    /// UTC of local midnight of the first evening.
+    pub first: i64,
+    pub nights: i64,
+    pub observed: Series,
+    /// CAMS total PM2.5 near the city, the same for every station.
+    pub cams: BTreeMap<i64, f32>,
+    /// Our model at each station, when it has been run.
+    pub model: Option<Series>,
+}
+
+/// One station and hour with the measurement and what each forecast said.
+pub struct Sample {
+    pub hour_of_night: i64,
+    pub observed: f64,
+    pub forecasts: Vec<f64>,
+}
+
+/// Sum of measurements and of one forecast, and how many pairs.
+#[derive(Clone, Copy, Default)]
+struct Totals {
+    observed: f64,
+    forecast: f64,
+    n: u32,
+}
+
+impl Totals {
+    fn add(&mut self, observed: f64, forecast: f64) {
+        self.observed += observed;
+        self.forecast += forecast;
+        self.n += 1;
+    }
+    fn without(mut self, part: Totals) -> Totals {
+        self.observed -= part.observed;
+        self.forecast -= part.forecast;
+        self.n -= part.n;
+        self
+    }
+}
+
+/// Measurements of one hour of one night, with a forecast to compare.
+fn pairs(
+    winter: &Winter,
+    time: i64,
+    forecast: &dyn Fn(usize, i64) -> Option<f64>,
+) -> Vec<(usize, f64, f64)> {
+    (0..winter.observed.len())
+        .filter_map(|s| {
+            let observed = f64::from(*winter.observed[s].get(&time)?);
+            Some((s, observed, forecast(s, time)?))
+        })
+        .collect()
+}
+
+/// Totals by hour of night and station over a whole winter.
+fn fit(
+    winter: &Winter,
+    forecast: &dyn Fn(usize, i64) -> Option<f64>,
+) -> BTreeMap<(i64, usize), Totals> {
+    let mut out: BTreeMap<(i64, usize), Totals> = BTreeMap::new();
+    for night in 0..winter.nights {
+        for h in NIGHT {
+            let time = winter.first + night * 86_400 + h * 3600;
+            for (s, observed, value) in pairs(winter, time, forecast) {
+                out.entry((h, s)).or_default().add(observed, value);
+            }
+        }
+    }
+    out
+}
+
+fn cams_of(w: &Winter) -> impl Fn(usize, i64) -> Option<f64> + '_ {
+    |_, t| w.cams.get(&t).map(|v| f64::from(*v))
+}
+
+fn model_of(w: &Winter) -> impl Fn(usize, i64) -> Option<f64> + '_ {
+    |s, t| w.model.as_ref()?[s].get(&t).map(|v| f64::from(*v))
+}
+
+/// Names of the forecasts, in the order of `Sample::forecasts`.
+pub fn names(with_model: bool) -> Vec<&'static str> {
+    let mut out = vec!["persistence", "hourly mean", "CAMS", "CAMS x hour factor"];
+    if with_model {
+        out.extend(["bruma", "bruma x hour factor"]);
+    }
+    out
+}
+
+/// Scores `scored` with everything fitted on `calibration`. When both are the
+/// same winter, each night is left out of its own fit. Only hours for which
+/// every forecast exists are kept, so that all are scored on the same ones.
+pub fn samples(calibration: &Winter, scored: &Winter) -> Vec<Sample> {
+    let same = calibration.first == scored.first;
+    let with_model = calibration.model.is_some() && scored.model.is_some();
+    let hourly = fit(calibration, &|_, _| Some(0.0));
+    let cams = fit(calibration, &cams_of(calibration));
+    let model = fit(calibration, &model_of(calibration));
+
+    // Sum over stations of the measurements over sum of the forecast.
+    let factor = |table: &BTreeMap<(i64, usize), Totals>, h: i64, held: &[(usize, f64, f64)]| {
+        let all = table
+            .range((h, 0)..(h + 1, 0))
+            .fold(Totals::default(), |a, (_, t)| Totals {
+                observed: a.observed + t.observed,
+                forecast: a.forecast + t.forecast,
+                n: a.n + t.n,
+            });
+        let out = held.iter().fold(Totals::default(), |mut a, &(_, o, f)| {
+            a.add(o, f);
+            a
+        });
+        let rest = all.without(out);
+        (rest.forecast > 0.0).then_some(rest.observed / rest.forecast)
+    };
+
+    let mut out = Vec::new();
+    for night in 0..scored.nights {
+        for h in NIGHT {
+            let time = scored.first + night * 86_400 + h * 3600;
+            let held_cams = if same {
+                pairs(scored, time, &cams_of(scored))
+            } else {
+                Vec::new()
+            };
+            let held_model = if same {
+                pairs(scored, time, &model_of(scored))
+            } else {
+                Vec::new()
+            };
+            for (s, series) in scored.observed.iter().enumerate() {
+                let Some(&observed) = series.get(&time) else {
+                    continue;
+                };
+                let observed = f64::from(observed);
+                let forecasts = (|| {
+                    let yesterday = f64::from(*series.get(&(time - 86_400))?);
+                    let mut mean = *hourly.get(&(h, s))?;
+                    if same {
+                        let mut own = Totals::default();
+                        own.add(observed, 0.0);
+                        mean = mean.without(own);
+                    }
+                    if mean.n == 0 {
+                        return None;
+                    }
+                    let c = cams_of(scored)(s, time)?;
+                    let mut all = vec![
+                        yesterday,
+                        mean.observed / f64::from(mean.n),
+                        c,
+                        c * factor(&cams, h, &held_cams)?,
+                    ];
+                    if with_model {
+                        let m = model_of(scored)(s, time)?;
+                        all.extend([m, m * factor(&model, h, &held_model)?]);
+                    }
+                    Some(all)
+                })();
+                if let Some(forecasts) = forecasts {
+                    out.push(Sample {
+                        hour_of_night: h,
+                        observed,
+                        forecasts,
+                    });
+                }
+            }
+        }
+    }
+    out
+}
+
+/// How one forecast did.
+#[derive(Debug, PartialEq)]
+pub struct Score {
+    pub n: usize,
+    pub rmse: f64,
+    pub mae: f64,
+    /// Forecast minus measured.
+    pub bias: f64,
+    /// Share of bad hours that were announced.
+    pub hit_rate: f64,
+    /// Share of announced hours that were not bad.
+    pub false_alarms: f64,
+    /// Hits over hits, misses and false alarms together.
+    pub csi: f64,
+}
+
+/// Scores forecast `k` over the samples whose hour of night passes `keep`.
+pub fn score(samples: &[Sample], k: usize, keep: &dyn Fn(i64) -> bool) -> Score {
+    let (mut n, mut square, mut abs, mut bias) = (0usize, 0.0, 0.0, 0.0);
+    let (mut hits, mut misses, mut false_alarms) = (0u32, 0u32, 0u32);
+    for s in samples.iter().filter(|s| keep(s.hour_of_night)) {
+        let error = s.forecasts[k] - s.observed;
+        n += 1;
+        square += error * error;
+        abs += error.abs();
+        bias += error;
+        match (s.observed >= BAD_UGM3, s.forecasts[k] >= BAD_UGM3) {
+            (true, true) => hits += 1,
+            (true, false) => misses += 1,
+            (false, true) => false_alarms += 1,
+            (false, false) => {}
+        }
+    }
+    let share = |a: u32, b: u32| f64::from(a) / f64::from(b);
+    let count = n as f64;
+    Score {
+        n,
+        rmse: (square / count).sqrt(),
+        mae: abs / count,
+        bias: bias / count,
+        hit_rate: share(hits, hits + misses),
+        false_alarms: share(false_alarms, hits + false_alarms),
+        csi: share(hits, hits + misses + false_alarms),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Two stations, `level(night)` everywhere, CAMS at half of it.
+    fn winter(first: i64, nights: i64, level: impl Fn(i64) -> f32) -> Winter {
+        let mut observed = vec![BTreeMap::new(), BTreeMap::new()];
+        let mut cams = BTreeMap::new();
+        for night in -1..nights {
+            for h in NIGHT {
+                let time = first + night * 86_400 + h * 3600;
+                for station in &mut observed {
+                    station.insert(time, level(night));
+                }
+                cams.insert(time, level(night) / 2.0);
+            }
+        }
+        Winter {
+            first,
+            nights,
+            observed,
+            cams,
+            model: None,
+        }
+    }
+
+    #[test]
+    fn a_night_is_left_out_of_its_own_fit() {
+        let w = winter(0, 3, |night| {
+            [40.0, 100.0, 10.0, 70.0][(night + 1) as usize]
+        });
+        let s = samples(&w, &w);
+        assert_eq!(s.len(), 3 * 17 * 2);
+        // First night measures 100: yesterday said 40, the other nights 10 and 70.
+        assert_eq!(s[0].observed, 100.0);
+        assert_eq!(s[0].forecasts[0], 40.0);
+        assert!((s[0].forecasts[1] - 40.0).abs() < 1e-9);
+        // CAMS is half of what was measured in every other night, so x2.
+        assert!((s[0].forecasts[3] - 100.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn the_test_winter_does_not_fit_anything() {
+        let calibration = winter(0, 2, |_| 20.0);
+        let test = winter(1_000 * 86_400, 2, |_| 200.0);
+        let s = samples(&calibration, &test);
+        assert!(s.iter().all(|s| s.forecasts[1] == 20.0));
+        assert!(s.iter().all(|s| (s.forecasts[3] - 200.0).abs() < 1e-9));
+    }
+
+    #[test]
+    fn scores_match_a_hand_count() {
+        let sample = |observed, forecast| Sample {
+            hour_of_night: 20,
+            observed,
+            forecasts: vec![forecast],
+        };
+        let s = [
+            sample(100.0, 90.0),
+            sample(100.0, 20.0),
+            sample(10.0, 90.0),
+            sample(10.0, 10.0),
+        ];
+        let got = score(&s, 0, &|_| true);
+        assert_eq!(got.n, 4);
+        assert_eq!((got.mae, got.bias), (42.5, -2.5));
+        assert!((got.rmse - (12_900.0f64 / 4.0).sqrt()).abs() < 1e-12);
+        assert_eq!((got.hit_rate, got.false_alarms), (0.5, 0.5));
+        assert!((got.csi - 1.0 / 3.0).abs() < 1e-12);
+    }
+}
