@@ -8,7 +8,7 @@ import { checkManifest, clock, decodeSmoke, nearest, peak, unusable, type Manife
 import { checkScores, provenBetter } from "./scores.ts";
 import { keep, stored } from "./store.ts";
 import { EXAMPLE, NOT_BETTER, startLang, TEXT, type Lang } from "./i18n.ts";
-import { byName } from "./places-list.ts";
+import { byName, findPlace } from "./places-list.ts";
 import { chooseStoves, comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
 import type { Answer, Job } from "./model.worker.ts";
 import type { Reply, Request } from "./worker.ts";
@@ -45,6 +45,8 @@ fetch("data/temuco/scores.json").then((r) => r.json()).then(checkScores)
 let manifest: Manifest;
 let places: Place[] = [];
 let picked: { lon: number; lat: number } | null = null;
+/** What was typed and is not a neighbourhood of the list. */
+let unmatched: { typed: string; like: string[] } | null = null;
 let time = 0;
 let playing = false;
 let drift = 0;
@@ -375,8 +377,18 @@ const paragraph = (text: string) => Object.assign(document.createElement("p"), {
 
 function drawPlace() {
   const tx = words(), el = $("#place");
-  if (!picked) { el.textContent = tx.pick; return; }
   const t = Math.round(time);
+  // Written only when it changes, or a tap would land on a link just replaced.
+  const key = JSON.stringify([lang, t, picked, unmatched, modelled != null]);
+  if (el.dataset.shown === key) return;
+  el.dataset.shown = key;
+  if (!picked) {
+    if (!unmatched) { el.textContent = tx.pick; return; }
+    // Never the last neighbourhood's answer under another name.
+    el.replaceChildren(paragraph(tx.notFound(unmatched.typed)), ...(unmatched.like.length ? [paragraph(tx.didYouMean)] : []),
+      ...unmatched.like.map((name) => Object.assign(document.createElement("button"), { type: "button", textContent: name, onclick: () => choose(name) })));
+    return;
+  }
   const barrio = nearest(places, picked.lon, picked.lat);
   const station = nearest(manifest.stations, picked.lon, picked.lat)!;
   const v = station.item.pm25[t];
@@ -398,6 +410,20 @@ function drawPlace() {
     lines.push(line);
   }
   el.replaceChildren(h2, ...lines);
+}
+
+/** The chosen neighbourhood is remembered on this phone only. */
+function choose(typed: string) {
+  const find = $<HTMLInputElement>("#find");
+  const { place, like } = findPlace(places, typed);
+  picked = place ? { lon: place.lon, lat: place.lat } : null;
+  unmatched = !place && typed.trim() ? { typed: typed.trim(), like } : null;
+  if (place) {
+    find.value = place.name;
+    keep("barrio", place.name);
+  }
+  drawPlace();
+  drawMap();
 }
 
 const DASH = ["solid", "dashed", "dotted"], SVG_DASH = ["", "7 4", "2 3"];
@@ -639,17 +665,7 @@ async function start() {
     }
   };
   ask({ type: "load", base: new URL(BASE, location.href).href, manifest });
-  // The chosen neighbourhood is remembered on this phone only.
   const find = $<HTMLInputElement>("#find");
-  const choose = (name: string) => {
-    const place = places.find((p) => p.name.toLocaleLowerCase("es") === name.trim().toLocaleLowerCase("es"));
-    if (!place) return;
-    picked = { lon: place.lon, lat: place.lat };
-    find.value = place.name;
-    keep("barrio", place.name);
-    drawPlace();
-    drawMap();
-  };
   $("#names").replaceChildren(...[...new Set(places.map((p) => p.name))].sort((a, b) => a.localeCompare(b, "es"))
     .map((value) => Object.assign(document.createElement("option"), { value })));
   find.onchange = () => choose(find.value);
@@ -673,6 +689,7 @@ async function start() {
     const tapped = { lon: w + ((e.clientX - box.left) / box.width) * (east - w), lat: n - ((e.clientY - box.top) / box.height) * (n - s) };
     if (swap) { swap = tapped; computed = false; simulate(); drawMap(); return; }
     picked = tapped;
+    unmatched = null;
     find.value = "";
     drawPlace();
     drawMap();

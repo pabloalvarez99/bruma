@@ -92,6 +92,7 @@ canvas.aim { touch-action: none; cursor: grab; }
   border: 1px solid var(--soft); border-radius: 2px; padding: 0 .6rem;
 }
 #place p { margin: 0; }
+#place button { margin: .25rem .25rem 0 0; }
 #credit { margin: .5rem 0 0; font-size: .85rem; color: var(--soft); }
 svg { width: 100%; height: auto; overflow: visible; font-size: 10px; fill: var(--soft); }
 #series ul { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: 0; margin: .5rem 0 0; font-size: .85rem; }
@@ -107,10 +108,10 @@ summary { min-height: 2.75rem; cursor: pointer; }
 @media (min-width: 56rem) {
   main { grid-template-columns: 24rem 1fr; grid-template-rows: repeat(6, auto) 1fr; column-gap: 2rem; }
   #official { grid-column: 1; grid-row: 1; }
-  #advice { grid-column: 1; grid-row: 2; }
-  #why { grid-column: 1; grid-row: 3; }
-  #series { grid-column: 1; grid-row: 4; }
-  #barrio { grid-column: 1; grid-row: 5; }
+  #barrio { grid-column: 1; grid-row: 2; }
+  #advice { grid-column: 1; grid-row: 3; }
+  #why { grid-column: 1; grid-row: 4; }
+  #series { grid-column: 1; grid-row: 5; }
   #list { grid-column: 1; grid-row: 6; }
   #about { grid-column: 1; grid-row: 7; }
   #lead, #past { padding: 0; }
