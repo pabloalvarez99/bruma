@@ -2,6 +2,7 @@
 //! Lagrangian time scales as functions of height.
 
 use bruma_wind::Stability;
+use bruma_wind::met::VON_KARMAN;
 
 /// Turbulence at one point, along and across the mean wind and vertical.
 #[derive(Clone, Copy, Debug)]
@@ -49,14 +50,7 @@ pub fn hanna(z: f32, s: &Stability) -> Turbulence {
         sv = su;
         tl_u = 0.15 * h / su;
         tl_v = tl_u;
-        let above_roughness = (z - s.z0).max(0.0);
-        tl_w = if r < 0.1 && above_roughness < -1.0 / s.inv_l {
-            0.1 * z / (sw * (0.55 + 0.38 * above_roughness * s.inv_l))
-        } else if r < 0.1 {
-            0.59 * z / sw
-        } else {
-            0.15 * h / sw * (1.0 - libm::expf(-5.0 * r))
-        };
+        tl_w = 0.15 * h / sw * (1.0 - libm::expf(-5.0 * r));
     } else if hl > 1.0 {
         su = (2.0 * s.ustar * (1.0 - r)).max(MIN_SIGMA);
         sv = (1.3 * s.ustar * (1.0 - r)).max(MIN_SIGMA);
@@ -69,6 +63,18 @@ pub fn hanna(z: f32, s: &Stability) -> Turbulence {
         let t = 0.5 * z / sw / (1.0 + 15.0 * CORIOLIS * z / s.ustar);
         (tl_u, tl_v, tl_w) = (t, t, t);
     }
+    // Surface layer: take the vertical time scale that makes the far-field
+    // diffusivity sigma_w^2 T equal Monin-Obukhov's k u* z / phi_h. Hanna's own
+    // near-ground values give about half of it in neutral and unstable air.
+    // Above 0.1 h the value blends back into Hanna's by 0.2 h.
+    let phi_h = if s.inv_l >= 0.0 {
+        1.0 + 5.0 * (z * s.inv_l).min(1.0)
+    } else {
+        1.0 / (1.0 - 16.0 * z * s.inv_l).sqrt()
+    };
+    let surface = VON_KARMAN * s.ustar * z / (phi_h * sw * sw);
+    let blend = ((r - 0.1) / 0.1).clamp(0.0, 1.0);
+    let tl_w = surface + blend * (tl_w - surface);
     Turbulence {
         sigma_u: su,
         sigma_v: sv,
