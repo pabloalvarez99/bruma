@@ -1,5 +1,7 @@
 //! Against exact solutions and against an independent dense iteration.
 
+#![allow(clippy::disallowed_methods)] // expected values only
+
 use bruma_wind::poisson::{Mesh, Multigrid};
 use bruma_wind::{AdjustOptions, Levels, Terrain, WindField, mass_consistent};
 use std::f64::consts::PI;

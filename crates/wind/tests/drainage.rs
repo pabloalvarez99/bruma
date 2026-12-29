@@ -1,3 +1,5 @@
+#![allow(clippy::disallowed_methods)] // expected values only
+
 use bruma_wind::{
     AdjustOptions, Drainage, HourlyMet, Levels, Terrain, first_guess, mass_consistent,
 };

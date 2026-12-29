@@ -1,0 +1,81 @@
+//! Boundary-layer turbulence after Hanna (1982): velocity spreads and
+//! Lagrangian time scales as functions of height.
+
+use bruma_wind::Stability;
+
+/// Turbulence at one point, along and across the mean wind and vertical.
+#[derive(Clone, Copy, Debug)]
+pub struct Turbulence {
+    pub sigma_u: f32,
+    pub sigma_v: f32,
+    pub sigma_w: f32,
+    /// Vertical gradient of `sigma_w`, 1/s.
+    pub dsigma_w_dz: f32,
+    pub tl_u: f32,
+    pub tl_v: f32,
+    pub tl_w: f32,
+}
+
+const CORIOLIS: f32 = 1e-4;
+const MIN_SIGMA: f32 = 0.02;
+
+fn sigma_w(z: f32, s: &Stability) -> f32 {
+    let h = s.mixing_height;
+    let r = (z / h).clamp(0.0, 1.0);
+    let hl = h * s.inv_l;
+    let sigma = if hl < -1.0 {
+        let convective = 1.2 * s.wstar * s.wstar * (1.0 - 0.9 * r) * libm::powf(r, 2.0 / 3.0);
+        (convective + (1.8 - 1.4 * r) * s.ustar * s.ustar).sqrt()
+    } else if hl > 1.0 {
+        1.3 * s.ustar * (1.0 - r)
+    } else {
+        1.3 * s.ustar * libm::expf(-2.0 * CORIOLIS * z / s.ustar)
+    };
+    sigma.max(MIN_SIGMA)
+}
+
+/// `z` is height above ground; the caller keeps it away from zero.
+pub fn hanna(z: f32, s: &Stability) -> Turbulence {
+    let h = s.mixing_height;
+    let z = z.min(0.99 * h);
+    let r = z / h;
+    let hl = h * s.inv_l;
+    let sw = sigma_w(z, s);
+    let dz = 0.05 * z;
+    let gradient = (sigma_w(z + dz, s) - sigma_w(z - dz, s)) / (2.0 * dz);
+    let (su, sv, tl_u, tl_v, tl_w);
+    if hl < -1.0 {
+        su = (s.ustar * libm::cbrtf(12.0 - 0.5 * hl)).max(MIN_SIGMA);
+        sv = su;
+        tl_u = 0.15 * h / su;
+        tl_v = tl_u;
+        let above_roughness = (z - s.z0).max(0.0);
+        tl_w = if r < 0.1 && above_roughness < -1.0 / s.inv_l {
+            0.1 * z / (sw * (0.55 + 0.38 * above_roughness * s.inv_l))
+        } else if r < 0.1 {
+            0.59 * z / sw
+        } else {
+            0.15 * h / sw * (1.0 - libm::expf(-5.0 * r))
+        };
+    } else if hl > 1.0 {
+        su = (2.0 * s.ustar * (1.0 - r)).max(MIN_SIGMA);
+        sv = (1.3 * s.ustar * (1.0 - r)).max(MIN_SIGMA);
+        tl_u = 0.15 * h / su * r.sqrt();
+        tl_v = 0.07 * h / sv * r.sqrt();
+        tl_w = 0.10 * h / sw * libm::powf(r, 0.8);
+    } else {
+        su = (2.0 * s.ustar * libm::expf(-3.0 * CORIOLIS * z / s.ustar)).max(MIN_SIGMA);
+        sv = (1.3 * s.ustar * libm::expf(-2.0 * CORIOLIS * z / s.ustar)).max(MIN_SIGMA);
+        let t = 0.5 * z / sw / (1.0 + 15.0 * CORIOLIS * z / s.ustar);
+        (tl_u, tl_v, tl_w) = (t, t, t);
+    }
+    Turbulence {
+        sigma_u: su,
+        sigma_v: sv,
+        sigma_w: sw,
+        dsigma_w_dz: gradient,
+        tl_u: tl_u.max(0.05),
+        tl_v: tl_v.max(0.05),
+        tl_w: tl_w.max(0.05),
+    }
+}

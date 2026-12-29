@@ -47,7 +47,7 @@ impl Stability {
     /// Pasquill class from wind, sunshine and cloud, converted to an Obukhov
     /// length with the fit of Golder (1972) as tabulated by Seinfeld & Pandis.
     pub fn from_met(met: &HourlyMet, z0: f32) -> Self {
-        let speed = met.u10.hypot(met.v10).max(0.5);
+        let speed = norm(met.u10, met.v10).max(0.5);
         // 0 = A (very unstable) .. 5 = F (very stable).
         let class = if met.shortwave_w_m2 > 20.0 {
             let sun = if met.shortwave_w_m2 > 600.0 {
@@ -174,7 +174,7 @@ impl Drainage {
     pub fn strength(&self, met: &HourlyMet) -> f32 {
         let night = (1.0 - met.shortwave_w_m2 / 100.0).clamp(0.0, 1.0);
         let sky = 1.0 - 0.75 * met.cloud_cover.clamp(0.0, 1.0).powi(2);
-        let wind = met.u_top.hypot(met.v_top) / self.washout_wind;
+        let wind = norm(met.u_top, met.v_top) / self.washout_wind;
         night * sky * libm::expf(-wind * wind)
     }
 
@@ -188,7 +188,7 @@ impl Drainage {
         for j in 0..terrain.ny {
             for i in 0..terrain.nx {
                 let (sx, sy) = smooth.slope(i, j);
-                let tan = sx.hypot(sy);
+                let tan = norm(sx, sy);
                 let sin = tan / (1.0 + tan * tan).sqrt();
                 let speed = (reduced_gravity * self.depth_m * sin / self.drag).sqrt();
                 out.push(if tan > 0.0 {
@@ -224,4 +224,9 @@ pub fn first_guess(
         let s = drainage.profile(zeta);
         (u + s * du, v + s * dv)
     })
+}
+
+/// Length of a horizontal vector, bit for bit the same on every platform.
+pub fn norm(x: f32, y: f32) -> f32 {
+    (x * x + y * y).sqrt()
 }

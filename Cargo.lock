@@ -13,6 +13,10 @@ version = "0.1.0"
 [[package]]
 name = "bruma-dispersion"
 version = "0.1.0"
+dependencies = [
+ "bruma-wind",
+ "libm",
+]
 
 [[package]]
 name = "bruma-emissions"
