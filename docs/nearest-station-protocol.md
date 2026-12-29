@@ -21,7 +21,7 @@ every method.
 
 Same as test 1 of `where-it-helps-protocol.md`: each of the three stations
 hidden in turn, same station-hours for all methods, model setting F, the report
-weeks of 2025, whole night (18:00 to 05:59) as the main figure, night and
+weeks of 2025, whole night (18:00 to 10:59, as in test 1) as the main figure, night and
 morning shown. Rivals: the nearest station alone and the mean of the other two.
 
 ## Verdict
@@ -41,3 +41,6 @@ station's measurement scaled by the model, with the distance.
 
 Verdicts and our own counts only. No station value, as everywhere.
 Only three places, all urban, are tested; we say so.
+
+Corrected before anything was computed: the text said the whole night ends at
+05:59; test 1, and the 57.0 against 41.4 above, use 18:00 to 10:59.
