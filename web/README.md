@@ -19,7 +19,7 @@ The measured night of 3 July 2025 is not published, because SINCA publishes no o
 `humo.html` ("what to do about smoke") holds only sentences copied from the Environment Ministry
 and MINSAL, each with its link and the date they were read. Do not paraphrase or add advice there.
 
-`npm run check` (after a build, needs Chromium; `ci.sh` runs it) fails if a 320 px phone with
+`npm run check` (after a build, needs Chromium; `ci.sh` runs each of its scripts) fails if a 320 px phone with
 text at 200 % scrolls sideways, if the page does not reload offline, or if the first visit on slow
 3G passes 150 kB, 4 s to the advice or 9 s to the map. By hand, against a
 served build: `scripts/shot.mjs` (screenshots), `scripts/drag.mjs` (wind exercise timing with a

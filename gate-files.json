@@ -1,0 +1,4 @@
+[
+  "web/scripts/**/*.mjs",
+  "web/test/**/*.test.*"
+]

@@ -8,6 +8,22 @@ const STATES = [
   ["'how' open", `document.querySelector("#about").open = true`],
   ["list open", `document.querySelector("#list").open = true`],
 ];
+// A phone's own font may be narrow enough to hide an overflow that another reader gets.
+async function widen(page) {
+  const alphabet = await page.value(`(() => {
+    const style = document.createElement("style");
+    style.textContent = '* { font-family: "DejaVu Sans", Verdana, monospace !important }';
+    document.head.append(style);
+    const probe = document.body.appendChild(document.createElement("span"));
+    probe.style.cssText = "position:absolute;white-space:nowrap;font-size:100px";
+    probe.textContent = "abcdefghijklmnopqrstuvwxyz";
+    const width = probe.offsetWidth;
+    probe.remove();
+    return width;
+  })()`);
+  // Without a wide font the run would prove nothing.
+  if (alphabet < 1400) failures.push(`no wide font here: the alphabet is ${alphabet} px at 100 px`);
+}
 const failures = [];
 for (const lang of ["es-CL", "en-US"]) {
   const page = await open({ lang });
@@ -16,6 +32,7 @@ for (const lang of ["es-CL", "en-US"]) {
   await page.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 800, deviceScaleFactor: 1, mobile: false });
   await page.send("Page.navigate", { url: page.url });
   await page.until(`!!document.querySelector(".open span")?.textContent`);
+  await widen(page);
   for (const [state, act] of STATES) {
     if (act) await page.value(act);
     await sleep(700);
@@ -26,6 +43,7 @@ for (const lang of ["es-CL", "en-US"]) {
   for (const other of ["humo.html", "confianza.html", "hoja.html"]) {
     await page.send("Page.navigate", { url: page.url + other });
     await page.until(`!!document.querySelector("h1")?.textContent`);
+    await widen(page);
     await sleep(500);
     const [wide, screen] = await page.value(`[document.documentElement.scrollWidth, document.documentElement.clientWidth]`);
     if (wide > screen + 1) failures.push(`${lang}, ${other}: ${wide} px in ${screen}`);
