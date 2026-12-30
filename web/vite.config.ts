@@ -45,9 +45,10 @@ function publish(): Plugin {
       const hash = createHash("sha256");
       for (const f of files) hash.update(f).update(readFileSync(f));
       const list = ["./", ...files.map((f) => "./" + slashes(relative(out, f)))];
+      // "no-cache": right after a new version the browser still holds the old page.
       writeFileSync(join(out, "sw.js"),
         `const CACHE="bruma-${hash.digest("hex").slice(0, 12)}",FILES=${JSON.stringify(list)};
-addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>skipWaiting())));
+addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:"no-cache"})))).then(()=>skipWaiting())));
 addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("bruma-")&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.matchAll({type:"window"}).then(w=>w[0]?w[0].focus():clients.openWindow("./")))});
 addEventListener("fetch",e=>e.respondWith(caches.match(e.request,{ignoreSearch:true,ignoreVary:true}).then(r=>r??fetch(e.request))));
