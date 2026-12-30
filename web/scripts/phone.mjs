@@ -2,8 +2,9 @@
 // node scripts/phone.mjs   (after `npm run build`)
 //
 // The network is limited in the server, because DevTools emulation does not reach workers:
-// 400 ms per request and 400 kbit/s shared by all of them, gzip as GitHub Pages does.
+// 400 ms per request and 400 kbit/s shared by all of them, gzip and ETag as GitHub Pages does.
 // The CPU slowdown (6x) only reaches the page's main thread, so times here are a floor.
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
@@ -22,7 +23,10 @@ const server = createServer(async (req, res) => {
     if (statSync(path).isDirectory()) path = join(path, "index.html");
     const body = gzipSync(readFileSync(path));
     await sleep(LATENCY_MS);
-    res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream", "content-encoding": "gzip", "cache-control": "max-age=600" });
+    // A file that did not change is not sent again.
+    const etag = `"${createHash("sha256").update(body).digest("hex").slice(0, 16)}"`;
+    if (req.headers["if-none-match"] === etag) return void res.writeHead(304, { etag, "cache-control": "max-age=600" }).end();
+    res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream", "content-encoding": "gzip", "cache-control": "max-age=600", etag });
     for (let at = 0; at < body.length; at += 2048) {
       const chunk = body.subarray(at, at + 2048);
       free = Math.max(free, performance.now()) + (chunk.length / BYTES_PER_S) * 1000;
