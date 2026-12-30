@@ -6,25 +6,29 @@
 
 The guide told people to stay at home in smoke without saying when to leave. Now
 one sign is enough to leave, and staying in is only for whoever cannot leave, has
-not been told to and sees none of the signs. Four texts that could still be read
-the wrong way were changed, and four gaps closed:
+not been told to and sees none of the signs. Texts that could still be
+read the wrong way were changed, and gaps closed:
 
 - the SENAPRED sentence «En caso de que no haya un riesgo … o una indicación de
   evacuación …» is no longer quoted: its «o» can be read as leave to stay when
   there is an order to evacuate;
-- stinging eyes or throat, or a gentle wind that brings ash or burning fragments,
-  is enough to leave, also on the first side of sheet A. With smoke alone the wind
+- stinging eyes or throat, or ash, embers or burning fragments seen in the air, is
+  enough to leave, also on the first side of sheet A. With smoke alone the wind
   has to be strong or to change suddenly, as SENAPRED says: all smoke comes on
   some wind, and part B, for distant smoke, applied to nobody;
-- the carbon monoxide line still holds after the fire is out, and nobody stays
-  to put it out or to air the room;
-- where to go with trouble breathing is beside the 131, not only in part B;
+- the carbon monoxide line does not wait for symptoms (the detector, a suspicion or
+  somebody who passes out is enough), still holds after the fire is out, keeps nobody
+  behind to put it out or air the room, and says when to go back in;
+- where to go with trouble breathing or chest pain is beside the 131, not only in
+  part B, and the symptoms of smoke are in part A too;
+- nobody goes back for a pet, and a damp cloth is not said to protect a child;
+- the map gives the 131 before the number for questions;
 - the wildfire link opens on the 131, and in English on the English part;
 - the carbon monoxide line also covers an engine or generator, outdoors too
   when it is near a door or window (EPA, espanol.epa.gov/cai/monoxido-de-carbono);
 - beside the masks, the EPA's warning that they are not made to fit children;
 - each side of the printed sheets can be read alone: the first of A says to ask
-  for help, the second of B has the 131.
+  for help, the second of B has the order to leave and the 131.
 
 ### The example night was remade with the current model
 
