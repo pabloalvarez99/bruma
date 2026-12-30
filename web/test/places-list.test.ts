@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Manifest } from "../src/data.ts";
-import { byName, findPlace, series } from "../src/places-list.ts";
+import { TEXT } from "../src/i18n.ts";
+import { byName, findPlace, rowSaid, series } from "../src/places-list.ts";
 
 // Two cells wide, two high, two hours. Rows run north to south, as the map draws them.
 const manifest = { bbox: [0, 0, 2, 2], times: ["a", "b"], smoke: { nx: 2, ny: 2, max_ugm3: 800 } } as unknown as Manifest;
@@ -32,4 +33,14 @@ test("a neighbourhood is found as typed on a phone, and never guessed", () => {
   assert.deepEqual(findPlace(places, "santa"), { place: null, like: ["Santa Rosa", "Villa Santa Lucía"] });
   assert.deepEqual(findPlace(places, "Coyhaique"), { place: null, like: [] });
   assert.deepEqual(findPlace(places, "  "), { place: null, like: [] });
+});
+
+test("a row says which station measured its figure, and the made-up night that it is made up", () => {
+  for (const [lang, measured, gap] of [["es", "34 · medido por la estación Ñielol", "sin dato en la estación Ñielol"],
+    ["en", "34 · measured by station Ñielol", "no data at station Ñielol"]] as const) {
+    assert.equal(rowSaid(34.4, "Ñielol", TEXT[lang]), measured);
+    assert.equal(rowSaid(null, "Ñielol", TEXT[lang]), gap);
+    assert.equal(rowSaid(34.4, "Ñielol", TEXT[lang], "made up"), "34 (made up)");
+    assert.equal(rowSaid(null, "Ñielol", TEXT[lang], "made up"), TEXT[lang].noData);
+  }
 });

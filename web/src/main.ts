@@ -9,7 +9,7 @@ import { checkManifest, clock, decodeSmoke, nearest, peak, unusable, type Manife
 import { checkScores, provenBetter } from "./scores.ts";
 import { keep, stored } from "./store.ts";
 import { EXAMPLE, NOT_BETTER, startLang, TEXT, type Lang } from "./i18n.ts";
-import { byName, findPlace } from "./places-list.ts";
+import { byName, findPlace, rowSaid } from "./places-list.ts";
 import { chooseStoves, comesFrom, fromDegrees, PASSES, wind, type WhatIf, type Wind } from "./whatif.ts";
 import type { Answer, Job } from "./model.worker.ts";
 import type { Reply, Request } from "./worker.ts";
@@ -500,10 +500,13 @@ function drawList() {
   el.querySelector("tbody")!.replaceChildren(...rows.map(({ name, v }) => {
     const row = document.createElement("tr");
     const th = Object.assign(document.createElement("th"), { scope: "row", textContent: name });
-    let said: (string | Node)[] = [tx.noData];
-    const at = places.find((p) => p.name === name)!;
-    if (!hasStation(nearest(manifest.stations, at.lon, at.lat)!.km)) said = unknown(at.lon, at.lat);
-    else if (v != null) said = [`${Math.round(v)}${mark()}`];
+    // Of the points of this name, the one that lacks a figure, or else the one that gave it.
+    const same = places.flatMap((p, i) => (p.name === name ? [i] : []));
+    const i = same.find((i) => read[i] == null) ?? same.find((i) => read[i] === v)!;
+    const at = places[i]!, station = nearest(manifest.stations, at.lon, at.lat)!;
+    const said = hasStation(station.km)
+      ? [rowSaid(v, tx.stationName(station.item.name), tx, manifest.kind === "example" ? tx.invented : "")]
+      : unknown(at.lon, at.lat);
     const td = document.createElement("td");
     td.append(...said);
     row.append(th, td);
@@ -548,8 +551,12 @@ function tonight() {
   $("#sos").textContent = tx.sos;
   $("#ill").textContent = tx.ill;
   $("#official .more").textContent = tx.guide;
-  $("#wild").textContent = tx.wild;
-  $("#wild").setAttribute("href", lang === "es" ? "humo.html#incendio" : "humo.html#wildfire");
+  $("#official .evac strong").textContent = tx.evac;
+  $("#map .evac strong").textContent = tx.evacMap;
+  for (const link of document.querySelectorAll(".wild")) {
+    link.textContent = tx.wild;
+    link.setAttribute("href", lang === "es" ? "humo.html#incendio" : "humo.html#wildfire");
+  }
   sayNotBetter();
 }
 

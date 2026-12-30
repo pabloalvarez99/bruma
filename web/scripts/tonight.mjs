@@ -33,6 +33,17 @@ for (const lang of ["es", "en"]) {
     const answer = await page.value(`(() => { const r = document.querySelector("#answer").getBoundingClientRect(); return r.height ? r.bottom : Infinity; })()`);
     if (font === 16 && !(answer <= screen)) failures.push(`${lang}: the answer about tonight ends at ${answer} px of ${screen}`);
   }
+  // That the map is no ground for leaving, with the guide beside it, is read without scrolling, on the smallest phone too.
+  for (const [width, height, font] of [[320, 568, 16], [320, 568, 32], [360, 740, 32], [390, 844, 16], [390, 844, 32]]) {
+    await page.send("Page.setFontSizes", { fontSizes: { standard: font } });
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+    await page.send("Page.navigate", { url: page.url });
+    await page.until(`!!document.querySelector("#map.loaded")`);
+    await sleep(500);
+    const [line, step] = await page.value(`["#official .evac", "#official li:nth-child(3)"].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().bottom))`);
+    console.log(`${lang}, ${width}x${height}, ${font} px: the evacuation line ends at ${line} px, the steps at ${step}`);
+    if (!(line <= height)) failures.push(`${lang}, ${width}x${height}, ${font} px: the evacuation line ends at ${line} px`);
+  }
   // The list and the panel: figures only beside a station, and never bare.
   await page.value(`document.querySelector("#list").open = true`);
   await sleep(500);
