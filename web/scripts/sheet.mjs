@@ -22,13 +22,13 @@ if (small !== 0 || !(big >= 6)) wrong.push(`${small} of ${big} main lines under 
 const leave = "sal ya si te lo piden", call = "131 (SAMU)", breathing = "concurre a un servicio de urgencias";
 const firstSides = [
   ["wood", [leave, call, "Monóxido: vale para cualquier fuego adentro", "salgan todos al aire libre y llamen al 131", "No se queden a apagar ni a ventilar", "digan que hay alguien adentro", "Nunca cierre completamente el tiraje", "uso de mascarillas en adultos mayores"]],
-  ["A", ["Sal ya si te lo piden", "Humo denso y bajo", "Baja visibilidad", "cenizas, brasas o pavesas", "Pavesas: Corresponden", "Viento fuerte", "También basta con que te ardan los ojos o la garganta, o con ver cenizas, brasas o pavesas en el aire", "pide ayuda ya a los vecinos", "Si el camino tiene humo", "Basta con que sea denso", "sal del humo y llama al 131", "Fuego visible", "Nuevos focos", "131 (SAMU)", breathing]],
+  ["A", ["Sal ya si te lo piden", "Humo denso y bajo", "Baja visibilidad", "cenizas, brasas o pavesas", "Pavesas: Corresponden", "Viento fuerte", "También basta con que te ardan los ojos o la garganta, o con ver cenizas, brasas o pavesas en el aire", "pide ayuda ya a los vecinos", "Si el camino tiene humo", "Basta con que sea denso", "llama al 131 de inmediato, desde un lugar seguro", "Fuego visible", "Nuevos focos", "131 (SAMU)", breathing]],
   // B in this order: leaving comes before shutting oneself in.
   ["B", [leave, call, breathing, "Vete a donde no haya humo si puedes llegar sin pasar por más humo", "quédate adentro"]]
 ];
 // The second sides get pinned up alone too.
 const secondSides = [
-  ["A", ["Dirígete a los lugares", "El paño no protege del humo a un niño", "Tampoco por una mascota", "Si no hay salida", "dolor de pecho", "sal del humo y llama al 131"]],
+  ["A", ["Dirígete a los lugares", "El paño no protege del humo a un niño", "Tampoco por una mascota", "Si no hay salida", "dolor de pecho", "llama al 131 de inmediato, desde un lugar seguro"]],
   // Leaving before masks.
   ["B", [leave, "usa mascarillas N95", call, "dolor de pecho"]]
 ];

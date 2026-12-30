@@ -228,7 +228,7 @@ test("pinned up alone, the first side of A asks for help and the second of B has
   const a = bare(html.split('id="go"')[1]!.split("A, sigue")[0]!);
   assert.match(a, /Si no puedes salir solo, o alguien no puede moverse solo, pide ayuda ya a los vecinos y a: CONAF 130 · Bomberos 132 · Carabineros 133/);
   const b = bare(html.split("B, sigue")[1]!);
-  assert.match(b.slice(b.indexOf("Emergencia vital")), /^Emergencia vital: llama al 131 \(SAMU\)\. Con dolor de pecho.*llama al 131\. Si es más leve: «Si presentas dificultad para respirar/);
+  assert.match(b.slice(b.indexOf("Emergencia vital")), /^Emergencia vital: llama al 131 \(SAMU\)\. Con dolor de pecho.*llama al 131 de inmediato, desde un lugar seguro\. Si es más leve: «Si presentas dificultad para respirar/);
 });
 
 test("the carbon monoxide order does not wait for symptoms, and says when to go back in", () => {
@@ -267,8 +267,8 @@ test("the second side of B, pinned up alone, sends people out before it speaks o
   assert.ok(side.indexOf(leaveNow.es) >= 0 && side.indexOf(leaveNow.es) < side.indexOf("mascarillas"), side.slice(0, 80));
 });
 
-const grave = "Con dolor de pecho, mucha dificultad para respirar, labios morados, confusión o desmayo, sal del humo y llama al 131.";
-const graveEn = "With chest pain, great trouble breathing, blue lips, confusion or fainting, get out of the smoke and call 131.";
+const grave = "Con dolor de pecho, mucha dificultad para respirar, labios morados, confusión o desmayo, llama al 131 de inmediato, desde un lugar seguro.";
+const graveEn = "With chest pain, great trouble breathing, blue lips, confusion or fainting, call 131 at once, from a safe place.";
 
 test("wherever a page sends somebody with symptoms to a health service, the grave ones get the 131 first", () => {
   for (const name of ["humo.html", "hoja.html"]) {
@@ -285,7 +285,8 @@ test("wherever a page sends somebody with symptoms to a health service, the grav
 
 test("the back of the firewood sheet says what to do about carbon monoxide, not only what it is", () => {
   const back = bare(read("hoja.html").split("Humo de leña, sigue")[1]!.split("</main>")[0]!);
-  assert.match(back, /salgan todos al aire libre y llamen al 131\. Si alguien queda adentro, llamen también a Bomberos \(132\) desde afuera/);
+  // The back may hang alone: it gives the whole order of the front, not a shorter one.
+  assert.match(back, /salgan todos al aire libre y llamen al 131\. No se queden a apagar ni a ventilar\. Si alguien no puede salir y no pueden sacarlo, salgan igual: desde afuera pidan rescate a Bomberos \(132\) y digan que hay alguien adentro\. No vuelvan a entrar hasta que Bomberos \(132\) o el equipo de emergencia les diga que pueden\./);
 });
 
 test("the wildfire steps are named as such, and a building on fire is sent elsewhere", () => {
@@ -296,7 +297,8 @@ test("the wildfire steps are named as such, and a building on fire is sent elsew
   assert.match(landing, /Si se quema tu casa o edificio, estos pasos no valen: .*Bomberos \(132\).*que te rescaten/);
   assert.match(bare(read("humo.html").split('id="wildfire"')[1]!.split('id="go-en"')[0]!), /If your own house or building is on fire, these steps do not apply: .*fire brigade \(132\).*rescue/);
   // Each side may be alone on the wall.
-  for (const side of read("hoja.html").split(/<section class="wildfire"|A, sigue|B, sigue/).slice(1)) assert.match(bare(side), /Si se quema tu casa o edificio, esta hoja no vale: sal ya y llama a Bomberos \(132\)/);
+  for (const side of read("hoja.html").split(/<section class="wildfire"|A, sigue|B, sigue/).slice(1)) assert.match(bare(side), /Si se quema tu casa o edificio, esta hoja no vale: sal ya y, desde afuera, llama a Bomberos \(132\)\. Si el humo te cierra la salida, no lo cruces: llama al 132, di dónde estás y pide rescate\./);
+  assert.match(landing, /sal ya, agachado, y desde afuera llama a Bomberos \(132\)/);
 });
 
 test("dense smoke is enough to leave wherever the reader lands, high or low, still or moving", () => {
@@ -320,4 +322,18 @@ test("part B sends nobody through more smoke, nor lets an adult trust a surgical
     assert.match(words, /usa un paño húmedo\.».{0,120}A un adulto, la quirúrgica lo protege solo en parte y el paño no basta \(EPA, Estados Unidos\): no te confíes\./, name);
   }
   assert.match(part("humo.html", "stay-en"), /Go where there is no smoke if you can get there without passing through more of it: .*For an adult, a surgical mask protects only in part and a cloth is not enough \(US EPA\): do not rely on them\./);
+});
+
+test("a grave sign is never listed again among the mild ones, and the back of A has the 131 (SAMU)", () => {
+  for (const name of ["humo.html", "hoja.html"]) {
+    const mild = [...bare(read(name)).matchAll(/(?:Si es más leve|If it is milder): (.{0,260})/g)].map((m) => m[1]!.split(/Emergencia vital|Con dolor|With chest/)[0]!);
+    assert.ok(mild.length >= 4, name);
+    for (const words of mild) assert.doesNotMatch(words, /dolor de pecho|chest pain|labios morados|blue lips/, `${name}: ${words}`);
+  }
+  assert.match(bare(read("hoja.html").split("A, sigue")[1]!.split("</section>")[0]!), /Emergencia vital: llama al 131 \(SAMU\)/);
+});
+
+test("part A tells an adult too not to trust the damp cloth", () => {
+  for (const name of ["humo.html", "hoja.html"]) assert.match(part(name, "go"), /A un adulto el paño no le basta: no cruces humo confiando en él\./, name);
+  assert.match(part("humo.html", "go-en"), /For an adult a cloth is not enough: do not go through smoke relying on it\./);
 });

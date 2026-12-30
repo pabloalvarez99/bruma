@@ -40,9 +40,9 @@ main > .from { font-size: 7pt; line-height: 1.1; margin: 0; }
 #go .from, #go .source { font-size: 7pt; line-height: 1.1; margin: 0; }
 #go .sos cite { font-size: 8pt; }
 #go > .sos { margin-top: 0; }
-/* It asks for help on this side too: half a point less, still larger than the wood sheet. */
-#go .fire { font-size: 14pt; line-height: 1.1; }
-#go .sos { font-size: 12.5pt; line-height: 1.1; }
+/* It asks for help on this side too: a point less, still larger than the wood sheet. */
+#go .fire { font-size: 13.5pt; line-height: 1.08; }
+#go .sos { font-size: 12pt; line-height: 1.1; }
 #stay .fire { font-size: 14pt; line-height: 1.1; }
 /* A building on fire: this sheet is not for it. */
 .wildfire .house { font-size: 13pt; line-height: 1.1; margin: 1pt 0; }
