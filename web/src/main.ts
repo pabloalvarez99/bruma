@@ -545,8 +545,11 @@ function tonight() {
   $("#season").textContent = tx.season;
   // The dates are stated only while somebody has read them for this season.
   $("#answer").textContent = unreviewed(new Date()) ? tx.answer : tx.answerDated;
-  $("#official li:last-child span").textContent = tx.ill;
+  $("#sos").textContent = tx.sos;
+  $("#ill").textContent = tx.ill;
   $("#official .more").textContent = tx.guide;
+  $("#wild").textContent = tx.wild;
+  $("#wild").setAttribute("href", lang === "es" ? "humo.html#incendio" : "humo.html#wildfire");
   sayNotBetter();
 }
 

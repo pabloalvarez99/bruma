@@ -53,7 +53,7 @@
   },
   {
     "url": "https://degreyd.minsal.cl/que-hacer-ante-presencia-de-humo-de-un-incendio/",
-    "quote": "Es bueno reconocer algunos síntomas de intoxicación por humo, tales como tos con o sin mucosidad, latido acelerado, garganta irritada, dificultad para respirar, dolor de pecho, picor en los ojos, dolor de cabeza y síntomas de asma. Si usted o alguien que en su entorno cercano al siniestro presenta cualquiera de estos síntomas, acuda al centro asistencial más cercano."
+    "quote": "acuda al centro asistencial más cercano."
   },
   {
     "url": "https://www.minsal.cl/recomendaciones-ante-presencia-humo/",
@@ -62,10 +62,6 @@
   {
     "url": "https://www.minsal.cl/recomendaciones-ante-presencia-humo/",
     "quote": "Evite otras fuentes de contaminación intradomiciliaria: No fume al interior de espacios cerrados, no prenda braseros, velas o inciensos."
-  },
-  {
-    "url": "https://senapred.cl/humo-de-incendio-forestal/",
-    "quote": "En caso de que no haya un riesgo de incendio forestal inmediato o una indicación de evacuación, cierra puertas y ventanas y permanece al interior del inmueble en el que estés."
   },
   {
     "url": "https://senapred.cl/humo-de-incendio-forestal/",
@@ -82,5 +78,105 @@
   {
     "url": "https://saludresponde.minsal.cl/preguntas-frecuentes-de-nuestro-servicio/",
     "quote": "Ante una emergencia vital, llama directamente al 131 (SAMU)."
+  },
+  {
+    "url": "https://senapred.cl/invierno/",
+    "quote": "No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Evacua de inmediato si recibes una indicación de evacuación, ya sea por altoparlante o megáfono, comunicado por los equipos municipales, policías u otros organismos competentes en terreno, o mediante una Alerta SAE con la instrucción “EVACUE”."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Si aún no recibes una indicación, evacúa preventivamente al identificar al menos una de las siguientes señales de peligro:"
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Humo denso y bajo que avanza hacia donde te encuentras."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Baja visibilidad, olor fuerte a humo, dificultad para respirar o irritación en ojos y garganta."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Circulación de cenizas, brasas o pavesas* en techos, patios, calles o vegetación."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Pavesas: Corresponden a pequeños trozos de vegetación o material encendidos que son transportados por el viento y que pueden provocar nuevos incendios."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Viento fuerte o un cambio repentino de dirección o velocidad del viento que empuja el humo, cenizas o pavesas hacia tu ubicación."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Fuego visible cercano o que avanza hacia el sector donde estás en cerros, pastizales o vegetación."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Nuevos focos de incendio, calor intenso o ruido fuerte del fuego."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "No esperes a que el fuego, el humo o las pavesas estén cerca."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Evacúa preventivamente ante un incendio o cuando los canales oficiales lo indiquen, especialmente si vives o en un sector aislado, tienes una única ruta de salida, estás a cargo de otras personas y animales o necesitas más tiempo para movilizarte."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Dirígete a los lugares o sectores que indiquen los equipos municipales, policías u otros organismos competentes en terreno."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Si no existe un lugar específico, aléjate del avance del fuego, del humo y vegetación densa."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Evita desplazarte o permanecer en quebradas, laderas con vegetación, caminos interiores desconocidos, pasajes sin salida, sectores cerrados, lugares con humo o baja visibilidad, o sitios donde puedas quedar atrapado."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Cubre nariz y boca con un paño húmedo para disminuir la inhalación de humo."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "No regreses por objetos personales."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Si evacúas con mascotas o animales de traspatio, hazlo solo si no retrasa la salida ni pone en riesgo tu vida o de las personas. Si no puedes llevarlos, evita dejarlos encerrados o amarrados."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "No regreses al área afectada hasta que las autoridades u organismos competentes indiquen que existen condiciones para hacerlo."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "En sectores urbanos, de interfaz o con alta congestión evacúa a pie cuando sea posible y seguro."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "En sectores rurales o aislados, utiliza vehículo solo si es necesario, está disponible y la ruta se encuentra transitable."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "También puede ser necesario para trasladar personas con discapacidad o movilidad reducida, personas mayores, niñas y niños o personas enfermas o animales."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "No subas al techo ni intentes defender la vivienda cuando existe una indicación de evacuación, ni te detengas ni acercas a mirar, grabar o tomar fotografías."
+  },
+  {
+    "url": "https://senapred.cl/evacuacion-ante-incendios-forestales/",
+    "quote": "Solo como última alternativa, si no puedes evacuar o las rutas de salida están intransitables, busca un resguardo transitorio en un lugar amplio, abierto, despejado y con baja vegetación. Esta medida es excepcional y no reemplaza la evacuación."
+  },
+  {
+    "url": "https://degreyd.minsal.cl/que-hacer-ante-presencia-de-humo-de-un-incendio/",
+    "quote": "Si no se puede estar al interior del inmueble por altas temperaturas de la temporada estival/final de primavera, en lo posible, intente trasladarse a otras zonas sin la presencia de humo"
   }
 ]

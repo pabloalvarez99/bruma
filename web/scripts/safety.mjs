@@ -1,10 +1,10 @@
 // Every text in safety.json must be on screen, in both languages, on a phone and
 // a desktop, and no lower than what it warns about.
 // node scripts/safety.mjs   (after `npm run build`)
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { open, sleep } from "./browser.mjs";
 
-const { texts, reading } = JSON.parse(readFileSync(new URL("safety.json", import.meta.url), "utf8"));
+const { texts, reading, confine } = JSON.parse(readFileSync(new URL("safety.json", import.meta.url), "utf8"));
 const SCREENS = { phone: [360, 740, true], desktop: [1280, 800, false] };
 // What has to be done before the text is due.
 const STATES = {
@@ -12,7 +12,10 @@ const STATES = {
   place: `(() => { const f = document.querySelector("#find"); f.value = document.querySelector("#names option").value; f.onchange(); })()`,
 };
 
-const look = ({ es, en, over, href }, lang) => `(() => {
+const look = ({ es, en, over: spanish, overEn, href: spanishHref, hrefEn }, lang) => {
+  const href = lang === "en" ? hrefEn ?? spanishHref : spanishHref;
+  const over = lang === "en" ? overEn ?? spanish : spanish;
+  return `(() => {
   const want = ${JSON.stringify(lang === "es" ? es : en)}, href = ${JSON.stringify(href ?? null)};
   const seen = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().height > 4;
   const holds = [...document.querySelectorAll("body *")].filter((e) => !["SCRIPT", "STYLE"].includes(e.tagName)
@@ -24,6 +27,7 @@ const look = ({ es, en, over, href }, lang) => `(() => {
   const top = Math.min(...said.map((e) => e.getBoundingClientRect().top));
   return top <= target.getBoundingClientRect().top + 1 ? "" : "sits below what it warns about";
 })()`;
+};
 
 // docs/current-reading-rule.md: whatever shows a reading of the present moment is marked
 // data-reading, and says in that same block that it tells nothing about the coming night.
@@ -33,9 +37,19 @@ const bare = (lang) => `[...document.querySelectorAll("[data-reading]")]
 // The rule is tried on a made-up reading, without the sentence and with it: it must tell them apart.
 const probe = (words) => `document.body.insertAdjacentHTML("beforeend", ${JSON.stringify(`<p data-reading id="probe">99 µg/m³ ${words}</p>`)})`;
 
+// Told to shut oneself in, somebody may stay when they have to leave: on every page the
+// line about leaving comes first. Returns the advice that has none before it.
+const shutIn = `(() => {
+  const all = document.body.innerText.replace(/\\s+/g, " ");
+  const at = all.search(new RegExp(${JSON.stringify(confine.pattern)}, "i"));
+  const first = (lines) => Math.min(...lines.map((line) => all.indexOf(line)).filter((i) => i >= 0));
+  return at < 0 || (first(${JSON.stringify(confine.leave)}) < at && first(${JSON.stringify(confine.after)}) < at) ? "" : all.slice(at, at + 60);
+})()`;
+const PAGES = readdirSync(new URL("..", import.meta.url)).filter((file) => file.endsWith(".html")).map((file) => file === "index.html" ? "" : file);
+
 const failures = new Set();
 // Deleting a line from the list must not pass quietly either.
-for (const [kind, least] of Object.entries({ example: 5, unvalidated: 2, limit: 6, authority: 9, "carbon-monoxide": 5 }))
+for (const [kind, least] of Object.entries({ example: 5, unvalidated: 2, limit: 6, authority: 9, "carbon-monoxide": 5, leave: 50 }))
   if (texts.filter((t) => t.kind === kind).length < least) failures.add(`safety.json lost a text of kind ${kind}`);
 
 for (const lang of ["es", "en"]) {
@@ -65,6 +79,22 @@ for (const lang of ["es", "en"]) {
         const wrong = await page.value(look(text, lang));
         if (wrong !== "") failures.add(`${lang}, ${screen}, ${path || "index"}: "${text[lang]}" ${wrong ?? "could not be checked"}`);
       }
+    }
+  }
+  for (const path of PAGES) {
+    await page.send("Page.navigate", { url: page.url + path });
+    await page.until(path ? `!!document.querySelector("h1")?.textContent` : `!!document.querySelector("#map.loaded")`);
+    await sleep(700);
+    for (const state of path ? [null] : [null, ...Object.values(STATES)]) {
+      if (state) await page.value(state);
+      const found = await page.value(shutIn);
+      if (found !== "") failures.add(`${lang}, ${path || "index"}: advice to shut oneself in with no line about leaving before it: ${found}`);
+    }
+    // Tried on advice worded otherwise, put above everything: it must be noticed.
+    for (const made of ["Quédate en tu casa.", "Cierre bien las ventanas.", "Stay indoors."]) {
+      await page.value(`document.body.insertAdjacentHTML("afterbegin", ${JSON.stringify(`<p id="probe">${made}</p>`)})`);
+      if ((await page.value(shutIn)) === "") failures.add(`${lang}, ${path || "index"}: the leaving rule does not notice "${made}"`);
+      await page.value(`document.querySelector("#probe").remove()`);
     }
   }
   // The language chosen stays, on this phone only.
