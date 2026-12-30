@@ -2,6 +2,52 @@
 
 ## Unreleased
 
+### Wildfire smoke: leaving comes first, on the page and on the printed sheets
+
+The guide told people to stay at home in smoke without saying when to leave. Now
+one sign is enough to leave, and staying in is only for whoever cannot leave, has
+not been told to and sees none of the signs. Texts that could still be
+read the wrong way were changed, and gaps closed:
+
+- the SENAPRED sentence «En caso de que no haya un riesgo … o una indicación de
+  evacuación …» is no longer quoted: its «o» can be read as leave to stay when
+  there is an order to evacuate;
+- stinging eyes or throat, or ash, embers or burning fragments seen in the air, is
+  enough to leave, also on the first side of sheet A. With smoke alone the wind
+  has to be strong or to change suddenly, as SENAPRED says: all smoke comes on
+  some wind, and part B, for distant smoke, applied to nobody;
+- the carbon monoxide line says what to do when somebody cannot get out: leave all
+  the same and ask the fire brigade (132) for a rescue from outside;
+- chest pain, great trouble breathing, blue lips, confusion or fainting get the 131
+  before any line that sends somebody to a health service on their own;
+- the steps say they are for the smoke of a wildfire, and that a house or building on
+  fire is another matter: out now, and the 132. So does each side of sheets A and B;
+- dense smoke is enough by itself, whether or not it is low or coming closer;
+- the front of sheet A says what to do when the way out has smoke on it;
+- part B sends people out of the smoke only if they can go without passing through
+  more of it, and says that a surgical mask or a cloth does little for an adult
+  (US EPA, 2026 guide, p. 78);
+- the carbon monoxide line does not wait for symptoms (the detector, a suspicion or
+  somebody who passes out is enough), still holds after the fire is out, keeps nobody
+  behind to put it out or air the room, and says when to go back in;
+- where to go with trouble breathing or chest pain is beside the 131, not only in
+  part B, and the symptoms of smoke are in part A too;
+- nobody goes back for a pet, and a damp cloth is not said to protect a child;
+- the map gives the 131 before the number for questions;
+- the wildfire link opens on the 131, and in English on the English part;
+- the carbon monoxide line also covers an engine or generator, outdoors too
+  when it is near a door or window (EPA, espanol.epa.gov/cai/monoxido-de-carbono);
+- beside the masks, the EPA's warning that they are not made to fit children;
+- each side of the printed sheets can be read alone: the first of A says to ask
+  for help, the second of B has the order to leave and the 131.
+- on the page, a house or building on fire is read before the 131; there and on the
+  sheets, getting out depends on having a safe way, and a hot door stays shut even
+  with no smoke in sight (SENAPRED, incendios estructurales);
+- trouble breathing that is not grave has its own line, and before the milder signs
+  the page says that the grave ones rule, asthma included;
+- the back of the wood sheet gives the whole carbon monoxide order, for any fire,
+  including somebody who passes out for no known reason.
+
 ### The example night was remade with the current model
 
 The page has to show what today's model computes. The inventions behind the

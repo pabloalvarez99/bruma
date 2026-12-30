@@ -14,6 +14,8 @@
 * { box-sizing: border-box; }
 #guide { max-width: 40rem; margin: 0 auto; padding: .75rem 1rem 2rem; overflow-wrap: break-word; }
 #guide h2 { margin-top: 1.5rem; }
+/* Fire season: what matters first, before anything about stoves. */
+#guide .alert { border-left: 4px solid var(--close); padding-left: .6rem; margin: .5rem 0; }
 #guide ul { padding-left: 1.1rem; }
 #guide li { margin-bottom: .5rem; }
 #guide dt { font-weight: 600; }
