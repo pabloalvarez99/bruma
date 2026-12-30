@@ -5,7 +5,7 @@
 body { margin: 0 auto; max-width: 190mm; padding: 1rem; background: #fff; color: #000; font: 13pt/1.2 system-ui, sans-serif; overflow-wrap: break-word; }
 a { color: inherit; }
 /* Read from a metre away: title and steps at 22 pt or more, the rest small and below. */
-h1 { font-size: 40pt; line-height: 1; margin: 0; border-bottom: 3pt solid #000; }
+h1 { font-size: 36pt; line-height: 1; margin: 0; border-bottom: 3pt solid #000; }
 h2 { font-size: 22pt; margin: 2pt 0 0; }
 p { margin: 2pt 0; }
 ul { margin: 0; padding-left: 18pt; }
@@ -17,7 +17,7 @@ ul { margin: 0; padding-left: 18pt; }
 .from, footer { font-size: 8pt; }
 .rest { font-size: 9.5pt; border-top: 1pt solid #000; }
 /* Carbon monoxide kills: larger than the rest of the small print. */
-.rest .co { font-size: 12pt; line-height: 1.06; }
+.rest .co { font-size: 12pt; line-height: 1.04; }
 /* What the gas is goes on the second side: what to do about it needs the first. */
 .gas { font-size: 14pt; }
 cite { font-style: normal; font-size: 9pt; }
@@ -31,7 +31,8 @@ ol.fire { padding-left: 28pt; }
 .fire ul { padding-left: 14pt; }
 .fire .alert { border: 2pt solid #000; padding: 1pt 6pt; }
 /* A long title, still read from across the room. */
-.wildfire h1 { font-size: 24pt; line-height: 1.05; }
+.wildfire h1 { font-size: 22pt; line-height: 1.05; }
+.wildfire p { margin-block: 1pt; }
 .fire .turn { border-top: 1pt solid #000; margin: 0; }
 .next { break-before: page; }
 .source { font-size: 8pt; }
@@ -43,14 +44,14 @@ main > .from { font-size: 7pt; line-height: 1.1; margin: 0; }
 /* It asks for help on this side too: a point less, still larger than the wood sheet. */
 #go .fire { font-size: 12.5pt; line-height: 1.05; }
 #go .sos { font-size: 12pt; line-height: 1.1; }
-#stay .fire { font-size: 12pt; line-height: 1.08; }
+#stay .fire { font-size: 12pt; line-height: 1.05; }
 #stay > h1 { font-size: 22pt; }
-#stay > .sos, .way { font-size: 12pt; line-height: 1.08; }
+#stay > .sos, .way { font-size: 12pt; line-height: 1.05; }
 #stay > .from, #stay > .source { font-size: 7pt; line-height: 1.1; margin: 0; }
 /* A building on fire: this sheet is not for it. */
 .wildfire .house { font-size: 12pt; line-height: 1.05; margin: 1pt 0; }
 /* Its second side also says when to go back and what smoke does to the body: about as large as the order about carbon monoxide. */
-#go .next ~ p { font-size: 11.5pt; line-height: 1.06; }
+#go .next ~ p { font-size: 11.5pt; line-height: 1.04; }
 #go-end { font-size: 7pt; line-height: 1.1; }
 #gloss { display: block; font-size: 10.5pt; }
 @media screen { .wildfire { border-top: 3pt solid #000; margin-top: 2rem; } }
