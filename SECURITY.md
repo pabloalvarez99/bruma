@@ -1,5 +1,9 @@
 # Security and Safety Policy
 
+**In an emergency, call: 131 ambulance, 132 fire brigade (Bomberos), 133 police (Carabineros).** Do not wait for an answer from this project.
+
+**Ante una emergencia, llama: 131 ambulancia, 132 Bomberos, 133 Carabineros.** No esperes una respuesta de este proyecto.
+
 ## Supported versions
 
 `bruma` is a static web page and a workspace of Rust crates with no backend
@@ -18,7 +22,7 @@ this repository:
 
 - <https://github.com/pabloalvarez99/bruma/security/advisories/new>
 
-No email addresses are used. Include:
+It reaches the maintainers privately, and anyone they add to the report. No email addresses are used. Include:
 
 1. Affected files or components (`crates/`, `web/`, `scripts/`).
 2. Minimal input or steps that reproduce the issue.
@@ -37,6 +41,7 @@ priority as a security vulnerability:
 - **Private report:** if you prefer to report privately first, submit it through
   **Security → Report a vulnerability**
   (<https://github.com/pabloalvarez99/bruma/security/advisories/new>).
+  It reaches the maintainers privately, and anyone they add to the report.
 
 Please include:
 
