@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### A house on fire, carbon monoxide and a smoky way out
+
+The guide opens with the 132 for whoever is trapped by fire or smoke, before the
+131. A door is felt with the back of the hand before it is opened, in SENAPRED's
+words. The carbon monoxide order says to help out only whoever can be taken along,
+and to go in for nobody. Beside the order to leave, part B says what to do when
+the way out has smoke and how to ask for help, and gives the 131 before masks.
+
 ### Wildfire smoke: leaving comes first, on the page and on the printed sheets
 
 The guide told people to stay at home in smoke without saying when to leave. Now
