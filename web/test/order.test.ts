@@ -41,6 +41,11 @@ const rescueFirst = (name: string, words: string, notice: string, order: RegExp)
 test("in the guide, wherever one lands, the rescue notice comes before any order to leave or move", () => {
   for (const place of ["top", "fire", "coAny"] as const) rescueFirst(place, places[place](), rescue, orders);
   for (const place of ["top", "wildfire", "coEn"] as const) rescueFirst(`${place}, English`, places[place](), rescueEn, ordersEn);
+  // Part A reads alike in both: the grave signs come before the lines about transport.
+  for (const [from, grave, transport] of [['id="go">', "Con dolor de pecho", "te falta transporte"], ['id="go-en">', "With chest pain", "If you need transport"]] as const) {
+    const words = between(from, "<ul");
+    assert.ok(words.indexOf(grave) >= 0 && words.indexOf(grave) < words.indexOf(transport), words.slice(0, 80));
+  }
 });
 
 test("on each of the six sides of paper, the rescue notice comes before any order to leave or move", () => {
