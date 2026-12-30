@@ -44,13 +44,14 @@ function publish(): Plugin {
       const files = walk(out).filter((f) => !f.endsWith("sw.js")).sort();
       const hash = createHash("sha256");
       for (const f of files) hash.update(f).update(readFileSync(f));
-      const list = ["./", ...files.map((f) => "./" + slashes(relative(out, f)))];
+      // "./" is index.html: listing it twice made a first visit download it twice.
+      const list = ["./", ...files.map((f) => "./" + slashes(relative(out, f))).filter((f) => f !== "./index.html")];
       writeFileSync(join(out, "sw.js"),
         `const CACHE="bruma-${hash.digest("hex").slice(0, 12)}",FILES=${JSON.stringify(list)};
 addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>skipWaiting())));
 addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("bruma-")&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(clients.matchAll({type:"window"}).then(w=>w[0]?w[0].focus():clients.openWindow("./")))});
-addEventListener("fetch",e=>e.respondWith(caches.match(e.request,{ignoreSearch:true,ignoreVary:true}).then(r=>r??fetch(e.request))));
+addEventListener("fetch",e=>e.respondWith(caches.match(e.request.url.replace("/index.html","/"),{ignoreSearch:true,ignoreVary:true}).then(r=>r??fetch(e.request))));
 `);
     },
   };
