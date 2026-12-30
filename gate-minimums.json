@@ -4,7 +4,7 @@
   "no-real-readings": 1,
   "wasm-build": 1,
   "determinism": 1,
-  "web": 73,
+  "web": 79,
   "web-check/narrow": 1,
   "web-check/offline": 1,
   "web-check/broken": 1,

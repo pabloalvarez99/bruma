@@ -16,6 +16,17 @@ read the wrong way were changed, and gaps closed:
   enough to leave, also on the first side of sheet A. With smoke alone the wind
   has to be strong or to change suddenly, as SENAPRED says: all smoke comes on
   some wind, and part B, for distant smoke, applied to nobody;
+- the carbon monoxide line says what to do when somebody cannot get out: leave all
+  the same and ask the fire brigade (132) for a rescue from outside;
+- chest pain, great trouble breathing, blue lips, confusion or fainting get the 131
+  before any line that sends somebody to a health service on their own;
+- the steps say they are for the smoke of a wildfire, and that a house or building on
+  fire is another matter: out now, and the 132. So does each side of sheets A and B;
+- dense smoke is enough by itself, whether or not it is low or coming closer;
+- the front of sheet A says what to do when the way out has smoke on it;
+- part B sends people out of the smoke only if they can go without passing through
+  more of it, and says that a surgical mask or a cloth does little for an adult
+  (US EPA, 2026 guide, p. 78);
 - the carbon monoxide line does not wait for symptoms (the detector, a suspicion or
   somebody who passes out is enough), still holds after the fire is out, keeps nobody
   behind to put it out or air the room, and says when to go back in;

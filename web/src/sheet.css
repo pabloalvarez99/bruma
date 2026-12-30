@@ -17,7 +17,7 @@ ul { margin: 0; padding-left: 18pt; }
 .from, footer { font-size: 8pt; }
 .rest { font-size: 9.5pt; border-top: 1pt solid #000; }
 /* Carbon monoxide kills: larger than the rest of the small print. */
-.rest .co { font-size: 13pt; line-height: 1.1; }
+.rest .co { font-size: 12pt; line-height: 1.08; }
 /* What the gas is goes on the second side: what to do about it needs the first. */
 .gas { font-size: 14pt; }
 cite { font-style: normal; font-size: 9pt; }
@@ -41,9 +41,13 @@ main > .from { font-size: 7pt; line-height: 1.1; margin: 0; }
 #go .sos cite { font-size: 8pt; }
 #go > .sos { margin-top: 0; }
 /* It asks for help on this side too: half a point less, still larger than the wood sheet. */
-#go .fire { font-size: 15pt; line-height: 1.12; }
+#go .fire { font-size: 14pt; line-height: 1.1; }
+#go .sos { font-size: 12.5pt; line-height: 1.1; }
+#stay .fire { font-size: 14pt; line-height: 1.1; }
+/* A building on fire: this sheet is not for it. */
+.wildfire .house { font-size: 13pt; line-height: 1.1; margin: 1pt 0; }
 /* Its second side also says when to go back and what smoke does to the body: about as large as the order about carbon monoxide. */
-#go .next ~ p { font-size: 12.5pt; line-height: 1.1; }
-#gloss { display: block; font-size: 11pt; }
+#go .next ~ p { font-size: 12pt; line-height: 1.1; }
+#gloss { display: block; font-size: 10.5pt; }
 @media screen { .wildfire { border-top: 3pt solid #000; margin-top: 2rem; } }
 @media print { body { padding: 0; max-width: none; } .screen { display: none; } a { text-decoration: none; } }

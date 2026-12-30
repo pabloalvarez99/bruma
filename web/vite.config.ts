@@ -11,10 +11,10 @@ const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(join(dir, e.name)) : [slashes(join(dir, e.name))]);
 
-/** The source of the notice's dates, written into the HTML from src/season.ts. */
+/** The source of the notice's dates, written into the HTML from src/season.ts; no indentation, for slow phones. */
 const season = (): Plugin => ({
   name: "bruma-season",
-  transformIndexHtml: (html) => html.replaceAll("{{season-url}}", SEASON.source),
+  transformIndexHtml: (html) => html.replaceAll("{{season-url}}", SEASON.source).replace(/\n\s+/g, "\n"),
 });
 
 /** Drops synthetic smoke from published builds and writes the offline worker. */
