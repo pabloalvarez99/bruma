@@ -66,7 +66,7 @@ main { overflow-wrap: break-word; }
 @media (max-width: 16em) {
   h1 { font-size: 1rem; }
   #lang { min-height: 44px; }
-  #official h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #official h2, #guide h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   #official { margin-inline: -.75rem; }
   /* And the 132 of the guide stays on its first screen: the same words, with less air around them. */
   #guide { padding-top: 4px; }
