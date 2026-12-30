@@ -30,7 +30,23 @@ jobs:
         with:
           node-version: 22
       - run: rustup toolchain install
-      # Everything that needs no browser; the digest comes out of the rust part.
+      # web/test/orphans.test.ts opens a browser, and macOS keeps Chrome off the PATH.
+      - if: runner.os == 'macOS'
+        run: echo "CHROMIUM=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" >> "$GITHUB_ENV"
+      # Its four tests skip on Windows, and the gate wants every skip written down with its reason.
+      # Written here: in the file, Linux would fail them as "excepted but not skipped".
+      - if: runner.os == 'Windows'
+        run: |
+          node -e '
+            const fs = require("fs");
+            const all = JSON.parse(fs.readFileSync("gate-exceptions.json", "utf8"));
+            all.web ??= {};
+            const why = "POSIX processes only: Windows has no SIGTERM to catch and no ps.";
+            for (const how of ["a script that exits without close()", "a script that throws",
+              "a script stopped with SIGTERM", "a script stopped with SIGINT"]) all.web[`no browser is left by ${how}`] = why;
+            fs.writeFileSync("gate-exceptions.json", JSON.stringify(all, null, 2));
+          '
+      # The rest needs no browser; the digest comes out of the rust part.
       - run: ./ci.sh "rust + web" 2>&1 | tee ci.log
       - run: grep -E '^native=[0-9]+ wasm=[0-9]+' ci.log > digest-${{ matrix.os }}.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
