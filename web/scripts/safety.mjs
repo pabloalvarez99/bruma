@@ -12,7 +12,8 @@ const STATES = {
   place: `(() => { const f = document.querySelector("#find"); f.value = document.querySelector("#names option").value; f.onchange(); })()`,
 };
 
-const look = ({ es, en, over: spanish, overEn, href }, lang) => {
+const look = ({ es, en, over: spanish, overEn, href: spanishHref, hrefEn }, lang) => {
+  const href = lang === "en" ? hrefEn ?? spanishHref : spanishHref;
   const over = lang === "en" ? overEn ?? spanish : spanish;
   return `(() => {
   const want = ${JSON.stringify(lang === "es" ? es : en)}, href = ${JSON.stringify(href ?? null)};

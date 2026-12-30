@@ -95,7 +95,7 @@ await small.send("Page.navigate", { url: small.url + "humo.html" });
 await small.until(`document.readyState === "complete" && !!document.querySelector("#incendio")`);
 await small.value(`document.head.insertAdjacentHTML("beforeend", '<style>* { font-family: "DejaVu Sans", Verdana, monospace !important }</style>')`);
 await sleep(500);
-const strip = await small.value(`[...document.querySelectorAll('.alert a[href="#incendio"]')].map((a) => Math.round(a.getBoundingClientRect().bottom))`);
+const strip = await small.value(`[...document.querySelectorAll('.alert a[href="#incendio"], .alert a[href="#wildfire"]')].map((a) => Math.round(a.getBoundingClientRect().bottom))`);
 const english = await small.value(`Math.round(document.querySelector('.leave-now[lang="en"]').getBoundingClientRect().top)`);
 if (strip.length !== 2 || !(strip[0] <= 640) || !(english < 640)) failures.push(`the guide's first screen: the Spanish link ends at ${strip[0]}, the English line starts at ${english}, of 640 px`);
 await small.close();

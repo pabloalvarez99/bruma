@@ -7,16 +7,24 @@
 The guide told people to stay at home in smoke without saying when to leave. Now
 one sign is enough to leave, and staying in is only for whoever cannot leave, has
 not been told to and sees none of the signs. Four texts that could still be read
-the wrong way were changed:
+the wrong way were changed, and four gaps closed:
 
 - the SENAPRED sentence «En caso de que no haya un riesgo … o una indicación de
   evacuación …» is no longer quoted: its «o» can be read as leave to stay when
   there is an order to evacuate;
-- a gentle wind that brings the smoke, or stinging eyes or throat, is enough to
-  leave, also on the first side of sheet A;
+- stinging eyes or throat, or a gentle wind that brings ash or burning fragments,
+  is enough to leave, also on the first side of sheet A. With smoke alone the wind
+  has to be strong or to change suddenly, as SENAPRED says: all smoke comes on
+  some wind, and part B, for distant smoke, applied to nobody;
 - the carbon monoxide line still holds after the fire is out, and nobody stays
   to put it out or to air the room;
-- where to go with trouble breathing is beside the 131, not only in part B.
+- where to go with trouble breathing is beside the 131, not only in part B;
+- the wildfire link opens on the 131, and in English on the English part;
+- the carbon monoxide line also covers an engine or generator, outdoors too
+  when it is near a door or window (EPA, espanol.epa.gov/cai/monoxido-de-carbono);
+- beside the masks, the EPA's warning that they are not made to fit children;
+- each side of the printed sheets can be read alone: the first of A says to ask
+  for help, the second of B has the 131.
 
 ### The example night was remade with the current model
 

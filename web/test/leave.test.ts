@@ -50,11 +50,12 @@ test("part A has the six signs, each enough to leave, and never advises staying 
   }
 });
 
-// SENAPRED's words ask for a strong wind; a breeze that brings the smoke, or stinging eyes, is enough on every other page.
-const enough = "También basta con que el viento, aunque sea suave, empuje humo hacia ti, o con que te ardan los ojos o la garganta.";
-const enoughEn = "It is also enough that the wind, however gentle, pushes smoke towards you, or that your eyes or throat sting.";
+// SENAPRED's words ask for a strong or changing wind. A breeze is enough only with ash or burning fragments in it: all smoke comes
+// on some wind, so a breeze with smoke alone would leave part B for nobody and send people with asthma out into it.
+const enough = "También basta con que te ardan los ojos o la garganta, o con que el viento, aunque sea suave, traiga cenizas o pavesas.";
+const enoughEn = "It is also enough that your eyes or throat sting, or that the wind, however gentle, brings ash or burning fragments.";
 
-test("part A never leaves somebody waiting for a stronger wind: the gentle one is named right under SENAPRED's", () => {
+test("part A never leaves somebody waiting for ash to land: a gentle wind that brings it is named right under SENAPRED's", () => {
   for (const [name, id, words, wind] of [["humo.html", "go", enough, signs[3]!], ["hoja.html", "go", enough, signs[3]!], ["humo.html", "go-en", enoughEn, signsEn[3]!]] as const) {
     const all = part(name, id);
     const gap = all.indexOf(words) - (all.indexOf(wind) + wind.length);
@@ -91,8 +92,8 @@ test("whoever got out and still cannot breathe well finds where to go beside the
 });
 
 test("putting the fire out does not end the carbon monoxide order: everyone out, nobody stays behind", () => {
-  const es = "Si hay o hubo un fuego encendido adentro y alguien tiene dolor de cabeza, mareos, náuseas, confusión o debilidad: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar.";
-  const en = "If a fire is or was burning indoors and anyone has a headache, dizziness, nausea, confusion or weakness: everyone get outside and call 131. Do not stay to put it out or to air the room.";
+  const es = "y para un motor o generador, también afuera cerca de una puerta o ventana. Si hay o hubo uno encendido y alguien tiene dolor de cabeza, mareos, náuseas, confusión o debilidad: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar.";
+  const en = "and for an engine or generator, also outdoors near a door or window. If one is or was burning or running and anyone has a headache, dizziness, nausea, confusion or weakness: everyone get outside and call 131. Do not stay to put it out or to air the room.";
   for (const name of ["humo.html", "hoja.html"]) assert.ok(said(name).includes(es), name);
   assert.ok(said("humo.html").includes(en));
 });
@@ -104,8 +105,8 @@ test("on paper, the page of the signs carries its own source and date: it may be
 
 // Somebody may read only one of these four places, or find only that sheet on the wall.
 const leaveNow = {
-  es: "Humo de incendio: sal ya si te lo piden (también por Alerta SAE) o si notas UNA sola de estas señales: humo denso; poca visibilidad; olor fuerte a humo; te cuesta respirar; te arden los ojos o la garganta; cenizas, brasas o pavesas; viento que empuja humo, cenizas o pavesas hacia ti, aunque todavía no caigan; fuego cerca o que avanza hacia ti, o focos nuevos; calor intenso del fuego o su ruido.",
-  en: "Wildfire smoke: get out now if you are told to (also by an SAE alert) or if you notice a SINGLE one of these signs: dense smoke; poor visibility; a strong smell of smoke; trouble breathing; stinging eyes or throat; ash, embers or burning fragments; wind pushing smoke, ash or burning fragments towards you, even if none has landed yet; fire nearby or moving towards you, or new fires; intense heat from the fire, or its noise."
+  es: "Humo de incendio: sal ya si te lo piden (también por Alerta SAE) o si notas UNA sola de estas señales: humo denso; poca visibilidad; olor fuerte a humo; te cuesta respirar; te arden los ojos o la garganta; cenizas, brasas o pavesas, aunque solo vengan en el aire; viento fuerte, o que cambia de golpe, y trae humo; fuego cerca o que avanza hacia ti, o focos nuevos; calor intenso del fuego o su ruido.",
+  en: "Wildfire smoke: get out now if you are told to (also by an SAE alert) or if you notice a SINGLE one of these signs: dense smoke; poor visibility; a strong smell of smoke; trouble breathing; stinging eyes or throat; ash, embers or burning fragments, even if still in the air; a strong or suddenly changing wind that brings smoke; fire nearby or moving towards you, or new fires; intense heat from the fire, or its noise."
 };
 
 test("the line that sends people out is one and the same in all four places, and names every sign", () => {
@@ -116,9 +117,9 @@ test("the line that sends people out is one and the same in all four places, and
   assert.deepEqual(english, [leaveNow.en, leaveNow.en]);
   // SENAPRED's six signs, and its order to evacuate.
   for (const words of ["Alerta SAE", "humo denso", "poca visibilidad", "olor fuerte a humo", "te cuesta respirar", "arden los ojos o la garganta",
-    "cenizas, brasas o pavesas", "viento que empuja humo, cenizas o pavesas hacia ti, aunque todavía no caigan", "fuego cerca", "avanza hacia ti", "focos nuevos", "calor intenso del fuego o su ruido"]) assert.ok(leaveNow.es.includes(words), words);
+    "cenizas, brasas o pavesas, aunque solo vengan en el aire", "viento fuerte, o que cambia de golpe, y trae humo", "fuego cerca", "avanza hacia ti", "focos nuevos", "calor intenso del fuego o su ruido"]) assert.ok(leaveNow.es.includes(words), words);
   for (const words of ["SAE alert", "dense smoke", "poor visibility", "strong smell of smoke", "trouble breathing", "eyes or throat",
-    "ash, embers or burning fragments", "wind pushing smoke, ash or burning fragments towards you, even if none has landed yet", "fire nearby", "moving towards you", "new fires", "intense heat from the fire, or its noise"]) assert.ok(leaveNow.en.includes(words), words);
+    "ash, embers or burning fragments, even if still in the air", "a strong or suddenly changing wind that brings smoke", "fire nearby", "moving towards you", "new fires", "intense heat from the fire, or its noise"]) assert.ok(leaveNow.en.includes(words), words);
 });
 
 test("every sheet gives 131 before Salud Responde, and the page does so at the top", () => {
@@ -195,4 +196,37 @@ test("the guide and the sheets say the same, in the same order", () => {
   }
   // An order to stay home competes with the one to leave.
   for (const name of ["humo.html", "hoja.html"]) assert.doesNotMatch(said(name), /deben permanecer|must stay in their homes/, name);
+});
+
+test("whoever lands on the wildfire part, in either language, finds the 131 there and not only above it", () => {
+  const guide = read("humo.html");
+  const es = bare(guide.split('<h2 id="incendio">')[1]!.split('id="go"')[0]!);
+  assert.ok(es.includes("Emergencia vital: llama al 131 (SAMU)") && es.includes(breathing), es);
+  const en = bare(guide.split('id="wildfire"')[1]!.split('id="go-en"')[0]!);
+  assert.ok(en.includes("Life-threatening emergency: call 131 (SAMU)") && en.includes(breathingEn), en);
+  // Each language is sent to its own part, from the guide and from the map.
+  assert.match(guide, /<a href="#wildfire">What to do in wildfire smoke/);
+  assert.match(read("src/main.ts"), /"humo\.html#wildfire"/);
+});
+
+test("a smoke that only drifts in from afar does not order anybody out: part B is for it", () => {
+  for (const name of ["humo.html", "hoja.html"]) assert.doesNotMatch(said(name), /viento[^.;]{0,30}suave, empuj|señales[^.]*; viento que empuja|wind, however gentle, pushes smoke/, name);
+});
+
+test("beside the masks, the page and the sheet say that they do not protect a child", () => {
+  const kids = "ni la quirúrgica, ni el paño, ni siquiera la N95 están hechas para niños ni los protegen del humo: no te quedes en el humo confiando en ellas.";
+  for (const name of ["humo.html", "hoja.html"]) {
+    const words = part(name, "stay");
+    const gap = words.indexOf(kids) - words.indexOf("usa un paño húmedo.");
+    assert.ok(words.includes(kids) && gap > 0 && gap < 260, name);
+  }
+  assert.match(part("humo.html", "stay-en"), /not made to fit children and do not protect them from smoke: do not stay in the smoke relying on them/);
+});
+
+test("pinned up alone, the first side of A asks for help and the second of B has the 131", () => {
+  const html = read("hoja.html");
+  const a = bare(html.split('id="go"')[1]!.split("A, sigue")[0]!);
+  assert.match(a, /Si no puedes salir solo, o alguien no puede moverse solo, pide ayuda ya a los vecinos y a: CONAF 130 · Bomberos 132 · Carabineros 133/);
+  const b = bare(html.split("B, sigue")[1]!);
+  assert.match(b, /Emergencia vital: llama al 131 \(SAMU\)\. «Si presentas dificultad para respirar/);
 });
