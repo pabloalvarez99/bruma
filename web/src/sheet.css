@@ -22,6 +22,8 @@ cite { font-style: normal; font-size: 9pt; }
 /* Wildfire smoke, in the order to follow it. */
 .wildfire { break-before: page; }
 .fire { font-size: 15.5pt; line-height: 1.15; padding-left: 18pt; }
+/* Room for the numbers: past the edge of the paper they are cut off. */
+ol.fire { padding-left: 28pt; }
 .fire li { margin-bottom: 0; }
 .fire p { margin: 0 0 1pt; }
 .fire ul { padding-left: 14pt; }
@@ -31,6 +33,12 @@ cite { font-style: normal; font-size: 9pt; }
 .fire .turn { border-top: 1pt solid #000; margin: 0; }
 .next { break-before: page; }
 .source { font-size: 8pt; }
+/* The first side of A is the fullest: its sources and whose sheet it is give way, no advice does. */
+#go .from, #go .source { font-size: 7pt; line-height: 1.1; margin: 0; }
+#go .sos cite { font-size: 8pt; }
+#go > .sos { margin-top: 0; }
+/* Its second side takes a long quote from the first; still larger than the text of the wood sheet. */
+#go .next ~ p { font-size: 14.5pt; }
 #gloss { display: block; font-size: 11pt; }
 @media screen { .wildfire { border-top: 3pt solid #000; margin-top: 2rem; } }
 @media print { body { padding: 0; max-width: none; } .screen { display: none; } a { text-decoration: none; } }

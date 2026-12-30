@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Wildfire smoke: leaving comes first, on the page and on the printed sheets
+
+The guide told people to stay at home in smoke without saying when to leave. Now
+one sign is enough to leave, and staying in is only for whoever cannot leave, has
+not been told to and sees none of the signs. Four texts that could still be read
+the wrong way were changed:
+
+- the SENAPRED sentence «En caso de que no haya un riesgo … o una indicación de
+  evacuación …» is no longer quoted: its «o» can be read as leave to stay when
+  there is an order to evacuate;
+- a gentle wind that brings the smoke, or stinging eyes or throat, is enough to
+  leave, also on the first side of sheet A;
+- the carbon monoxide line still holds after the fire is out, and nobody stays
+  to put it out or to air the room;
+- where to go with trouble breathing is beside the 131, not only in part B.
+
 ### The example night was remade with the current model
 
 The page has to show what today's model computes. The inventions behind the

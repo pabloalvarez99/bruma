@@ -19,12 +19,12 @@ const small = await page.value(`[...document.querySelectorAll("h1, .steps li, .c
   .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 22 * 4 / 3 - 0.1).length`);
 const big = await page.value(`document.querySelectorAll("h1, .steps li, .call").length`);
 if (small !== 0 || !(big >= 6)) wrong.push(`${small} of ${big} main lines under 22 pt`);
-const leave = "sal ya si te lo piden", call = "131 (SAMU)";
+const leave = "sal ya si te lo piden", call = "131 (SAMU)", breathing = "concurre a un servicio de urgencias";
 const firstSides = [
-  ["wood", [leave, call, "Monóxido: vale para cualquier fuego adentro", "salgan todos al aire libre y llamen al 131", "Nunca cierre completamente el tiraje", "uso de mascarillas en adultos mayores"]],
-  ["A", ["Sal ya si te lo piden", "Humo denso y bajo", "Baja visibilidad", "cenizas, brasas o pavesas", "Pavesas: Corresponden", "Viento fuerte", "Fuego visible", "Nuevos focos", "131 (SAMU)"]],
+  ["wood", [leave, call, "Monóxido: vale para cualquier fuego adentro", "salgan todos al aire libre y llamen al 131", "No se queden a apagar ni a ventilar", "Nunca cierre completamente el tiraje", "uso de mascarillas en adultos mayores"]],
+  ["A", ["Sal ya si te lo piden", "Humo denso y bajo", "Baja visibilidad", "cenizas, brasas o pavesas", "Pavesas: Corresponden", "Viento fuerte", "También basta con que el viento, aunque sea suave", "Fuego visible", "Nuevos focos", "131 (SAMU)", breathing]],
   // B in this order: leaving comes before shutting oneself in.
-  ["B", [leave, call, "Si puedes, vete a donde no haya humo", "quédate adentro"]]
+  ["B", [leave, call, breathing, "Si puedes, vete a donde no haya humo", "quédate adentro"]]
 ];
 // The margins of sheet.css, in inches, do not count as room to spare.
 const margins = 16 / 25.4;
