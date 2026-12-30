@@ -2,6 +2,8 @@
 
 [English](README.en.md)
 
+**Ante una emergencia, llama: 131 ambulancia, 132 Bomberos, 133 Carabineros.** Los issues de GitHub son para problemas de la página; nadie los lee al momento.
+
 **En temas de salud mandan las fuentes oficiales:** [aviso de hoy](https://airechile.mma.gob.cl/) · [mediciones](https://sinca.mma.gob.cl/) · Salud Responde **600 360 7777**.
 
 ![La página de bruma en un teléfono: indicaciones oficiales, advertencia sobre el modelo y un mapa de ejemplo inventado](docs/screenshot.png)
@@ -51,4 +53,4 @@ cd web && npm ci && npm run dev
 
 ## Licencia
 
-Código: [MIT](LICENSE), Copyright (c) 2026 Pablo Figueroa Álvarez. Los datos tienen sus propias licencias ([DATA.md](DATA.md)): los nombres de barrios son de OpenStreetMap (ODbL) y el relieve, de Copernicus DEM. [Terceros](THIRD_PARTY.md).
+Código: [MIT](LICENSE), Copyright (c) 2026 Pablo Figueroa Álvarez. Los datos tienen sus propias licencias ([DATA.md](DATA.md)): los nombres de barrios son de OpenStreetMap (ODbL) y el relieve, de Copernicus DEM. [Terceros](THIRD_PARTY.md). El [código de conducta](CODE_OF_CONDUCT.md) se adapta de Contributor Covenant 2.1, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

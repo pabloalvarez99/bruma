@@ -2,6 +2,8 @@
 
 [Español](README.md)
 
+**In an emergency, call: 131 ambulance, 132 fire brigade (Bomberos), 133 police (Carabineros).** GitHub issues are for problems with the page; nobody reads them right away.
+
 **On health matters, official sources come first:** [today's notice](https://airechile.mma.gob.cl/) · [readings](https://sinca.mma.gob.cl/) · Salud Responde **600 360 7777**.
 
 ![The bruma page on a phone: official guidance, a warning about the model and a made-up example map](docs/screenshot.png)
@@ -51,4 +53,4 @@ cd web && npm ci && npm run dev
 
 ## Licence
 
-Code: [MIT](LICENSE), Copyright (c) 2026 Pablo Figueroa Álvarez. Data keeps its own licences ([DATA.md](DATA.md)): neighbourhood names come from OpenStreetMap (ODbL) and terrain from Copernicus DEM. [Third parties](THIRD_PARTY.md).
+Code: [MIT](LICENSE), Copyright (c) 2026 Pablo Figueroa Álvarez. Data keeps its own licences ([DATA.md](DATA.md)): neighbourhood names come from OpenStreetMap (ODbL) and terrain from Copernicus DEM. [Third parties](THIRD_PARTY.md). The [code of conduct](CODE_OF_CONDUCT.md) is adapted from Contributor Covenant 2.1, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

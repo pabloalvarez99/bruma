@@ -12,6 +12,10 @@ body:
         Esto es público: no escribas nombres, teléfonos, correos ni direcciones.
 
         This is public: do not write names, phone numbers, email addresses or street addresses.
+
+        No pegues ni adjuntes lecturas de SINCA ni otras que no se puedan redistribuir: enlaza la fuente o usa un ejemplo inventado.
+
+        Do not paste or attach SINCA readings or other data that may not be redistributed: link the source or use a made-up example.
   - type: textarea
     id: what
     attributes:

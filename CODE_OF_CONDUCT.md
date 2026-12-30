@@ -59,15 +59,13 @@ at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported privately to the maintainers through this repository's GitHub
-**Security → Report a vulnerability** form
-(<https://github.com/pabloalvarez99/bruma/security/advisories/new>). That
-private channel is explicitly open for Code of Conduct reports as well as
-security vulnerabilities, and requires no email address.
+reported to the community leaders responsible for enforcement.
 
-Platform-level abuse, threats, or harassment on GitHub may also be reported
-directly through
-[GitHub's abuse reporting flow](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam).
+There is no dedicated contact for conduct yet. For now you can use this
+repository's private GitHub form, **Security → Report a vulnerability**
+(<https://github.com/pabloalvarez99/bruma/security/advisories/new>): it reaches the maintainers privately, and anyone they add to the
+report. You can also report directly to GitHub:
+[Reporting abuse or spam](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam).
 
 All complaints will be reviewed and investigated promptly and fairly. All
 community leaders are obligated to respect the privacy and security of the
@@ -134,3 +132,7 @@ For answers to common questions about this code of conduct, see the FAQ at
 
 [homepage]: https://www.contributor-covenant.org
 [mozilla coc]: https://github.com/mozilla/diversity
+
+The Contributor Covenant text is licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); it is used here
+with changes. This repository's MIT license covers the code, not this document.
