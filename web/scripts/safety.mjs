@@ -40,7 +40,8 @@ const probe = (words) => `document.body.insertAdjacentHTML("beforeend", ${JSON.s
 // Told to shut oneself in, somebody may stay when they have to leave: on every page the
 // line about leaving comes first. Returns the advice that has none before it.
 const shutIn = `(() => {
-  const all = document.body.innerText.replace(/\\s+/g, " ");
+  const said = document.body.innerText.replace(/\\s+/g, " ");
+  const all = ${JSON.stringify(confine.except)}.reduce((left, line) => left.replaceAll(line, ""), said);
   const at = all.search(new RegExp(${JSON.stringify(confine.pattern)}, "i"));
   const first = (lines) => Math.min(...lines.map((line) => all.indexOf(line)).filter((i) => i >= 0));
   return at < 0 || (first(${JSON.stringify(confine.leave)}) < at && first(${JSON.stringify(confine.after)}) < at) ? "" : all.slice(at, at + 60);

@@ -19,18 +19,20 @@ const small = await page.value(`[...document.querySelectorAll("h1, .steps li, .c
   .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 22 * 4 / 3 - 0.1).length`);
 const big = await page.value(`document.querySelectorAll("h1, .steps li, .call").length`);
 if (small !== 0 || !(big >= 6)) wrong.push(`${small} of ${big} main lines under 22 pt`);
-const leave = "sal ya si te lo piden", call = "131 (SAMU)", breathing = "concurre a un servicio de urgencias";
+const leave = "Evacúa ya por una ruta segura", call = "llama ya al 131 (SAMU)", breathing = "concurre a un servicio de urgencias";
+const rescue = "Llama ya a Bomberos (132) desde donde estés", house = "¿Fuego en tu casa?";
+const last = "Solo si el incendio forestal te amenaza", tell = "Avisa también a los vecinos";
 const firstSides = [
-  ["wood", [leave, call, "Monóxido: vale para cualquier fuego adentro", "salgan todos al aire libre y llamen al 131", "No se queden a apagar ni a ventilar", "digan que hay alguien adentro", "Nunca cierre completamente el tiraje", "uso de mascarillas en adultos mayores"]],
-  ["A", ["Sal ya si te lo piden", "Humo denso y bajo", "Baja visibilidad", "cenizas, brasas o pavesas", "Pavesas: Corresponden", "Viento fuerte", "También basta con que te ardan los ojos o la garganta, o con ver cenizas, brasas o pavesas en el aire", "pide ayuda ya a los vecinos", "Si el camino tiene humo", "Basta con que sea denso", "llama al 131 de inmediato, desde un lugar seguro", "Fuego visible", "Nuevos focos", "131 (SAMU)", breathing]],
-  // B in this order: leaving comes before shutting oneself in.
-  ["B", [leave, "Si el camino tiene humo", "pide ayuda ya a los vecinos", call, breathing, "Vete a donde no haya humo si puedes llegar sin pasar por más humo", "quédate adentro"]]
+  ["wood", [rescue, "131 (SAMU)", "Si suena el detector de monóxido", "salgan ya a respirar aire fresco al aire libre", "No se queden a apagar ni a ventilar", "avisen al 132 desde aire fresco", "Nunca cierre completamente el tiraje", "uso de mascarillas en adultos mayores"]],
+  ["A", [rescue, house, call, breathing, "Evacúa por una ruta segura", "Humo denso y bajo", "También si entra humo denso", "Baja visibilidad", "cenizas, brasas o pavesas", "Pavesas: Corresponden", "Viento fuerte", "Las brasas o pavesas que llegan cuentan", "Fuego visible", "Nuevos focos", "Solo si el fuego amenaza ya", tell]],
+  // B in this order: rescue, the grave signs and leaving come before shutting oneself in.
+  ["B", [rescue, house, call, breathing, leave, last, tell, "quédate adentro", "Si puedes llegar sin exponerte a más humo"]]
 ];
 // The second sides get pinned up alone too.
 const secondSides = [
-  ["A", ["Dirígete a los lugares", "El paño no protege del humo a un niño", "Tampoco por una mascota", "Si no hay salida", "dolor de pecho", "llama al 131 de inmediato, desde un lugar seguro", breathing, "Los signos graves mandan", "acuda al centro asistencial más cercano"]],
+  ["A", [rescue, house, "En una emergencia vital, como dolor de pecho, mucha dificultad para respirar, labios morados, confusión o desmayo, llama ya al 131 (SAMU), estés atrapado o hayas salido.", "Dirígete a los lugares", "El paño no protege del humo a un niño", "Tampoco por una mascota", "Pide ayuda o transporte", "Solo ante peligro forestal inmediato", breathing, "Sin falta de aire ni signos graves", "acuda al centro asistencial más cercano"]],
   // Leaving and the 131 before masks.
-  ["B", [leave, "Si el camino tiene humo", "pide ayuda ya a los vecinos", call, "dolor de pecho", "usa mascarillas N95"]]
+  ["B", [rescue, house, call, leave, last, tell, breathing, "quédate adentro", "usa mascarillas N95"]]
 ];
 // The margins of sheet.css, in inches, do not count as room to spare.
 const margins = 16 / 25.4;

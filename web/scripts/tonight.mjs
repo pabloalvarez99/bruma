@@ -97,18 +97,25 @@ for (const [today, stated] of [["2026-12-29", true], ["2030-05-01", false]]) {
   await page.close();
 }
 // December is fire season: on a small phone, with no script and a wide font, the guide's
-// first screen says to leave and links to the wildfire part, in both languages.
+// first screen gives the 132, at 200 % too. At normal size it also starts the English notice
+// and links to the wildfire part in both languages.
 const small = await open();
 await small.send("Page.enable");
-await small.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 640, deviceScaleFactor: 1, mobile: true });
 await small.send("Emulation.setScriptExecutionDisabled", { value: true });
-await small.send("Page.navigate", { url: small.url + "humo.html" });
-await small.until(`document.readyState === "complete" && !!document.querySelector("#incendio")`);
-await small.value(`document.head.insertAdjacentHTML("beforeend", '<style>* { font-family: "DejaVu Sans", Verdana, monospace !important }</style>')`);
-await sleep(500);
-const strip = await small.value(`[...document.querySelectorAll('.alert a[href="#incendio"], .alert a[href="#wildfire"]')].map((a) => Math.round(a.getBoundingClientRect().bottom))`);
-const english = await small.value(`Math.round(document.querySelector('.leave-now[lang="en"]').getBoundingClientRect().top)`);
-if (strip.length !== 2 || !(strip[0] <= 640) || !(english < 640)) failures.push(`the guide's first screen: the Spanish link ends at ${strip[0]}, the English line starts at ${english}, of 640 px`);
+for (const [width, height, font] of [[320, 568, 16], [320, 568, 32], [360, 640, 16], [390, 844, 16], [390, 844, 32]]) {
+  await small.send("Page.setFontSizes", { fontSizes: { standard: font } });
+  await small.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+  await small.send("Page.navigate", { url: small.url + "humo.html" });
+  await small.until(`document.readyState === "complete" && !!document.querySelector("#incendio")`);
+  await small.value(`document.head.insertAdjacentHTML("beforeend", '<style>* { font-family: "DejaVu Sans", Verdana, monospace !important }</style>')`);
+  await sleep(500);
+  const [call, english, links] = await small.value(`[Math.round(document.querySelector('#trapped a[href="tel:132"]').getBoundingClientRect().bottom),
+    Math.round(document.querySelector("#trapped-en").getBoundingClientRect().top),
+    [...document.querySelectorAll('.alert a[href="#incendio"], .alert a[href="#wildfire"]')].map((a) => Math.round(a.getBoundingClientRect().bottom))]`);
+  console.log(`guide, ${width}x${height}, ${font} px: the 132 ends at ${call} px, the English notice starts at ${english}, the links end at ${links.join(" and ")}`);
+  if (!(call <= height)) failures.push(`guide, ${width}x${height}, ${font} px: the 132 ends at ${call} px`);
+  if (font === 16 && !(english < height && links.length === 2)) failures.push(`guide, ${width}x${height}: the English notice starts at ${english} px of ${height}`);
+}
 await small.close();
 console.log(failures.length ? `tonight FAILED\n${failures.join("\n")}` : "tonight: three steps on the first screen, also at 200 %; no figure away from a station");
 process.exit(failures.length ? 1 : 0);

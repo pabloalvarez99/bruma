@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Rescue before any order to move, on the page and on the six sheets
+
+Whoever is trapped, or must evacuate and cannot do so safely or without help, is
+told to call the 132 from where they are before anything says to leave, move or
+look for open ground. A fire at home and smoke of unknown origin in a hallway are
+told apart. The line that sends people out of a wildfire asks for a safe route
+and names the danger near the reader, stinging eyes alone no longer send anybody
+out, and the carbon monoxide order says to get into open air away from the engine
+and its exhaust. The English guide says the same.
+
 ### A house on fire, carbon monoxide and a smoky way out
 
 The guide opens with the 132 for whoever is trapped by fire or smoke, before the
