@@ -40,8 +40,8 @@ read the wrong way were changed, and gaps closed:
 - beside the masks, the EPA's warning that they are not made to fit children;
 - each side of the printed sheets can be read alone: the first of A says to ask
   for help, the second of B has the order to leave and the 131.
-- on the page, a house or building on fire is read before the 131; there and on the
-  sheets, getting out depends on having a safe way, and a hot door stays shut even
+- on the page and on each side of the sheets, a house or building on fire is read
+  before the 131; getting out depends on having a safe way, and a hot door stays shut even
   with no smoke in sight (SENAPRED, incendios estructurales);
 - trouble breathing that is not grave has its own line, and before the milder signs
   the page says that the grave ones rule, asthma included;

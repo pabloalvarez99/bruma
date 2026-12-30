@@ -378,3 +378,13 @@ test("the back of the firewood sheet goes for any fire, and names a faint with n
     assert.ok(back.includes(words) && back.indexOf(words) < order, words);
   assert.doesNotMatch(back, /Monóxido de carbono, estufas a gas y parafina/);
 });
+
+test("on each of the four sides of the wildfire sheets, the house on fire is read before the 131", () => {
+  const sides = read("hoja.html").split(/(?=<section class="wildfire"|<h2 class="next">[AB], sigue)/).slice(1);
+  assert.equal(sides.length, 4);
+  for (const side of sides) {
+    const words = bare(side);
+    const at = words.indexOf("Si se quema tu casa");
+    assert.ok(at >= 0 && at < words.indexOf("Emergencia vital"), words.slice(0, 90));
+  }
+});
