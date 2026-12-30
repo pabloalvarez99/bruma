@@ -9,6 +9,8 @@ The guide opens with the 132 for whoever is trapped by fire or smoke, before the
 words. The carbon monoxide order says to help out only whoever can be taken along,
 and to go in for nobody. Beside the order to leave, part B says what to do when
 the way out has smoke and how to ask for help, and gives the 131 before masks.
+No call waits for whoever cannot get out: they call from where they are, the 132,
+and the 131 if someone is badly off.
 
 ### Wildfire smoke: leaving comes first, on the page and on the printed sheets
 

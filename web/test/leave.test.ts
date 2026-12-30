@@ -92,8 +92,8 @@ test("whoever got out and still cannot breathe well finds where to go beside the
 });
 
 test("putting the fire out does not end the carbon monoxide order: everyone out, nobody stays behind", () => {
-  const es = "y para un motor o generador, también afuera cerca de una puerta o ventana. Si suena el detector, aunque todos se sientan bien; si sospechas que hay monóxido; si alguien se desmaya y no sabes por qué; o si hay o hubo uno encendido y alguien tiene dolor de cabeza, mareos, náuseas, confusión o debilidad: salgan todos al aire libre y llamen al 131. No se queden a apagar ni a ventilar. Al salir, ayuden solo a quien puedan llevar con ustedes: no se internen a buscar a nadie. Si queda alguien adentro, salgan y desde afuera pidan rescate a Bomberos (132) y digan que hay alguien adentro. No vuelvan a entrar hasta que Bomberos (132) o el equipo de emergencia les diga que pueden.";
-  const en = "and for an engine or generator, also outdoors near a door or window. If the detector sounds, even if everyone feels well; if you suspect carbon monoxide; if someone passes out and you do not know why; or if one is or was burning or running and anyone has a headache, dizziness, nausea, confusion or weakness: everyone get outside and call 131. Do not stay to put it out or to air the room. As you leave, help only someone you can take with you: do not go further in to look for anyone. If someone is still inside, get out and from outside call the fire brigade (132) for a rescue and say that someone is inside. Do not go back in until the fire brigade (132) or the emergency crew tells you that you can.";
+  const es = "y para un motor o generador, también afuera cerca de una puerta o ventana. Si suena el detector, aunque todos se sientan bien; si sospechas que hay monóxido; si alguien se desmaya y no sabes por qué; o si hay o hubo uno encendido y alguien tiene dolor de cabeza, mareos, náuseas, confusión o debilidad: salgan todos al aire libre y llamen al 131. Si no puedes salir, llama ya desde donde estés: al 132, y al 131 si alguien está grave. No se queden a apagar ni a ventilar. Al salir, ayuden solo a quien puedan llevar con ustedes: no se internen a buscar a nadie. Si queda alguien adentro, salgan y desde afuera pidan rescate a Bomberos (132) y digan que hay alguien adentro. No vuelvan a entrar hasta que Bomberos (132) o el equipo de emergencia les diga que pueden.";
+  const en = "and for an engine or generator, also outdoors near a door or window. If the detector sounds, even if everyone feels well; if you suspect carbon monoxide; if someone passes out and you do not know why; or if one is or was burning or running and anyone has a headache, dizziness, nausea, confusion or weakness: everyone get outside and call 131. If you cannot get out, call now from where you are: 132, and 131 if someone is badly ill. Do not stay to put it out or to air the room. As you leave, help only someone you can take with you: do not go further in to look for anyone. If someone is still inside, get out and from outside call the fire brigade (132) for a rescue and say that someone is inside. Do not go back in until the fire brigade (132) or the emergency crew tells you that you can.";
   for (const name of ["humo.html", "hoja.html"]) assert.ok(said(name).includes(es), name);
   assert.ok(said("humo.html").includes(en));
 });
@@ -228,9 +228,9 @@ test("beside the masks, the page and the sheet say that they do not protect a ch
 test("pinned up alone, the first side of A asks for help and the second of B has the 131", () => {
   const html = read("hoja.html");
   const a = bare(html.split('id="go"')[1]!.split("A, sigue")[0]!);
-  assert.match(a, /Si no puedes salir solo, o alguien no puede moverse solo, pide ayuda ya a los vecinos y a: CONAF 130 · Bomberos 132 · Carabineros 133/);
+  assert.match(a, /Si estás atrapado o no puedes salir solo, o alguien no puede moverse solo, pide ayuda ya a los vecinos y a: CONAF 130 · Bomberos 132 · Carabineros 133/);
   const b = bare(html.split("B, sigue")[1]!);
-  assert.match(b.slice(b.indexOf("Emergencia vital")), /^Emergencia vital: llama al 131 \(SAMU\)\. Con dolor de pecho.*llama al 131 de inmediato, desde un lugar seguro\. Si es más leve: «Si presentas dificultad para respirar/);
+  assert.match(b.slice(b.indexOf("Emergencia vital")), /^Emergencia vital: llama al 131 \(SAMU\)\. Con dolor de pecho.*llama al 131 de inmediato, desde un lugar seguro o donde estés atrapado\. Si es más leve: «Si presentas dificultad para respirar/);
 });
 
 test("the carbon monoxide order does not wait for symptoms, and says when to go back in", () => {
@@ -269,8 +269,8 @@ test("the second side of B, pinned up alone, sends people out before it speaks o
   assert.ok(side.indexOf(leaveNow.es) >= 0 && side.indexOf(leaveNow.es) < side.indexOf("mascarillas"), side.slice(0, 80));
 });
 
-const grave = "Con dolor de pecho, mucha dificultad para respirar, labios morados, confusión o desmayo, llama al 131 de inmediato, desde un lugar seguro.";
-const graveEn = "With chest pain, great trouble breathing, blue lips, confusion or fainting, call 131 at once, from a safe place.";
+const grave = "Con dolor de pecho, mucha dificultad para respirar, labios morados, confusión o desmayo, llama al 131 de inmediato, desde un lugar seguro o donde estés atrapado.";
+const graveEn = "With chest pain, great trouble breathing, blue lips, confusion or fainting, call 131 at once, from a safe place or wherever you are trapped.";
 
 test("wherever a page sends somebody with symptoms to a health service, the grave ones get the 131 first", () => {
   for (const name of ["humo.html", "hoja.html"]) {
@@ -288,10 +288,10 @@ test("wherever a page sends somebody with symptoms to a health service, the grav
 test("the back of the firewood sheet says what to do about carbon monoxide, not only what it is", () => {
   const back = bare(read("hoja.html").split("Humo de leña, sigue")[1]!.split("</main>")[0]!);
   // The back may hang alone: it gives the whole order of the front, not a shorter one.
-  assert.match(back, /salgan todos al aire libre y llamen al 131\. No se queden a apagar ni a ventilar\. Al salir, ayuden solo a quien puedan llevar con ustedes: no se internen a buscar a nadie\. Si queda alguien adentro, salgan y desde afuera pidan rescate a Bomberos \(132\) y digan que hay alguien adentro\. No vuelvan a entrar hasta que Bomberos \(132\) o el equipo de emergencia les diga que pueden\./);
+  assert.match(back, /salgan todos al aire libre y llamen al 131\. Si no puedes salir, llama ya desde donde estés: al 132, y al 131 si alguien está grave\. No se queden a apagar ni a ventilar\. Al salir, ayuden solo a quien puedan llevar con ustedes: no se internen a buscar a nadie\. Si queda alguien adentro, salgan y desde afuera pidan rescate a Bomberos \(132\) y digan que hay alguien adentro\. No vuelvan a entrar hasta que Bomberos \(132\) o el equipo de emergencia les diga que pueden\./);
 });
 
-const house = "Si se quema tu casa o edificio, esta hoja no vale. Si hay una salida segura, sal ya y, desde afuera, llama a Bomberos (132). «Antes de abrir una puerta, debes palparla con el dorso de la mano. Si está caliente, no la abras y sal por otro camino.» SENAPRED Si al abrirla entra humo o calor, ciérrala. Si el humo o el calor te cierran la salida, no pases: busca otra. Si no hay ninguna, llama al 132, di dónde estás y pide rescate.";
+const house = "Si se quema tu casa o edificio, esta hoja no vale. Si hay una salida segura, sal ya y, desde afuera, llama a Bomberos (132). «Antes de abrir una puerta, debes palparla con el dorso de la mano. Si está caliente, no la abras y sal por otro camino.» SENAPRED Si al abrirla entra humo o calor, ciérrala. Si el humo o el calor te cierran la salida, no pases: busca otra. Si no puedes salir, llama ya al 132, desde donde estés, di dónde estás y pide rescate.";
 
 test("the wildfire steps are named as such, and a building on fire is sent elsewhere", () => {
   for (const name of pages) assert.doesNotMatch(said(name), /[Hh]umo de (un )?incendio\b(?! forestal)/, name);
@@ -393,8 +393,8 @@ test("on each of the four sides of the wildfire sheets, the house on fire is rea
 
 // SENAPRED, incendios estructurales: the door is felt before it is opened, not after looking behind it.
 const doorQuote = "«Antes de abrir una puerta, debes palparla con el dorso de la mano. Si está caliente, no la abras y sal por otro camino.»";
-const trapped = "Si el fuego o el humo te tienen atrapado, llama a Bomberos (132), pide que te rescaten y di en qué situación y dónde estás.";
-const trappedEn = "If fire or smoke has you trapped, call the fire brigade (132), ask for a rescue and say what is happening and where you are.";
+const trapped = "Si el fuego o el humo te tienen atrapado, llama ya, desde donde estés, a Bomberos (132), pide que te rescaten y di en qué situación y dónde estás. Si alguien está grave, llama también al 131.";
+const trappedEn = "If fire or smoke has you trapped, call the fire brigade (132) now, from where you are, ask for a rescue and say what is happening and where you are. If someone is badly ill, call 131 as well.";
 
 test("a house on fire: the guide opens with the 132 before the 131, and every door is felt before it is opened", () => {
   const top = bare(read("humo.html").split("<h2>")[0]!);
@@ -418,7 +418,7 @@ test("carbon monoxide: nobody goes in to fetch anybody, in either language", () 
 });
 
 const way = "Si el camino tiene humo o no se ve, no entres: sal por otro. Solo si no hay otro, busca un lugar amplio, abierto, despejado y con poca vegetación, y llama al 132.";
-const help = "Si no puedes salir solo, o alguien no puede moverse solo, pide ayuda ya a los vecinos y a: CONAF 130 · Bomberos 132 · Carabineros 133.";
+const help = "Si estás atrapado o no puedes salir solo, o alguien no puede moverse solo, pide ayuda ya a los vecinos y a: CONAF 130 · Bomberos 132 · Carabineros 133.";
 
 test("part B, beside the order to leave: what to do when the way out has smoke, and how to ask for help", () => {
   const sides = read("hoja.html").split('id="stay"')[1]!.split("B, sigue");
@@ -426,7 +426,7 @@ test("part B, beside the order to leave: what to do when the way out has smoke, 
     const words = bare(side);
     assert.ok(words.includes(`${leaveNow.es} ${way} ${help}`), words.slice(0, 80));
   }
-  assert.ok(bare(read("humo.html").split('id="stay-en"')[1]!).includes(`${leaveNow.en} If the way out has smoke or you cannot see, do not go into it: leave by another. Only if there is no other, look for a wide, open, clear place with little vegetation, and call 132. If you cannot get out on your own, or someone cannot move on their own, ask the neighbours and these for help now: CONAF (forest service) 130, fire brigade 132, police 133.`));
+  assert.ok(bare(read("humo.html").split('id="stay-en"')[1]!).includes(`${leaveNow.en} If the way out has smoke or you cannot see, do not go into it: leave by another. Only if there is no other, look for a wide, open, clear place with little vegetation, and call 132. If you are trapped or cannot get out on your own, or someone cannot move on their own, ask the neighbours and these for help now: CONAF (forest service) 130, fire brigade 132, police 133.`));
 });
 
 test("part B says when to call 131 before it speaks of masks", () => {
@@ -434,4 +434,20 @@ test("part B says when to call 131 before it speaks of masks", () => {
   for (const words of sides.map(bare)) assert.ok(words.indexOf(grave) >= 0 && words.indexOf(grave) < words.indexOf("usa mascarillas N95"));
   const english = bare(read("humo.html").split('id="stay-en"')[1]!);
   assert.ok(english.indexOf(graveEn) >= 0 && english.indexOf(graveEn) < english.indexOf("Protect your airways"));
+});
+
+test("no call waits for whoever cannot get out: from where they are, 132, and 131 if someone is badly off", () => {
+  const plain = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8").replace(/<[^>]+>/g, "");
+  const guide = plain("humo.html"), sheets = plain("hoja.html");
+  const count = (text: string, part: string) => text.split(part).length - 1;
+  for (const page of [guide, sheets]) {
+    assert.equal(count(page, "desde un lugar seguro"), count(page, "desde un lugar seguro o donde estés atrapado"));
+    assert.equal(count(page, "salgan todos al aire libre y llamen al 131."), count(page, "llamen al 131. Si no puedes salir, llama ya desde donde estés: al 132, y al 131 si alguien está grave."));
+    assert.ok(!page.includes("Si no hay ninguna, llama al 132"));
+    assert.equal(count(page, "no puedes salir solo, o alguien"), count(page, "Si estás atrapado o no puedes salir solo, o alguien"));
+  }
+  assert.ok(guide.includes("llama ya, desde donde estés, a Bomberos (132)") && guide.includes("Si alguien está grave, llama también al 131."));
+  assert.equal(count(guide, "from a safe place"), count(guide, "from a safe place or wherever you are trapped"));
+  assert.equal(count(guide, "everyone get outside and call 131."), count(guide, "call 131. If you cannot get out, call now from where you are: 132, and 131 if someone is badly ill."));
+  assert.ok(guide.includes("call the fire brigade (132) now, from where you are") && !guide.includes("call 132 from the safest spot"));
 });
