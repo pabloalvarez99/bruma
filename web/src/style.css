@@ -68,6 +68,10 @@ main { overflow-wrap: break-word; }
   #lang { min-height: 44px; }
   #official h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   #official { margin-inline: -.75rem; }
+  /* And the 132 of the guide stays on its first screen: the same words, with less air around them. */
+  #guide { padding-top: 4px; }
+  #guide > p:first-child { margin: 0; line-height: 1.2; }
+  #guide #trapped { margin-top: 4px; line-height: 1.2; }
 }
 #lead, #past { padding: 0 1rem; }
 #advice em { font-style: normal; font-size: .8rem; font-weight: 700; text-transform: uppercase; border: 1px solid; border-radius: 2px; padding: 0 .3rem; }
