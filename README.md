@@ -37,7 +37,7 @@ Para quien vive con humo de leña en Temuco y Padre Las Casas y quiere saber **q
 
 ## Cómo ayudar
 
-Cuéntanos si algo se entiende mal o puede hacer daño ([cómo avisar](SECURITY.md)). Si programas: [primeras tareas](docs/first-tasks.md) y [guía para aportar](CONTRIBUTING.md).
+Cuéntanos si algo se entiende mal o puede hacer daño ([abre un issue](https://github.com/pabloalvarez99/bruma/issues/new/choose) o mira [cómo avisar en privado](SECURITY.md)). Si programas: [primeras tareas](docs/first-tasks.md) y [guía para aportar](CONTRIBUTING.md).
 
 ## Cómo correrlo
 

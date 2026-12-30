@@ -37,7 +37,7 @@ People living with wood smoke in Temuco and Padre Las Casas who want to know **w
 
 ## How to help
 
-Tell us if something is unclear or could cause harm ([how to report](SECURITY.md)). If you write code: [first tasks](docs/first-tasks.md) and [contributing guide](CONTRIBUTING.md).
+Tell us if something is unclear or could cause harm ([open an issue](https://github.com/pabloalvarez99/bruma/issues/new/choose) or see [how to report privately](SECURITY.md)). If you write code: [first tasks](docs/first-tasks.md) and [contributing guide](CONTRIBUTING.md).
 
 ## Run it
 
