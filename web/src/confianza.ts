@@ -60,6 +60,8 @@ document.title = `${T.title} — bruma`;
 $("#back").textContent = T.back;
 $("h1").textContent = T.title;
 $("#intro").textContent = T.intro;
+// The page as served says the table did not load; with the script, nothing is known yet.
+$("#verdict").textContent = "";
 $("h2").textContent = T.rivals;
 $("#instead p").textContent = INSTEAD[0]!;
 document.querySelectorAll("#instead a").forEach((a, i) => (a.textContent = INSTEAD[i + 1]!));

@@ -10,6 +10,15 @@ words. The carbon monoxide order says to help out only whoever can be taken alon
 and to go in for nobody. Beside the order to leave, part B says what to do when
 the way out has smoke and how to ask for help, and gives the 131 before masks.
 
+### The first screen says the map is no ground for leaving
+
+The page now says, before the three steps and above the map, that the map cannot
+be used to decide on an evacuation, with the wildfire guide beside it. With large
+text on a phone the title "Tonight" is left to screen readers to make room. The
+warning that the model forecasts no better than simple methods, and the links of
+the trust page, are there without the script too. A row of the list names the
+station that measured its figure.
+
 ### Wildfire smoke: leaving comes first, on the page and on the printed sheets
 
 The guide told people to stay at home in smoke without saying when to leave. Now

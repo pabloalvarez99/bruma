@@ -1,5 +1,6 @@
 // The map as figures, one per neighbourhood, for those who cannot read the picture.
 import { decodeSmoke, type Manifest } from "./data.ts";
+import type { TEXT, Lang } from "./i18n.ts";
 
 /** Model smoke at a point, hour by hour; null outside the field, and in any hour with no figure. */
 export function series(frames: Uint8Array, manifest: Manifest, lon: number, lat: number): (number | null)[] | null {
@@ -29,4 +30,10 @@ export function byName(places: { name: string }[], values: (number | null)[], la
     worst.set(name, old === undefined ? v : old == null || v == null ? null : Math.max(old, v));
   });
   return [...worst].map(([name, v]) => ({ name, v })).sort((a, b) => a.name.localeCompare(b.name, lang));
+}
+
+/** A row beside a station. `invented` is the mark of the made-up night, where no station measured anything. */
+export function rowSaid(v: number | null, station: string, tx: (typeof TEXT)[Lang], invented = "") {
+  if (v == null) return invented ? tx.noData : tx.rowGap(station);
+  return invented ? `${Math.round(v)} (${invented})` : tx.rowRead(Math.round(v), station);
 }
