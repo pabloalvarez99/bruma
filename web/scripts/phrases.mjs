@@ -13,12 +13,17 @@ for (const key of ["B1", "B1en", "B5", "B6", "B15", "B15en", "B15-smoke", "B15-e
 
 const page = await open();
 await page.send("Page.enable");
+/** Opens a page of the site and waits for that one: the page before is also complete, and may say the same. */
+const go = async (path) => {
+  await page.value(`window.__old = true`);
+  await page.send("Page.navigate", { url: page.url + path });
+  await page.until(`!window.__old && location.pathname.endsWith(${JSON.stringify("/" + path)}) && ${path ? `document.readyState === "complete"` : `!!document.querySelector("#map.loaded")`}`);
+};
 let places = 0;
 for (const [key, { text, at, without }] of Object.entries(phrases)) {
   for (const [path, where] of at ?? []) {
     places++;
-    await page.send("Page.navigate", { url: page.url + path });
-    await page.until(path ? `document.readyState === "complete"` : `!!document.querySelector("#map.loaded")`);
+    await go(path);
     await sleep(200);
     // A telephone that the sentence does not name is taken out, with the space before it.
     const seen = await page.value(`(() => {
@@ -32,8 +37,16 @@ for (const [key, { text, at, without }] of Object.entries(phrases)) {
     if (!seen.includes(text)) wrong.push(`${key}: not as written at ${path || "index"} ${where}`);
   }
 }
-await page.send("Page.navigate", { url: page.url + "humo.html" });
-await page.until(`document.readyState === "complete"`);
+// The same sentence stands on several sides and sections: each one counts, so a letter changed in one is missed here.
+for (const path of ["humo.html", "hoja.html"]) {
+  await go(path);
+  const said = await page.value(`document.body.innerText.replace(/\\s+/g, " ")`);
+  for (const [key, { text, times }] of Object.entries(phrases)) {
+    const found = said.split(text).length - 1;
+    if (found !== (times?.[path] ?? 0)) wrong.push(`${key}: ${found} times on ${path}, not ${times?.[path] ?? 0}`);
+  }
+}
+await go("humo.html");
 if (!await page.value(`(() => {
   // The six notices under the title of the wildfire part: what sends people out first, staying in last.
   const out = [...document.querySelectorAll("#incendio ~ .alert")];

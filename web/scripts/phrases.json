@@ -18,7 +18,11 @@
         "hoja.html",
         "#stay"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 3,
+      "hoja.html": 3
+    }
   },
   "B1en": {
     "text": "Evacuate now by a safe route with no smoke and clear visibility if you are told to leave, including by an SAE alert, or if fire is nearby or moving towards you, ash, embers or burning fragments are reaching you, new fires start nearby, you feel intense heat or hear the fire, a strong or suddenly changing wind pushes smoke or ash towards you, visibility is poor, or dense smoke is moving towards you or getting inside.",
@@ -31,7 +35,10 @@
         "humo.html",
         "#stay-en p.leave-now"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 3
+    }
   },
   "B5": {
     "text": "¿El fuego o el humo te tienen atrapado? ¿Debes evacuar y no puedes salir a salvo o sin ayuda? Llama ya a Bomberos (132) desde donde estés. Da la ubicación y pide rescate. Si alguien está grave, llama también al 131.",
@@ -48,7 +55,11 @@
         "hoja.html",
         "#stay"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 5,
+      "hoja.html": 6
+    }
   },
   "B6": {
     "text": "Solo si el incendio forestal te amenaza de inmediato, no puedes evacuar y puedes llegar sin cruzar humo ni fuego, busca resguardo temporal en un lugar amplio, abierto, despejado y con poca vegetación. Avisa también a los vecinos, CONAF (130) o Carabineros (133).",
@@ -61,7 +72,11 @@
         "hoja.html",
         "#stay"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1,
+      "hoja.html": 2
+    }
   },
   "B15": {
     "text": "Si un incendio forestal puede llegar a tu sector o no sabes dónde está, evacúa también si hay olor fuerte a humo, te cuesta respirar o te arden los ojos o la garganta; y si cuidas a otros, necesitas más tiempo o tienes una sola salida, sal ya por una ruta segura, sin esperar señales.",
@@ -78,7 +93,11 @@
         "hoja.html",
         "#stay"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 4,
+      "hoja.html": 4
+    }
   },
   "B15en": {
     "text": "If a wildfire could reach your area or you do not know where it is, also evacuate if there is a strong smell of smoke, you have trouble breathing or your eyes or throat sting; and if you care for others, need more time or have only one way out, leave now by a safe route, without waiting for signs.",
@@ -95,7 +114,10 @@
         "humo.html",
         "#stay-en"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 4
+    }
   },
   "B15-smoke": {
     "text": "También si entra humo denso.",
@@ -108,7 +130,11 @@
         "hoja.html",
         "#go"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1,
+      "hoja.html": 1
+    }
   },
   "B15-embers": {
     "text": "Las brasas o pavesas que llegan cuentan aunque el viento sea suave.",
@@ -121,7 +147,11 @@
         "hoja.html",
         "#go"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1,
+      "hoja.html": 1
+    }
   },
   "B15-pet": {
     "text": "Tampoco por una mascota.",
@@ -134,7 +164,11 @@
         "hoja.html",
         "#go"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1,
+      "hoja.html": 1
+    }
   },
   "B15-help": {
     "text": "Pide ayuda o transporte aunque puedas caminar, también para otros.",
@@ -143,7 +177,10 @@
         "hoja.html",
         "#go"
       ]
-    ]
+    ],
+    "times": {
+      "hoja.html": 1
+    }
   },
   "B15-help-guide": {
     "text": "Si debes evacuar y te falta transporte o ayuda, pídela a los vecinos, aunque puedas caminar. Pídela también por quien no pueda moverse solo.",
@@ -152,7 +189,10 @@
         "humo.html",
         "#go"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1
+    }
   },
   "B16": {
     "text": "Humo de incendio forestal: qué hacer. Emergencia vital: SAMU 131. Dudas de salud: Salud Responde. Ni este mapa ni los números de sus círculos sirven para decidir una evacuación.",
@@ -171,7 +211,10 @@
         "hoja.html",
         "main"
       ]
-    ]
+    ],
+    "times": {
+      "hoja.html": 1
+    }
   },
   "B17-brazier": {
     "text": "No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales.",
@@ -184,7 +227,11 @@
         "humo.html",
         "#guide"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1,
+      "hoja.html": 1
+    }
   },
   "unknown": {
     "text": "¿Nada de eso, pero no sabes dónde está el fuego? No lo des por lejano: llama ya al 132 o a CONAF (130), di dónde estás y pregunta si debes salir.",
@@ -201,7 +248,11 @@
         "hoja.html",
         "#stay"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 4,
+      "hoja.html": 4
+    }
   },
   "unknown-en": {
     "text": "None of that, but you do not know where the fire is? Do not assume it is far away: call the fire service (132) or CONAF, the forest service (130), now, say where you are and ask if you should leave.",
@@ -218,7 +269,10 @@
         "humo.html",
         "#stay-en"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 4
+    }
   },
   "far": {
     "text": "Solo si sabes que el incendio está lejos, no hay orden ni ninguna de las señales de arriba y el interior te protege del humo exterior, quédate adentro con puertas y ventanas cerradas, sin quemar nada. Si llega una orden o señal, evacúa sin cruzar humo.",
@@ -231,7 +285,11 @@
         "hoja.html",
         "#stay"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 3,
+      "hoja.html": 2
+    }
   },
   "far-en": {
     "text": "Only if you know the wildfire is far away, there is no evacuation order, none of the signs above is present and indoors you are protected from outdoor smoke, stay inside with doors and windows closed. Do not burn anything indoors. If an order or a sign comes, evacuate without going through smoke.",
@@ -244,7 +302,10 @@
         "humo.html",
         "#stay-en"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 3
+    }
   },
   "co": {
     "text": "Si suena el detector de monóxido, aunque todos se sientan bien, o sospechas monóxido, salgan ya a respirar aire fresco al aire libre, lejos del generador, del motor y de cualquier escape. Haz lo mismo si alguien se desmaya o tiene dolor de cabeza, mareos, náuseas, confusión o debilidad y hay o hubo encendido un calefón, una estufa a gas, parafina o leña, una cocina, una parrilla, una chimenea, un brasero, un fuego, un auto, un motor o un generador, incluso afuera cerca de una puerta o ventana. Si alguien se desmaya o está grave, no suena el detector y no hay ni hubo nada encendido, llama ya al 131 desde donde estés. Si no lo sabes, salgan a aire fresco y llama al 131. Desde aire fresco llama al 132 y, si hay síntomas o sospecha de intoxicación, también al 131. Si no hay salida segura, llama ya al 132 desde donde estés y al 131 si alguien está grave. No se queden a apagar ni a ventilar. Ayuden solo a quien puedan llevar al salir. No entren a buscar a nadie. Si alguien queda dentro, avisen al 132 desde aire fresco y pidan rescate. No vuelvan a entrar hasta que Bomberos o el equipo de emergencia lo autorice.",
@@ -257,7 +318,11 @@
         "hoja.html",
         "main"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1,
+      "hoja.html": 2
+    }
   },
   "co-en": {
     "text": "If the carbon monoxide alarm sounds, even if everyone feels well, or you suspect carbon monoxide, get everyone outside into fresh air now, away from the generator, engine and any exhaust. Do the same if anyone passes out or has a headache, dizziness, nausea, confusion or weakness and a water heater, a gas, paraffin or wood stove, a cooker, a barbecue, a fireplace, a brazier, a fire, a car, an engine or a generator is or was running, even outside near a door or window. If anyone passes out or is seriously ill, no alarm is sounding and nothing that burns is or was running, call 131 now from where you are. If you do not know, get outside into fresh air and call 131. From fresh air, call the fire service (132). If anyone has symptoms or you suspect poisoning, also call 131 for an ambulance. If there is no safe way out, call 132 now from where you are, and also call 131 if anyone is seriously ill. Do not stay to switch anything off or air the place out. Help only people you can take with you as you leave. Do not go back in to look for anyone. If anyone is still inside, call 132 from fresh air, say who is inside and ask for a rescue. Do not go back in until the fire service or the emergency crew says it is safe.",
@@ -266,7 +331,10 @@
         "humo.html",
         "#co-en"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1
+    }
   },
   "co-differ": {
     "text": "Las fuentes no dicen lo mismo: la SEC manda apagar la estufa y ventilar; la CPSC (Estados Unidos) y el CITUC, salir primero. Seguimos lo que más protege: salir.",
@@ -275,7 +343,10 @@
         "humo.html",
         "#co-any"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1
+    }
   },
   "co-differ-en": {
     "text": "The sources differ: SEC says to switch the heater off and air the place; CPSC (United States) and CITUC say to get out first. We follow the safer one: get out.",
@@ -284,7 +355,10 @@
         "humo.html",
         "#co-en"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1
+    }
   },
   "co-sheet": {
     "text": "La SEC manda apagar la estufa y ventilar; aquí se sale primero.",
@@ -293,7 +367,10 @@
         "hoja.html",
         "main"
       ]
-    ]
+    ],
+    "times": {
+      "hoja.html": 2
+    }
   },
   "cloth-adult": {
     "text": "A un adulto el paño no le basta: no cruces humo confiando en él.",
@@ -306,7 +383,11 @@
         "hoja.html",
         "#go"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1,
+      "hoja.html": 1
+    }
   },
   "cloth-child": {
     "text": "El paño no protege del humo a un niño (EPA, Estados Unidos): no esperes confiando en él.",
@@ -319,7 +400,11 @@
         "hoja.html",
         "#go"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1,
+      "hoja.html": 1
+    }
   },
   "cloth-en": {
     "text": "For an adult a cloth is not enough: do not go through smoke relying on it. A cloth does not protect a child from smoke (EPA): do not wait relying on it.",
@@ -328,7 +413,10 @@
         "humo.html",
         "#go-en"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1
+    }
   },
   "mask-adult": {
     "text": "A un adulto, la quirúrgica lo protege solo en parte y el paño no basta (EPA, Estados Unidos): no te confíes.",
@@ -341,7 +429,11 @@
         "hoja.html",
         "#stay"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1,
+      "hoja.html": 1
+    }
   },
   "mask-child": {
     "text": "Según la EPA (Estados Unidos), ni la quirúrgica, ni el paño, ni siquiera la N95 están hechas para niños ni los protegen del humo: no te quedes en el humo confiando en ellas.",
@@ -354,7 +446,11 @@
         "hoja.html",
         "#stay"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1,
+      "hoja.html": 1
+    }
   },
   "mask-en": {
     "text": "For an adult, a surgical mask protects only in part and a cloth is not enough (US EPA): do not rely on them. According to the US EPA, surgical masks, cloth and even N95 masks are not made to fit children and do not protect them from smoke: do not stay in the smoke relying on them.",
@@ -363,7 +459,10 @@
         "humo.html",
         "#stay-en"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1
+    }
   },
   "note": {
     "text": "En la parte de incendios, el orden y las frases sin comillas son de bruma, igual que los avisos de arriba y el de monóxido.",
@@ -372,7 +471,10 @@
         "humo.html",
         "#guide"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1
+    }
   },
   "note-en": {
     "text": "in the wildfire part, the order and the lines outside quotation marks are bruma's, as are the notices at the top and the carbon monoxide warning.",
@@ -381,6 +483,9 @@
         "humo.html",
         "#guide"
       ]
-    ]
+    ],
+    "times": {
+      "humo.html": 1
+    }
   }
 }

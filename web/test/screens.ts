@@ -32,6 +32,8 @@ const HEAR = `
     getRegistration: async () => ({ showNotification: async (title, { body }) => { __heard.push(title, body); } }) } });`;
 
 // Reads the page. `places` names lists of [first, end) pairs of selectors among siblings.
+// The map stands still: played, an hour of the example reads 132, which is no telephone.
+const STILL = [{ name: "prefers-reduced-motion", value: "reduce" }];
 const READ = (places: object) => `(() => {
   const added = [], put = (e, words, last) => { const t = document.createTextNode(words); e[last ? "append" : "prepend"](t); added.push(t); };
   const seen = (e) => e.checkVisibility();
@@ -168,13 +170,13 @@ export async function screens(browser = open) {
 
     // The guide and the paper are in both languages at once: read as screens and as printed.
     for (const media of ["screen", "print"]) {
-      await page.send("Emulation.setEmulatedMedia", { media });
+      await page.send("Emulation.setEmulatedMedia", { media, features: STILL });
       for (const [path, asked] of [["humo.html", GUIDE], ["hoja.html", media === "print" ? SHEET : {}]] as const) {
         await go(path, "es", `document.readyState === "complete"`);
         await read(`${path}, ${media}`, asked);
       }
     }
-    await page.send("Emulation.setEmulatedMedia", { media: "screen" });
+    await page.send("Emulation.setEmulatedMedia", { media: "screen", features: STILL });
 
     // As served, before or without any script.
     await page.send("Emulation.setScriptExecutionDisabled", { value: true });
