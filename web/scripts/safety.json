@@ -119,7 +119,7 @@
     { "kind": "carbon-monoxide", "page": "humo.html", "over": "#stoves", "href": "https://www.minsal.cl/", "es": "minsal.cl", "en": "minsal.cl" },
     { "kind": "carbon-monoxide", "page": "humo.html", "over": "#stoves", "href": "https://www.sec.cl/consejos-calefaccion/", "es": "SEC, consejos de calefacción", "en": "SEC, consejos de calefacción" },
     { "kind": "limit", "page": "humo.html", "over": "#go", "es": "no para el de las estufas", "en": "for wildfire smoke, not stove smoke" },
-    { "kind": "limit", "page": "humo.html", "over": "#guide ul", "es": "bruma no agrega consejos propios", "en": "bruma adds no advice of its own" },
+    { "kind": "limit", "page": "humo.html", "over": "#guide ul", "es": "En la parte de incendios, el orden y las frases sin comillas son de bruma", "en": "in the wildfire part, the order and the lines outside quotation marks are bruma's" },
     { "kind": "authority", "page": "humo.html", "over": "#go", "href": "tel:6003607777", "es": "600 360 7777", "en": "600 360 7777" },
     { "kind": "authority", "page": "", "over": "#advice .open", "href": "https://sinca.mma.gob.cl/index.php/region/index/id/IX", "es": "Medición de hoy en La Araucanía (SINCA)", "en": "Today's readings in La Araucanía (SINCA)" },
     { "kind": "authority", "page": "confianza.html", "over": "#guide h2", "href": "https://sinca.mma.gob.cl/index.php/region/index/id/IX", "es": "Medición de hoy en SINCA", "en": "Today's readings at SINCA" },

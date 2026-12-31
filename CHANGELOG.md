@@ -69,12 +69,15 @@ the way out has smoke and how to ask for help, and gives the 131 before masks.
 No call waits for whoever cannot get out: they call from where they are, the 132,
 and the 131 if someone is badly off.
 
-### The first screen says the map is no ground for leaving
+### The first screen, and who wrote what
 
-The page now says, before the three steps and above the map, that the map cannot
-be used to decide on an evacuation, with the wildfire guide beside it. With large
-text on a phone the title "Tonight" is left to screen readers to make room. The
-warning that the model forecasts no better than simple methods, and the links of
+The warning that neither the map nor its circles can be used to decide on an
+evacuation is said once, in the third step, with the wildfire guide and the 131
+beside it; in English it says "ambulance (SAMU)". The guide says that in the
+wildfire part the order and the lines outside quotation marks are bruma's, as are
+the notices at the top and the carbon monoxide warning, in place of saying that
+bruma adds no advice of its own. The wood smoke sheet says that SEC says to
+switch the heater off and air first, and the sheet says to get out first. The warning that the model forecasts no better than simple methods, and the links of
 the trust page, are there without the script too. A row of the list names the
 station that measured its figure.
 
