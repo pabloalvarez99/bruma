@@ -1,11 +1,12 @@
 // Runs the model for the wind exercise, apart from the drawing worker so that
 // a newer wind can simply kill a calculation that is no longer wanted.
+import { fromPlane } from "./data.ts";
 import { smoke } from "./draw.ts";
 import { encodeFrame, MAX_UGM3, modelSources, modelTerrain, PASSES, type WhatIf, type Wind } from "./whatif.ts";
 
 export interface Job {
   wasm: string;
-  terrain: { url: string; nx: number; ny: number };
+  terrain: { url: string; nx: number; ny: number; encoding?: "plane" };
   bbox: [number, number, number, number];
   exercise: WhatIf;
   /** A steady wind to try; null runs the episode's own weather up to `hour`. */
@@ -42,7 +43,8 @@ let loaded: Promise<[Model, Int16Array]> | null = null;
 const load = async (job: Job): Promise<[Model, Int16Array]> => {
   const [code, ground] = await Promise.all([file(job.wasm), file(job.terrain.url)]);
   const { instance } = await WebAssembly.instantiate(code, {});
-  return [instance.exports as unknown as Model, new Int16Array(ground)];
+  const height = new Int16Array(ground);
+  return [instance.exports as unknown as Model, job.terrain.encoding ? fromPlane(height, job.terrain.nx) : height];
 };
 
 self.onmessage = async ({ data: job }: MessageEvent<Job>) => {

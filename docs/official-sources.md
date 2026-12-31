@@ -49,7 +49,7 @@ guidance and is not the emergency number.
 
 Quotes are verbatim. "Page" means web/humo.html on main 7fa998f.
 
-SENAPRED, https://senapred.cl/humo-de-incendio-forestal/ (published 2026-01-28, modified 2026-12-23). Nothing from it is on the page.
+SENAPRED, https://senapred.cl/humo-de-incendio-forestal/ (published 2026-01-28, modified 2026-12-30; opened again that day). The sentence on staying in is not on the page: its «o» can be read as leave to stay when there is an order to evacuate.
 
 - «Protege tus vías respiratorias (boca y nariz), usa mascarillas N95 o KN95. Si no tienes, opta por mascarillas quirúrgicas desechables o, en última instancia, usa un paño húmedo.»
 - «En caso de que no haya un riesgo de incendio forestal inmediato o una indicación de evacuación, cierra puertas y ventanas y permanece al interior del inmueble en el que estés.»
@@ -86,13 +86,54 @@ Also:
 - https://www.minsal.cl/pichilemu-seremi-de-salud-visualiza-condiciones-sanitarias-de-albergue/ (news, 2017), the only one found naming infants: «Las personas más vulnerables, como los lactantes, niños, adultos mayores, embarazadas, personas con enfermedades crónicas, no salir al exterior, si lo hacen usar mascarillas. Si no la tienen utilizar un pañuelo húmedo en la boca para prevenir los daños a las vías respiratorias.»
 - The degreyd wildfire page also says surgical masks filter enough for smoke particles, which differs from SENAPRED's N95 or KN95 first.
 
-## Leaving in a wildfire (read on the dates of the pages, December 2026)
+## A house on fire, a faint and carbon monoxide (opened 2026-12-30)
 
-Quotes are verbatim. The lines about leaving in a wildfire on web/ are not quotes: they are bruma's words.
+Quotes are verbatim. Where two sources differ, the page follows the one that protects more.
 
-- SENAPRED, https://senapred.cl/evacuacion-ante-incendios-forestales/ «Si aún no recibes una indicación, evacúa preventivamente al identificar al menos una de las siguientes señales de peligro:» One of those signs: «Baja visibilidad, olor fuerte a humo, dificultad para respirar o irritación en ojos y garganta.» Also: «No esperes a que el fuego, el humo o las pavesas estén cerca.»
-- SENAPRED, https://senapred.cl/incendios-estructurales/ the source named beside the line about being trapped.
-- SENAPRED, https://senapred.cl/invierno/ «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales.» On the wood smoke sheet.
+A house on fire:
+- SENAPRED, https://senapred.cl/incendios-estructurales/ «Debes salir de tu casa inmediatamente. Para hacerlo, agáchate, gatea y busca una salida.» «No utilices ascensores.» «Si al hacerlo entra humo y calor, ciérrala y busca una vía de escape alternativa.»
+- MINSAL, https://degreyd.minsal.cl/que-hacer-en-caso-de-incendios-estructurales/ For whoever cannot get out, in this order: «Llama a bomberos solicitando que te rescaten, indicando en que situación y dónde te encuentras.» «Cierra todas las puertas que puedas entre donde tú estás y el fuego.» «Sellas todas las ventanas y puertas con toallas o prendas mojadas». And: «No regreses a tu hogar hasta que las autoridades te indiquen que es seguro hacerlo.»
+- No Chilean page was found for smoke in the hallway of a building when one's own home is not burning. The Seattle Fire Department, https://fireline.seattle.gov/2022/03/15/responding-safely-to-a-fire-in-an-apartment-building/ says to stay in, with doors and windows closed, when there is smoke in the hallway. "Close the door and call the 132" is bruma's wording of that.
+
+Whom to call for a faint: SAMU, https://www.samu.cl/2025/09/02/fiestas-patrias-seguras-autoridades-llaman-a-cuidar-la-salud-y-usar-correctamente-el-131/ keeps the 131 for «emergencias vitales, como pérdida de conciencia, traumatismos graves o situaciones que amenacen la vida».
+
+Carbon monoxide:
+- Where it comes from: CITUC, https://cituc.uc.cl/wp-content/uploads/2022/09/Monoxido-4.0.pdf «Estufas a parafina, a gas y calefont en mal estado» «Parrillas, chimeneas y braseros a carbon o leña» «En el humo emanado por los autos».
+- What to do first. The sources differ, and the page says so. It follows the ones that get people out first: whoever stays to open a window keeps breathing the gas.
+  - Out first: CITUC, the same leaflet, «Salir rápidamente de la habitación contaminada hacia un lugar ventilado. Ventilar el lugar abriendo puertas y ventanas. Llamar inmediatamente a CITUC o solicitar atención médica.»
+  - Out first: the US CPSC, https://www.cpsc.gov/safety-education/safety-education-centers/carbon-monoxide-information-center/carbon-monoxide-questions-and-answers in English, which is the one the page links. Its Spanish page refused our reader (403) and nobody read it, so it is not linked. On 2026-12-30 the English one refused it too: it was read earlier, not again that day.
+  - Switch off and air first: SEC, https://www.sec.cl/consejos-calefaccion/ «se debe apagar la estufa y ventilar de forma inmediata el lugar».
+  - NHS (United Kingdom), https://www.nhs.uk/conditions/carbon-monoxide-poisoning/ «stop using appliances you think might be making carbon monoxide (such as a boiler, cooker or heater) if you can», «go outside», «do not go back into the affected building until you have got advice».
+  - The page of the US EPA that was read does not say what to do first.
+
+When to leave a wildfire: SENAPRED, https://senapred.cl/evacuacion-ante-incendios-forestales/ gives a list of signs of which one is enough: «Si aún no recibes una indicación, evacúa preventivamente al identificar al menos una de las siguientes señales de peligro:». Opened again on 2026-12-30:
+- The smell and the symptoms are signs: «Baja visibilidad, olor fuerte a humo, dificultad para respirar o irritación en ojos y garganta.» So with a wildfire that could reach the area, or with nobody knowing where it is, they send people out, and the health advice is added to that, not put in its place.
+- The wind has to be strong or to change suddenly: «Viento fuerte o un cambio repentino de dirección o velocidad del viento que empuja el humo, cenizas o pavesas hacia tu ubicación.» A breeze is no sign by itself.
+- Whoever needs more time does not wait for signs: «No esperes a que el fuego, el humo o las pavesas estén cerca.»
+- Whoever cares for others, needs more time or has one way out, with a wildfire that could reach them or that nobody can place: they are told to leave now, and not to call and ask. The same page: «Evacúa preventivamente ante un incendio o cuando los canales oficiales lo indiquen, especialmente si vives o en un sector aislado, tienes una única ruta de salida, estás a cargo de otras personas y animales o necesitas más tiempo para movilizarte.» A fire is enough for them, with no notice; not knowing where it is does not make it far. "Now" is bruma's word for the earliest.
+
+Nobody knows where the fire is, and there are no signs: no page says whether to stay or to go, so the guide sends the question to the authority. MINSAL, https://degreyd.minsal.cl/que-hacer-en-caso-de-incendios-forestales/ (opened 2026-12-30) says whom to call: «Si ves humo o fuego en zonas de vegetación avisa a: CONAF (130), Bomberos (132), Carabineros (133) o PDI (134).» "Do not assume it is far away" and "ask if you should leave" are bruma's words. No source was found for what to do if nobody answers.
+
+Which signs get the 131 at once (opened 2026-12-30). The Chilean pages say emergency room or 131; the page says 131, the one that calls earlier.
+
+| Sign | Source, in its words |
+|---|---|
+| Chest pain | MINSAL, https://www.minsal.cl/buen-uso-de-la-red-asistencial/ (2017) lists as an emergency «Se sospecha que ha sufrido un infarto o tiene un paro cardíaco (dolor severo al pecho).» Salud Responde, https://saludresponde.minsal.cl/iam/ «Dolor o presión en el pecho», and for it: «Llamar inmediatamente al 131 (SAMU) o acudir al servicio de urgencia más cercano.» |
+| Great trouble breathing, blue lips | MINSAL, the same page: «Cuando se observan dificultades para respirar (color violáceo intenso en labios, uñas y cara).» NHS, https://www.nhs.uk/symptoms/shortness-of-breath/ calls the ambulance if «you have severe difficulty breathing» or «your lips or skin are turning very pale, blue or grey» |
+| Confusion | MINSAL, the same page: «Trastorno de conciencia y pérdida de fuerzas, parálisis de extremidades.» NHS, the same page: «you feel suddenly confused» |
+| Fainting | MINSAL, the same page: «La persona afectada está inconsciente.» SAMU, above: «pérdida de conciencia» |
+
+The CDC page on wildfire smoke refused our reader (403) and is not counted.
+
+Children and respirators, two texts of the US EPA:
+- https://www.epa.gov/children/protect-children-wildfires-smoke-and-volcanic-ash masks, N95 included, «are not made to fit children and will not protect children from breathing wildfire smoke».
+- The 2026 guide for public health officials, page 78 (read 2026-12-31): surgical masks give less protection than a respirator, and cloth, damp or dry, «should not be relied on for protection».
+- The same guide, page 77 of the PDF: «NIOSH does not currently approve respirators for use by children», and from age 7 there may be small sizes that fit.
+- The guide and the back of sheet B tell both and follow the first.
+
+## Read again on 2026-12-31
+
+The quotes of `docs/quoted-pages.json` were found on their pages, the CITUC leaflet and the SAMU page were opened, and the sheet of wood smoke gives that date. The CPSC page refused access (403), so the sheet says it was read before the 30th.
 
 ## Weekly check of the quotes
 

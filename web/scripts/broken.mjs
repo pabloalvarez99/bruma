@@ -37,7 +37,7 @@ const CASES = {
   "forecast seven hours old": { harm: manifest((m) => ahead(m, new Date(Date.now() - 7 * 3_600_000).toISOString())), says: /más de 6 horas/ },
   "forecast of unknown age": { harm: manifest((m) => ahead(m, undefined)), says: /más de 6 horas/ },
   "manifest cut": { harm: (d) => edit(d, `${DATA}manifest.json`, (b) => b.subarray(0, 200)) },
-  "terrain missing": { harm: (d) => rmSync(join(d, `${DATA}terrain.bin`)) },
+  "terrain missing": { harm: (d) => rmSync(join(d, `${DATA}terrain-plane.bin`)) },
   "worker script missing": { harm: (d) => rmSync(join(d, asset(d, "worker"))) },
   "page script missing": { harm: (d) => rmSync(join(d, asset(d, "index"))) },
 };

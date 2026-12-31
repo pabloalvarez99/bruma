@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
-execFileSync("cargo", ["build", "--locked", "--release", "-p", "bruma-bindings", "--target", "wasm32-unknown-unknown"],
+// Without the names of its functions, which only a debugger reads: 2.7 kB of a first visit on slow 3G.
+execFileSync("cargo", ["build", "--locked", "--release", "--config", "profile.release.strip=true", "-p", "bruma-bindings", "--target", "wasm32-unknown-unknown"],
   { cwd: root, stdio: "inherit", env: { CARGO_BUILD_JOBS: "3", ...process.env } });
 const target = process.env.CARGO_TARGET_DIR ?? join(root, "target");
 mkdirSync(join(root, "web/public"), { recursive: true });

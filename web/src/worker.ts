@@ -1,5 +1,5 @@
 import { relief, smoke, type Theme } from "./draw.ts";
-import { undelta, type Manifest } from "./data.ts";
+import { fromPlane, undelta, type Manifest } from "./data.ts";
 import { series } from "./places-list.ts";
 
 export type Request =
@@ -31,6 +31,7 @@ self.onmessage = async (event: MessageEvent<Request>) => {
       const { terrain, smoke: s } = manifest;
       height = new Int16Array(await file(m.base + terrain.file));
       if (height.length !== terrain.nx * terrain.ny) throw new Error("terrain size mismatch");
+      if (terrain.encoding) fromPlane(height, terrain.nx);
       if (s) {
         let bytes = await file(m.base + s.file);
         // A server may already have undone the gzip; the magic number tells.

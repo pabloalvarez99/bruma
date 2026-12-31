@@ -12,7 +12,7 @@ export interface Manifest {
   utc_offset_minutes: number;
   times: string[];
   bbox: [number, number, number, number];
-  terrain: Grid;
+  terrain: Grid & { encoding?: "plane" };
   smoke: (Grid & { max_ugm3: number; encoding?: "delta-gzip"; sha256?: string }) | null;
   uncertainty: { lo: number; hi: number }[] | null;
   stations: Station[];
@@ -89,4 +89,19 @@ export function peak(stations: Station[]): { t: number; value: number } | null {
 export function undelta(frames: Uint8Array, cells: number): Uint8Array {
   for (let i = cells; i < frames.length; i++) frames[i] = (frames[i]! + frames[i - cells]!) & 255;
   return frames;
+}
+
+/** What the cells to the west, the north and the north-west say this one is worth: hills change slowly. */
+const plane = (h: Int16Array, i: number, nx: number): number => {
+  const west = i % nx > 0, north = i >= nx;
+  return (west ? h[i - 1]! : 0) + (north ? h[i - nx]! : 0) - (west && north ? h[i - nx - 1]! : 0);
+};
+
+/** Heights as their difference from that plane, to the metre: gzip takes a third off them. For the published copy. */
+export const toPlane = (h: Int16Array, nx: number): Int16Array => h.map((v, i) => v - plane(h, i, nx));
+
+/** Undoes `toPlane`, in place. */
+export function fromPlane(h: Int16Array, nx: number): Int16Array {
+  for (let i = 0; i < h.length; i++) h[i] = h[i]! + plane(h, i, nx);
+  return h;
 }

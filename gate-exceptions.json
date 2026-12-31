@@ -1,6 +1,7 @@
 {
   "files": {
     "web/scripts/browser.mjs": "The browser client the checks share; not a check.",
+    "web/scripts/pdftext.mjs": "Reads the words of a printed PDF for sheet.mjs; not a check.",
     "web/scripts/build_example.mjs": "Writes the example night by hand; not a check.",
     "web/scripts/drag.mjs": "Times a drag and takes pictures by hand; checks nothing.",
     "web/scripts/cleanup.mjs": "Closes what the checks open; web/test/cleanup.test.ts holds it.",

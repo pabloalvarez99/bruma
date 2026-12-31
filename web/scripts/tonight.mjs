@@ -33,6 +33,17 @@ for (const lang of ["es", "en"]) {
     const answer = await page.value(`(() => { const r = document.querySelector("#answer").getBoundingClientRect(); return r.height ? r.bottom : Infinity; })()`);
     if (font === 16 && !(answer <= screen)) failures.push(`${lang}: the answer about tonight ends at ${answer} px of ${screen}`);
   }
+  // That the map is no ground for leaving, with the guide beside it, is read without scrolling, on the smallest phone too.
+  for (const [width, height, font] of [[320, 568, 16], [320, 568, 32], [360, 740, 32], [390, 844, 16], [390, 844, 32]]) {
+    await page.send("Page.setFontSizes", { fontSizes: { standard: font } });
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+    await page.send("Page.navigate", { url: page.url });
+    await page.until(`!!document.querySelector("#map.loaded")`);
+    await sleep(500);
+    const [line, step] = await page.value(`["#official .evac", "#official li:nth-child(3)"].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().bottom))`);
+    console.log(`${lang}, ${width}x${height}, ${font} px: the evacuation line ends at ${line} px, the steps at ${step}`);
+    if (!(line <= height)) failures.push(`${lang}, ${width}x${height}, ${font} px: the evacuation line ends at ${line} px`);
+  }
   // The list and the panel: figures only beside a station, and never bare.
   await page.value(`document.querySelector("#list").open = true`);
   await sleep(500);
@@ -85,5 +96,27 @@ for (const [today, stated] of [["2026-12-29", true], ["2030-05-01", false]]) {
   if (said.includes("abril") !== stated || said.includes("revisa las fechas") === stated) failures.push(`on ${today}: "${said}"`);
   await page.close();
 }
+// December is fire season: on a small phone, with no script and a wide font, the guide's
+// first screen gives the 132, at 200 % too. At normal size it also gives it in English
+// and shows whole the links to the wildfire part in both languages.
+const small = await open();
+await small.send("Page.enable");
+await small.send("Emulation.setScriptExecutionDisabled", { value: true });
+for (const [width, height, font] of [[320, 568, 16], [320, 568, 32], [360, 640, 16], [390, 844, 16], [390, 844, 32]]) {
+  await small.send("Page.setFontSizes", { fontSizes: { standard: font } });
+  await small.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+  await small.send("Page.navigate", { url: small.url + "humo.html" });
+  await small.until(`document.readyState === "complete" && !!document.querySelector("#incendio")`);
+  await small.value(`document.head.insertAdjacentHTML("beforeend", '<style>* { font-family: "DejaVu Sans", Verdana, monospace !important }</style>')`);
+  await sleep(500);
+  const [call, callEn, links] = await small.value(`[Math.round(document.querySelector('#trapped a[href="tel:132"]').getBoundingClientRect().bottom),
+    Math.round(document.querySelector('#trapped-en a[href="tel:132"]').getBoundingClientRect().bottom),
+    [...document.querySelectorAll('.alert a[href="#incendio"], .alert a[href="#wildfire"]')].map((a) => Math.round(a.getBoundingClientRect().bottom))]`);
+  console.log(`guide, ${width}x${height}, ${font} px: the 132 ends at ${call} px, the English one at ${callEn}, the links end at ${links.join(" and ")}`);
+  if (!(call <= height)) failures.push(`guide, ${width}x${height}, ${font} px: the 132 ends at ${call} px`);
+  if (font === 16 && !(callEn > 0 && callEn <= height)) failures.push(`guide, ${width}x${height}: the English 132 ends at ${callEn} px of ${height}`);
+  if (font === 16 && !(links.length === 2 && links.every((y) => y > 0 && y <= height))) failures.push(`guide, ${width}x${height}: the links to the wildfire part end at ${links.join(" and ")} px of ${height}`);
+}
+await small.close();
 console.log(failures.length ? `tonight FAILED\n${failures.join("\n")}` : "tonight: three steps on the first screen, also at 200 %; no figure away from a station");
 process.exit(failures.length ? 1 : 0);

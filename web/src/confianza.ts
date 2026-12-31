@@ -17,8 +17,8 @@ const ABOUT: [string, string, string, string][] = [
 ];
 // What still serves someone deciding tonight, whatever the result: same order as the links.
 const INSTEAD = es
-  ? ["Lo que sí sirve para decidir esta noche:", "Recomendaciones oficiales (MMA)", "Medición de hoy en SINCA", "Aviso oficial de hoy (Aire Chile)", "Salud Responde: 600 360 7777", "Qué hacer con humo"]
-  : ["What does help you decide tonight:", "Official recommendations (MMA, in Spanish)", "Today's readings at SINCA", "Today's official notice (Aire Chile)", "Salud Responde: 600 360 7777", "What to do when there is smoke"];
+  ? ["Lo que sí sirve para decidir esta noche:", "Recomendaciones oficiales (MMA)", "Medición de hoy en SINCA", "Aviso oficial de hoy (Aire Chile)", "Qué hacer con humo"]
+  : ["What does help you decide tonight:", "Official recommendations (MMA, in Spanish)", "Today's readings at SINCA", "Today's official notice (Aire Chile)", "What to do when there is smoke"];
 const T = es
   ? { back: "← bruma, el mapa", title: "Qué tan confiable es", rivals: "Los tres métodos simples",
       intro: "Un modelo solo vale si se equivoca menos que métodos que cualquiera puede hacer. Aquí se muestran los resultados, gane o pierda.",
@@ -60,9 +60,12 @@ document.title = `${T.title} — bruma`;
 $("#back").textContent = T.back;
 $("h1").textContent = T.title;
 $("#intro").textContent = T.intro;
+// The page as served says the table did not load; with the script, nothing is known yet.
+$("#verdict").textContent = "";
 $("h2").textContent = T.rivals;
 $("#instead p").textContent = INSTEAD[0]!;
-document.querySelectorAll("#instead a").forEach((a, i) => (a.textContent = INSTEAD[i + 1]!));
+// The link that calls keeps the words of the page, the same in both languages.
+document.querySelectorAll(`#instead a:not([href^="tel:"])`).forEach((a, i) => (a.textContent = INSTEAD[i + 1]!));
 $("dl").replaceChildren(...ABOUT.flatMap(([id, esText, , enText]) => [el("dt", name(id)), el("dd", es ? esText : enText)]));
 
 // Shown from the start, and only taken back by a clear win.

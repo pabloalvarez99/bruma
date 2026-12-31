@@ -80,6 +80,7 @@ Unlike the internal Rust physics grids (`bruma-wind` and `bruma-dispersion`, whi
 - **Element type:** signed 16-bit little-endian integer (`Int16Array` on little-endian hosts), metres above mean sea level.
 - **Byte length:** `2 * terrain.nx * terrain.ny` (checked on load by `web/src/worker.ts`).
 - **Layout:** row-major, index `j * terrain.nx + i`, `j = 0` at `north`, `i = 0` at `west`.
+- **In the published build:** `terrain-plane.bin`, with `terrain.encoding: "plane"`. Each cell holds its difference from west + north − north-west (a missing neighbour counts as 0), modulo 2^16; `fromPlane` in `web/src/data.ts` gives back the same metres. It gzips to about 70 % of the raw file. `vite.config.ts` writes it and fails the build if any cell does not come back.
 
 ### `smoke.bin` and `smoke.gz`
 

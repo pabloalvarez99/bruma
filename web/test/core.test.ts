@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { gzipSync } from "node:zlib";
 import { advise, cityMean } from "../src/advice.ts";
-import { checkManifest, clock, decodeSmoke, km, type Manifest, type Station, peak, undelta, NO_DATA } from "../src/data.ts";
+import { checkManifest, clock, decodeSmoke, fromPlane, km, type Manifest, type Station, peak, toPlane, undelta, NO_DATA } from "../src/data.ts";
 import { opacity, smoke } from "../src/draw.ts";
 // @ts-expect-error a plain script without types
 import { packSmoke, unpackSmoke } from "../scripts/smoke.mjs";
@@ -106,4 +108,15 @@ test("one degree of latitude is about 111 km", () => {
 test("peak and undelta", () => {
   assert.deepEqual(peak([{ id: "a", name: "a", lon: 0, lat: 0, pm25: [1, null, 9] }]), { t: 2, value: 9 });
   assert.deepEqual([...undelta(new Uint8Array([4, 8, 252, 0, 8, 4]), 2)], [4, 8, 0, 8, 8, 12]);
+});
+
+test("the terrain comes back to the metre from its published copy, which weighs less", () => {
+  const file = readFileSync(new URL("../public/data/temuco/example/terrain.bin", import.meta.url));
+  const height = new Int16Array(new Uint8Array(file).buffer), packed = toPlane(height, 240);
+  assert.equal(height.length, 240 * 196);
+  assert.deepEqual(fromPlane(packed.slice(), 240), height);
+  assert.ok(gzipSync(new Uint8Array(packed.buffer)).length < 0.75 * gzipSync(file).length);
+  // The ends of the range wrap around and come back too.
+  const ends = new Int16Array([32767, -32768, 32767, -32768, 0, -1]);
+  assert.deepEqual(fromPlane(toPlane(ends, 3), 3), ends);
 });

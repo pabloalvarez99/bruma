@@ -1,25 +1,64 @@
 /* One page on the wall, black on white in every theme. Spacing is tight so that a
    wider font still fits; no notice is shortened for it. */
-@page { margin: 10mm; }
+@page { margin: 8mm; }
 :root { color-scheme: light; }
 body { margin: 0 auto; max-width: 190mm; padding: 1rem; background: #fff; color: #000; font: 13pt/1.2 system-ui, sans-serif; overflow-wrap: break-word; }
 a { color: inherit; }
 /* Read from a metre away: title and steps at 22 pt or more, the rest small and below. */
-h1 { font-size: 40pt; line-height: 1; margin: 0; border-bottom: 3pt solid #000; }
+h1 { font-size: 36pt; line-height: 1; margin: 0; border-bottom: 3pt solid #000; }
 h2 { font-size: 22pt; margin: 2pt 0 0; }
 p { margin: 2pt 0; }
 ul { margin: 0; padding-left: 18pt; }
 .steps li { font-size: 22pt; line-height: 1.08; margin-bottom: 1pt; }
 .call { font-size: 24pt; line-height: 1.2; border: 3pt solid #000; padding: 2pt 8pt; margin: 3pt 0; }
 .today { font-size: 22pt; }
+.sos { font-size: 14pt; border: 2pt solid #000; padding: 1pt 6pt; }
+.call.leave-now { font-size: 22pt; line-height: 1; padding: 0 3pt; margin: 0 0 2pt; }
 .from, footer { font-size: 8pt; }
 .rest { font-size: 9.5pt; border-top: 1pt solid #000; }
 /* Carbon monoxide kills: larger than the rest of the small print. */
-.rest .co { font-size: 13pt; line-height: 1.15; }
+.rest .co { font-size: 12pt; line-height: 1.04; }
+/* What the gas is goes on the second side: what to do about it needs the first. */
+.gas { font-size: 14pt; }
 cite { font-style: normal; font-size: 9pt; }
-/* The two sheets for a wildfire, each on its own page. */
+/* Wildfire smoke, in the order to follow it. */
 .wildfire { break-before: page; }
-.wildfire .call { font-size: 22pt; }
-.more { font-size: 16pt; }
+.fire { font-size: 15.5pt; line-height: 1.15; padding-left: 18pt; }
+/* Room for the numbers: past the edge of the paper they are cut off. */
+ol.fire { padding-left: 28pt; }
+.fire li { margin-bottom: 0; }
+.fire p { margin: 0 0 1pt; }
+.fire ul { padding-left: 14pt; }
+.fire .alert { border: 2pt solid #000; padding: 1pt 6pt; }
+/* A long title, still read from across the room. */
+.wildfire h1 { font-size: 22pt; line-height: 1.05; }
+.wildfire p { margin-block: 1pt; }
+.fire .turn { border-top: 1pt solid #000; margin: 0; }
+.next { break-before: page; }
+.source { font-size: 8pt; }
+/* The first side of A is the fullest: its sources and whose sheet it is give way, no advice does. */
+main > .from { font-size: 7pt; line-height: 1.1; margin: 0; }
+#go .from, #go .source { font-size: 7pt; line-height: 1.1; margin: 0; }
+#go .sos cite { font-size: 8pt; }
+#go > .sos { margin-top: 0; }
+/* It asks for help on this side too: a point less, still larger than the wood sheet. */
+#go .fire { font-size: 12pt; line-height: 1; }
+#go .sos { font-size: 11.5pt; line-height: 1.04; }
+/* B says when to leave at 22 pt on both sides: what goes under it is at 11, never less. */
+#stay .fire { font-size: 11pt; line-height: 1; padding-left: 12pt; }
+#stay ol.fire { padding-left: 20pt; }
+#stay > h1 { font-size: 22pt; }
+#stay > .sos, #stay > .way { font-size: 11pt; line-height: 1; }
+#go .way { font-size: 12pt; line-height: 1; }
+#stay > .from, #stay > .source { font-size: 7pt; line-height: 1.1; margin: 0; }
+/* A building on fire: this sheet is not for it. */
+.wildfire .house { font-size: 11.5pt; line-height: 1; margin: 1pt 0; }
+#stay > .house { font-size: 11pt; line-height: 1; }
+.wildfire h2 { font-size: 18pt; line-height: 1.05; }
+#stay > .next { font-size: 16pt; }
+/* Its second side also says when to go back and what smoke does to the body: about as large as the order about carbon monoxide. */
+#go .next ~ p { font-size: 11pt; line-height: 1; }
+#go-end, #fire-end { font-size: 7pt; line-height: 1.1; }
+#gloss { display: block; font-size: 10.5pt; }
 @media screen { .wildfire { border-top: 3pt solid #000; margin-top: 2rem; } }
-@media print { body { padding: 0; } .screen { display: none; } a { text-decoration: none; } }
+@media print { body { padding: 0; max-width: none; } .screen { display: none; } a { text-decoration: none; } }

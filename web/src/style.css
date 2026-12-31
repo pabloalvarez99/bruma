@@ -14,7 +14,7 @@
 * { box-sizing: border-box; }
 #guide { max-width: 40rem; margin: 0 auto; padding: .75rem 1rem 2rem; overflow-wrap: break-word; }
 #guide h2 { margin-top: 1.5rem; }
-/* What to do in a wildfire stands out from the text around it. */
+/* Fire season: what matters first, before anything about stoves. */
 #guide .alert { border-left: 4px solid var(--close); padding-left: .6rem; margin: .5rem 0; }
 #guide ul { padding-left: 1.1rem; }
 #guide li { margin-bottom: .5rem; }
@@ -59,14 +59,20 @@ main { overflow-wrap: break-word; }
 #official ol { margin: 0; padding-left: 1.1em; }
 #official li { margin-bottom: 4px; }
 #official #also { margin-top: 4px; }
-/* Large text on a phone: less title and less air, so that the three steps stay on the first screen. */
+#official .evac { margin-bottom: 4px; }
+.evac { margin: 0; }
+#map .evac { padding: .25rem 1rem; }
+/* Large text on a phone: the warning about leaving takes the room of the title, so that 131 stays on the first screen. */
 @media (max-width: 16em) {
   h1 { font-size: 1rem; }
   #lang { min-height: 44px; }
-  #official h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Only of the smoke guide, whose first lines are the calls: the trust page, also #guide, keeps its title. */
+  #official h2, #guide h1.calls-first { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   #official { margin-inline: -.75rem; }
-  #official ol { line-height: 1.15; }
-  #official li { margin-bottom: 0; }
+  /* And the 132 of the guide stays on its first screen: the same words, with less air around them. */
+  #guide { padding-top: 4px; }
+  #guide > p:first-child { margin: 0; line-height: 1.2; }
+  #guide #trapped { margin-top: 4px; line-height: 1.2; }
 }
 #lead, #past { padding: 0 1rem; }
 #advice em { font-style: normal; font-size: .8rem; font-weight: 700; text-transform: uppercase; border: 1px solid; border-radius: 2px; padding: 0 .3rem; }
