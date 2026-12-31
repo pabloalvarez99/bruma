@@ -86,6 +86,14 @@ Also:
 - https://www.minsal.cl/pichilemu-seremi-de-salud-visualiza-condiciones-sanitarias-de-albergue/ (news, 2017), the only one found naming infants: «Las personas más vulnerables, como los lactantes, niños, adultos mayores, embarazadas, personas con enfermedades crónicas, no salir al exterior, si lo hacen usar mascarillas. Si no la tienen utilizar un pañuelo húmedo en la boca para prevenir los daños a las vías respiratorias.»
 - The degreyd wildfire page also says surgical masks filter enough for smoke particles, which differs from SENAPRED's N95 or KN95 first.
 
+## Leaving in a wildfire (read on the dates of the pages, December 2026)
+
+Quotes are verbatim. The lines about leaving in a wildfire on web/ are not quotes: they are bruma's words.
+
+- SENAPRED, https://senapred.cl/evacuacion-ante-incendios-forestales/ «Si aún no recibes una indicación, evacúa preventivamente al identificar al menos una de las siguientes señales de peligro:» One of those signs: «Baja visibilidad, olor fuerte a humo, dificultad para respirar o irritación en ojos y garganta.» Also: «No esperes a que el fuego, el humo o las pavesas estén cerca.»
+- SENAPRED, https://senapred.cl/incendios-estructurales/ the source named beside the line about being trapped.
+- SENAPRED, https://senapred.cl/invierno/ «No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales.» On the wood smoke sheet.
+
 ## Weekly check of the quotes
 
 `python3 scripts/check_quotes.py` looks for every quote of `docs/quoted-pages.json` in the text of its page, and for every «quote» of web/ in that list. `.github/workflows/quotes.yml` runs it on Mondays, outside the gate, one request per second at most. A new quote goes into the list in the same commit that shows it.
