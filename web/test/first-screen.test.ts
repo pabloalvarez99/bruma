@@ -23,7 +23,7 @@ test("the dates and their source are written in one place only", () => {
   assert.doesNotMatch(source, /abril|septiembre|airearaucania/);
 });
 
-test("the map is said once to be no ground for an evacuation, in the steps, with the guide beside it", () => {
+test("the map is said once to be no ground for an evacuation, before the steps, with the guide beside it", () => {
   assert.equal(html.split("decidir una evacuación").length - 1, 1);
   const line = html.split("\n").find((l) => l.includes('class="evac"'))!;
   for (const words of [`href="humo.html#incendio">${TEXT.es.wild}<`, TEXT.es.evac, 'href="tel:131"'])

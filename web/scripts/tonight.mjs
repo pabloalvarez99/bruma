@@ -27,7 +27,7 @@ for (const lang of ["es", "en"]) {
     await page.send("Page.navigate", { url: page.url });
     await page.until(`!!document.querySelector("#map.loaded")`);
     await sleep(500);
-    const [bottom, screen] = await page.value(`[document.querySelector("#official li:nth-child(3)").getBoundingClientRect().bottom, innerHeight]`);
+    const [bottom, screen] = await page.value(`[document.querySelector("#official li:last-child").getBoundingClientRect().bottom, innerHeight]`);
     if (!(bottom <= screen)) failures.push(`${lang}, ${zoom}: the steps end at ${Math.round(bottom)} px of ${screen}`);
     // The answer to "do I air out tonight?" is on the first screen at normal size.
     const answer = await page.value(`(() => { const r = document.querySelector("#answer").getBoundingClientRect(); return r.height ? r.bottom : Infinity; })()`);
@@ -40,7 +40,7 @@ for (const lang of ["es", "en"]) {
     await page.send("Page.navigate", { url: page.url });
     await page.until(`!!document.querySelector("#map.loaded")`);
     await sleep(500);
-    const [line, step] = await page.value(`["#official .evac", "#official li:nth-child(3)"].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().bottom))`);
+    const [line, step] = await page.value(`["#official .evac", "#official li:last-child"].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().bottom))`);
     console.log(`${lang}, ${width}x${height}, ${font} px: the evacuation line ends at ${line} px, the steps at ${step}`);
     if (!(line <= height)) failures.push(`${lang}, ${width}x${height}, ${font} px: the evacuation line ends at ${line} px`);
   }
@@ -118,5 +118,5 @@ for (const [width, height, font] of [[320, 568, 16], [320, 568, 32], [360, 640, 
   if (font === 16 && !(links.length === 2 && links.every((y) => y > 0 && y <= height))) failures.push(`guide, ${width}x${height}: the links to the wildfire part end at ${links.join(" and ")} px of ${height}`);
 }
 await small.close();
-console.log(failures.length ? `tonight FAILED\n${failures.join("\n")}` : "tonight: three steps on the first screen, also at 200 %; no figure away from a station");
+console.log(failures.length ? `tonight FAILED\n${failures.join("\n")}` : "tonight: the steps on the first screen, also at 200 %; no figure away from a station");
 process.exit(failures.length ? 1 : 0);
