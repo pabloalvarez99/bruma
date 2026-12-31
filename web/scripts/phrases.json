@@ -1,0 +1,81 @@
+{
+  "B1": {
+    "text": "Evacúa ya por una ruta segura, sin humo ni baja visibilidad, si te lo piden (también por Alerta SAE), el fuego está cerca o avanza hacia ti, llegan cenizas, brasas o pavesas, aparecen focos cerca, sientes calor intenso u oyes el fuego, un viento fuerte o que cambia de golpe empuja humo o cenizas hacia ti, o el humo denso avanza hacia ti, no deja ver o entra donde estás.",
+    "at": [
+      [
+        "humo.html",
+        "#incendio ~ .leave-now"
+      ],
+      [
+        "hoja.html",
+        "#go"
+      ],
+      [
+        "hoja.html",
+        "#stay"
+      ]
+    ]
+  },
+  "B5": {
+    "text": "¿El fuego o el humo te tienen atrapado? ¿Debes evacuar y no puedes salir a salvo o sin ayuda? Llama ya a Bomberos (132) desde donde estés. Da la ubicación y pide rescate. Si alguien está grave, llama también al 131.",
+    "at": [
+      [
+        "humo.html",
+        "#trapped"
+      ],
+      [
+        "hoja.html",
+        "#go"
+      ],
+      [
+        "hoja.html",
+        "#stay"
+      ]
+    ]
+  },
+  "B6": {
+    "text": "Solo si el incendio forestal te amenaza de inmediato, no puedes evacuar y puedes llegar sin cruzar humo ni fuego, busca resguardo temporal en un lugar amplio, abierto, despejado y con poca vegetación. Avisa también a los vecinos, CONAF (130) o Carabineros (133).",
+    "at": [
+      [
+        "humo.html",
+        ".way"
+      ],
+      [
+        "hoja.html",
+        "#stay"
+      ]
+    ]
+  },
+  "B15": {
+    "text": "También si entra humo denso. Las brasas o pavesas que llegan cuentan aunque el viento sea suave. Si cuidas a otros, necesitas más tiempo o tienes una sola salida: sal antes. Tampoco por una mascota. Si debes evacuar y te falta transporte o ayuda, pídela a los vecinos, aunque puedas caminar. Pídela también por quien no pueda moverse solo.",
+    "at": [
+      [
+        "humo.html",
+        "#guide"
+      ],
+      [
+        "hoja.html",
+        "#go"
+      ]
+    ]
+  },
+  "B16": {
+    "text": "Humo de incendio forestal: qué hacer. Emergencia vital: SAMU 131. Dudas de salud: Salud Responde. Ni este mapa ni los números de sus círculos sirven para decidir una evacuación.",
+    "without": "a[href='tel:6003607777']",
+    "at": [
+      [
+        "",
+        "#official .evac"
+      ]
+    ]
+  },
+  "B17": {
+    "text": "No uses braseros en lugares cerrados, los gases de la combustión podrían ser fatales. Para humo de incendio forestal, usa las hojas A y B: esta no vale.",
+    "at": [
+      [
+        "hoja.html",
+        "main"
+      ]
+    ]
+  }
+}

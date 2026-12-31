@@ -5,6 +5,7 @@ check offline
 check broken
 check blocked
 check safety
+check phrases
 check lost
 check sheet
 check tonight

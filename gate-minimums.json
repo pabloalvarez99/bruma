@@ -10,6 +10,7 @@
   "web-check/broken": 1,
   "web-check/blocked": 1,
   "web-check/safety": 1,
+  "web-check/phrases": 1,
   "web-check/lost": 1,
   "web-check/sheet": 1,
   "web-check/tonight": 1,

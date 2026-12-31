@@ -41,7 +41,7 @@ jobs:
         include:
           - { id: rust, part: rust, cache: rust }
           - { id: web-1, part: web + check narrow + check offline + check broken + check blocked, cache: web }
-          - { id: web-2, part: check safety + check lost + check sheet + check tonight + check cover + check phone, cache: web }
+          - { id: web-2, part: check safety + check phrases + check lost + check sheet + check tonight + check cover + check phone, cache: web }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
