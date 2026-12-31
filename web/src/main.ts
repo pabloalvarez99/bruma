@@ -548,15 +548,9 @@ function tonight() {
   $("#season").textContent = tx.season;
   // The dates are stated only while somebody has read them for this season.
   $("#answer").textContent = unreviewed(new Date()) ? tx.answer : tx.answerDated;
-  $("#sos").textContent = tx.sos;
-  $("#ill").textContent = tx.ill;
+  for (const key of ["wild", "sos", "ill", "evac"] as const) $(`#${key}`).textContent = tx[key];
+  $("#wild").setAttribute("href", lang === "es" ? "humo.html#incendio" : "humo.html#wildfire");
   $("#official .more").textContent = tx.guide;
-  $("#official .evac strong").textContent = tx.evac;
-  $("#map .evac strong").textContent = tx.evacMap;
-  for (const link of document.querySelectorAll(".wild")) {
-    link.textContent = tx.wild;
-    link.setAttribute("href", lang === "es" ? "humo.html#incendio" : "humo.html#wildfire");
-  }
   sayNotBetter();
 }
 

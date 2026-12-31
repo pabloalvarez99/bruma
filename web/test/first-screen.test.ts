@@ -11,8 +11,8 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8")
   .replaceAll("{{season-url}}", SEASON.source);
 
 test("the steps and the answer for tonight are readable before the script arrives", () => {
-  const { officialTitle, official, quote, ill, answer, season, today, fire, guide, lead, wild, evac, evacMap } = TEXT.es;
-  for (const words of [officialTitle, official, quote, ill, answer, season, today, fire, guide, lead, wild, evac, evacMap])
+  const { officialTitle, official, quote, ill, answer, season, today, fire, guide, lead, wild, sos, evac } = TEXT.es;
+  for (const words of [officialTitle, official, quote, ill, answer, season, today, fire, guide, lead, wild, sos, evac])
     assert.ok(html.includes(`>${words}</`), words);
 });
 
@@ -23,14 +23,12 @@ test("the dates and their source are written in one place only", () => {
   assert.doesNotMatch(source, /abril|septiembre|airearaucania/);
 });
 
-test("the map is said to be no ground for an evacuation, before the steps and by the map, with the guide one tap away", () => {
-  const link = `<a class="wild" href="humo.html#incendio">${TEXT.es.wild}</a>`;
-  const before = (words: string, mark: string) => {
-    const line = `>${words}</strong> ${link}`;
-    assert.ok(html.includes(line) && html.indexOf(line) < html.indexOf(mark), `${words} before ${mark}`);
-  };
-  before(TEXT.es.evac, "<ol>");
-  before(TEXT.es.evacMap, "<canvas");
+test("the map is said once to be no ground for an evacuation, in the steps, with the guide beside it", () => {
+  assert.equal(html.split("decidir una evacuación").length - 1, 1);
+  const line = html.split("\n").find((l) => l.includes('class="evac"'))!;
+  for (const words of [`href="humo.html#incendio">${TEXT.es.wild}<`, TEXT.es.evac, 'href="tel:131"'])
+    assert.ok(line.includes(words), words);
+  assert.equal(TEXT.en.sos, "Life-threatening emergency: ambulance (SAMU)");
 });
 
 test("without the script both pages still say that the model is not to be decided by", () => {

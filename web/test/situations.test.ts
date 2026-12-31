@@ -286,7 +286,7 @@ test("the front page decides no cell: it says so, links to the part in the reade
   for (const lang of ["es", "en"] as const) {
     const index = seen.all.find((s) => s.at === `${lang}, index`)!.text;
     for (const said of [TEXT[lang].evac, TEXT[lang].wild, "\uE000131\uE001131\uE002"]) assert.ok(index.includes(said), said);
-    assert.match(TEXT[lang].evac, /no sirve para decidir una evacuación|cannot be used to decide on an evacuation/);
+    assert.match(TEXT[lang].evac, /sirven para decidir una evacuación|can be used to decide on an evacuation/);
     for (const { at, text } of seen.all.filter((s) => s.at.startsWith(`${lang}, `))) assert.doesNotMatch(text, /quédate adentro|stay inside|evacúa|evacuate now/i, at);
   }
   assert.match(read("src/main.ts"), /lang === "es" \? "humo\.html#incendio" : "humo\.html#wildfire"/);

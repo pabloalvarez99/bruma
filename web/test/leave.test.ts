@@ -259,7 +259,7 @@ test("the map gives the 131 before the number for questions, in both languages",
   const at = home.indexOf('href="tel:131"');
   assert.ok(at > 0 && at < home.indexOf('href="tel:6003607777"'));
   assert.match(bare(home), /Emergencia vital: SAMU 131/);
-  assert.match(read("src/i18n.ts"), /sos: "Life-threatening emergency: ambulance"/);
+  assert.match(read("src/i18n.ts"), /sos: "Life-threatening emergency: ambulance \(SAMU\)"/);
   assert.doesNotMatch(home + read("src/i18n.ts"), /Te sientes mal\?|Unwell\?/);
 });
 
