@@ -67,6 +67,8 @@ main { overflow-wrap: break-word; }
   #official h2, #guide h1.calls-first { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   #official { margin-inline: -.75rem; }
   #official ol { line-height: 1.15; }
+  /* Whole on the first screen of the narrowest phone, in the longer language too. */
+  #official .evac { font-size: .86em; line-height: 1.12; }
   #official li { margin-bottom: 0; }
   /* And the 132 of the guide stays on its first screen: the same words, with less air around them. */
   #guide { padding-top: 4px; }

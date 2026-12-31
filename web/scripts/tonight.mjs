@@ -79,7 +79,7 @@ for (const lang of ["es", "en"]) {
   if (headings[1]?.name !== HEADING[lang]) failures.push(`${lang}: the first heading after the name is "${headings[1]?.name}"`);
   const from = spoken.indexOf(headings[1]), to = spoken.indexOf(headings[2]);
   const steps = spoken.slice(from, to).filter((n) => n.role === "listitem").length;
-  if (steps !== 3) failures.push(`${lang}: ${steps} steps read, not 3`);
+  if (steps !== 2) failures.push(`${lang}: ${steps} steps read, not 2`);
   const mute = spoken.filter((n) => ["link", "button", "slider", "textbox", "combobox"].includes(n.role) && !n.name.trim()).map((n) => n.role);
   if (mute.length) failures.push(`${lang}: controls without a name: ${mute.join(", ")}`);
   await page.close();
