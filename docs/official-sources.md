@@ -101,7 +101,7 @@ Carbon monoxide:
 - Where it comes from: CITUC, https://cituc.uc.cl/wp-content/uploads/2022/09/Monoxido-4.0.pdf «Estufas a parafina, a gas y calefont en mal estado» «Parrillas, chimeneas y braseros a carbon o leña» «En el humo emanado por los autos».
 - What to do first. The sources differ, and the page says so. It follows the ones that get people out first: whoever stays to open a window keeps breathing the gas.
   - Out first: CITUC, the same leaflet, «Salir rápidamente de la habitación contaminada hacia un lugar ventilado. Ventilar el lugar abriendo puertas y ventanas. Llamar inmediatamente a CITUC o solicitar atención médica.»
-  - Out first: the US CPSC, https://www.cpsc.gov/safety-education/safety-education-centers/carbon-monoxide-information-center/carbon-monoxide-questions-and-answers in English, which is the one the page links. Its Spanish page refused our reader (403) and nobody read it, so it is not linked. On 2026-12-30 the English one refused it too: it was read earlier, not again that day.
+  - Out first: the US CPSC, https://www.cpsc.gov/safety-education/safety-education-centers/carbon-monoxide-information-center/carbon-monoxide-questions-and-answers in English, which is the one the page links. Its Spanish page refused our reader (403) and nobody read it, so it is not linked. On 2026-12-30 the English one refused it too. It was opened again on 2026-12-31: with the alarm sounding it says to move outside to fresh air at once, call for help and not go back in.
   - Switch off and air first: SEC, https://www.sec.cl/consejos-calefaccion/ «se debe apagar la estufa y ventilar de forma inmediata el lugar».
   - NHS (United Kingdom), https://www.nhs.uk/conditions/carbon-monoxide-poisoning/ «stop using appliances you think might be making carbon monoxide (such as a boiler, cooker or heater) if you can», «go outside», «do not go back into the affected building until you have got advice».
   - The page of the US EPA that was read does not say what to do first.
@@ -133,7 +133,15 @@ Children and respirators, two texts of the US EPA:
 
 ## Read again on 2026-12-31
 
-The quotes of `docs/quoted-pages.json` were found on their pages, the CITUC leaflet and the SAMU page were opened, and the sheet of wood smoke gives that date. The CPSC page refused access (403), so the sheet says it was read before the 30th.
+The quotes of `docs/quoted-pages.json` were found on their pages, the CITUC leaflet and the SAMU page were opened, and the sheet of wood smoke gives that date. The CPSC page refused access (403) to the reader of `scripts/check_quotes.py`'s name and opened with plain `curl`.
+
+## Carbon monoxide, masks and cloth checked again (2026-12-31)
+
+Opened with `curl`: the SEC, CITUC, CPSC, NHS and SAMU pages, the SENAPRED, MINSAL and Aire Chile pages, the US EPA page on children and pages 77 and 78 of its 2026 guide. What they support and what is bruma's:
+
+- SEC says to switch a gas stove off and air at once when there are symptoms. CPSC and CITUC say to get out first. The guide and the wood smoke sheet say that the pages get out first and that SEC says otherwise.
+- Details of the carbon monoxide order that no page read says in those words are bruma's: away from the generator and exhaust, what to do when nothing that burns was on or nobody knows, when there is no safe way out, and whom to help out.
+- The EPA pages say that a cloth, damp or dry, should not be relied on, and that masks, N95 included, are not made to fit children. SENAPRED and MINSAL name a damp cloth; the guide quotes SENAPRED and says beside it that it is not enough.
 
 ## Weekly check of the quotes
 
