@@ -17,4 +17,9 @@ ul { margin: 0; padding-left: 18pt; }
 /* Carbon monoxide kills: larger than the rest of the small print. */
 .rest .co { font-size: 13pt; line-height: 1.15; }
 cite { font-style: normal; font-size: 9pt; }
+/* The two sheets for a wildfire, each on its own page. */
+.wildfire { break-before: page; }
+.wildfire .call { font-size: 22pt; }
+.more { font-size: 16pt; }
+@media screen { .wildfire { border-top: 3pt solid #000; margin-top: 2rem; } }
 @media print { body { padding: 0; } .screen { display: none; } a { text-decoration: none; } }

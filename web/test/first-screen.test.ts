@@ -11,8 +11,8 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8")
   .replaceAll("{{season-url}}", SEASON.source);
 
 test("the steps and the answer for tonight are readable before the script arrives", () => {
-  const { officialTitle, official, quote, ill, answer, season, today, fire, guide, lead } = TEXT.es;
-  for (const words of [officialTitle, official, quote, ill, answer, season, today, fire, guide, lead])
+  const { officialTitle, official, quote, ill, answer, season, today, fire, guide, lead, wild, sos, evac } = TEXT.es;
+  for (const words of [officialTitle, official, quote, ill, answer, season, today, fire, guide, lead, wild, sos, evac])
     assert.ok(html.includes(`>${words}</`), words);
 });
 

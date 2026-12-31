@@ -545,7 +545,7 @@ function tonight() {
   $("#season").textContent = tx.season;
   // The dates are stated only while somebody has read them for this season.
   $("#answer").textContent = unreviewed(new Date()) ? tx.answer : tx.answerDated;
-  $("#official li:last-child span").textContent = tx.ill;
+  for (const key of ["wild", "sos", "ill", "evac"] as const) $(`#${key}`).textContent = tx[key];
   $("#official .more").textContent = tx.guide;
   sayNotBetter();
 }
