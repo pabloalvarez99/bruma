@@ -92,8 +92,9 @@ The 2026 files are sealed: see `docs/test-winter.md`.
 
 ## Outputs that must not be published yet
 
-**There is no permission to redistribute SINCA's measurements.** Ask again, and
-review this section and the git history, before the repository is made public.
+**There is no permission to redistribute SINCA's measurements.** The repository
+is public, so a commit is a publication: commit no SINCA reading, nor anything it
+can be computed from, until SINCA gives permission in writing.
 What may be shown meanwhile is how each method did against them, pooled over a
 whole winter: its error, how often it was right and over how many nights, naming
 SINCA as the source of the comparison. No series, no value of an hour or a day,
@@ -119,4 +120,4 @@ None of these comes from a measurement. All of them change the result.
 - SINCA timestamps are read as UTC-4. Whether an hour is labelled by its start
   or its end is not known.
 
-**Pending:** there is no permission to redistribute SINCA's readings, so none are published. Only whole-winter errors are, naming SINCA. Review this again before the repository is made public.
+**Pending:** there is no permission to redistribute SINCA's readings, so none are published. The repository is public, so a commit is a publication: no SINCA reading, nor anything it can be computed from, may be committed until SINCA gives permission in writing. What may be shown is only whole-winter errors, how often each method was right and over how many nights, naming SINCA.
